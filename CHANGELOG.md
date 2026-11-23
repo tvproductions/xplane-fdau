@@ -4,6 +4,10 @@ All notable changes to this project are documented here.
 
 ## 0.1.0 (Unreleased)
 
+- Added immutable version-1 measurement samples, binary interchange with
+  embedded raw-observation hash verification, a mirrored schema, and an
+  executable guide.
+
 - Added immutable source-binding catalogs, staged public version-1 binary I/O,
   a mirrored normative schema and pure exact-reference, declaration and failure-
   authorization validation against an explicitly supplied measurement catalog.

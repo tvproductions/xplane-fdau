@@ -183,3 +183,39 @@ class MeasurementSampleSchemaTests(unittest.TestCase):
         for key in REQUIRED:
             with self.subTest(missing=key):
                 self.assertFalse(self.validator.is_valid({name: value for name, value in sample.items() if name != key}))
+
+    def test_runtime_and_schema_share_structural_constraints(self) -> None:
+        from xplane_fdau.acquisition import dumps_measurement_sample_v1, loads_measurement_sample_v1
+        from xplane_fdau.contracts import ContractHashError, ContractShapeError, ContractValidationError
+
+        from .test_measurement_sample_io import signed
+
+        document = sample_wire()
+        accepted = signed(document)
+        self.validator.validate(json.loads(accepted))
+        self.assertEqual(accepted, dumps_measurement_sample_v1(loads_measurement_sample_v1(accepted)))
+        for patch in (
+            {"observation_lineage": []},
+            {"observation_lineage": [{"kind": "reference", "observation_ref": reference(FAMILY, 1)}]},
+            {"normalization": {"kind": "absent", "reason": "not_applicable", "value": False}},
+            {"normalization": {"kind": "succeeded", "payload": PAYLOAD, "unit": UNIT}},
+        ):
+            with self.subTest(patch=patch):
+                invalid = dict(document, **patch)
+                self.assertFalse(self.validator.is_valid(invalid))
+                with self.assertRaises((ContractShapeError, ContractValidationError)):
+                    loads_measurement_sample_v1(signed(invalid))
+        integer_token = dict(document, normalization=dict(document["normalization"], value={"representation": "real", "value": 1}))
+        for value, encoded, error in (
+            (document, json.dumps(document), ContractHashError),
+            (integer_token, signed(integer_token), ContractShapeError),
+            (
+                dict(document, quality=["stale", "rounded"], validity="unknown"),
+                signed(dict(document, quality=["stale", "rounded"], validity="unknown")),
+                ContractValidationError,
+            ),
+        ):
+            with self.subTest(error=error):
+                self.validator.validate(value)
+                with self.assertRaises(error):
+                    loads_measurement_sample_v1(encoded)

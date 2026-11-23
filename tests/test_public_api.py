@@ -73,7 +73,16 @@ class PublicAPITests(unittest.TestCase):
             "Derivation",
             "MeasurementSample",
         ]
-        expected_io = ["load_raw_observation_v1", "loads_raw_observation_v1", "dump_raw_observation_v1", "dumps_raw_observation_v1"]
+        expected_io = [
+            "load_raw_observation_v1",
+            "loads_raw_observation_v1",
+            "dump_raw_observation_v1",
+            "dumps_raw_observation_v1",
+            "load_measurement_sample_v1",
+            "loads_measurement_sample_v1",
+            "dump_measurement_sample_v1",
+            "dumps_measurement_sample_v1",
+        ]
         self.assertEqual(expected, models.__all__)
         self.assertEqual(expected_io, io.__all__)
         self.assertEqual(expected + expected_io, acquisition.__all__)

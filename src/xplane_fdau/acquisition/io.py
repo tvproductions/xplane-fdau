@@ -1,4 +1,4 @@
-"""Version-1 public interchange for raw observations."""
+"""Version-1 public interchange for acquisition records."""
 
 from __future__ import annotations
 
@@ -8,24 +8,34 @@ from ..contracts.canonical_json import _encode_document
 from ..contracts.errors import ContractShapeError
 from ._raw_io import _read_raw_observation
 from ._raw_wire import _raw_observation_wire
-from .models import RawObservation
+from ._sample_io import _read_measurement_sample
+from ._sample_wire import _measurement_sample_wire
+from .models import MeasurementSample, RawObservation
 
 __all__ = [  # noqa: RUF022 -- canonical specification ownership order
     "load_raw_observation_v1",
     "loads_raw_observation_v1",
     "dump_raw_observation_v1",
     "dumps_raw_observation_v1",
+    "load_measurement_sample_v1",
+    "loads_measurement_sample_v1",
+    "dump_measurement_sample_v1",
+    "dumps_measurement_sample_v1",
 ]
 
 
-def load_raw_observation_v1(binary_file: BinaryIO, *, source: str = "<memory>") -> RawObservation:
-    """Read one version-1 observation from a caller-owned binary stream."""
+def _read_binary(binary_file: BinaryIO) -> bytes:
     if not callable(getattr(binary_file, "read", None)):
         raise TypeError("expected a binary stream")
     data = binary_file.read()
     if type(data) is not bytes:
         raise TypeError("expected a binary stream")
-    return loads_raw_observation_v1(data, source=source)
+    return data
+
+
+def load_raw_observation_v1(binary_file: BinaryIO, *, source: str = "<memory>") -> RawObservation:
+    """Read one version-1 observation from a caller-owned binary stream."""
+    return loads_raw_observation_v1(_read_binary(binary_file), source=source)
 
 
 def loads_raw_observation_v1(data: str | bytes, *, source: str = "<memory>") -> RawObservation:
@@ -39,10 +49,14 @@ def dump_raw_observation_v1(value: RawObservation, binary_file: BinaryIO) -> Non
     """Write one canonical raw observation to a caller-owned stream."""
     if not callable(getattr(binary_file, "write", None)):
         raise TypeError("expected a binary stream")
-    data = memoryview(dumps_raw_observation_v1(value))
+    _write_binary(dumps_raw_observation_v1(value), binary_file)
+
+
+def _write_binary(data: bytes, binary_file: BinaryIO) -> None:
+    view = memoryview(data)
     offset = 0
     while offset < len(data):
-        count = binary_file.write(data[offset:])
+        count = binary_file.write(view[offset:])
         if count is None or (type(count) is int and count == 0):
             raise BlockingIOError("binary stream made no write progress")
         if type(count) is not int or count < 0 or count > len(data) - offset:
@@ -55,3 +69,29 @@ def dumps_raw_observation_v1(value: RawObservation) -> bytes:
     if type(value) is not RawObservation:
         raise ContractShapeError("expected an owned raw observation", path="")
     return _encode_document(_raw_observation_wire(value))
+
+
+def load_measurement_sample_v1(binary_file: BinaryIO, *, source: str = "<memory>") -> MeasurementSample:
+    """Read one version-1 sample from a caller-owned binary stream."""
+    return loads_measurement_sample_v1(_read_binary(binary_file), source=source)
+
+
+def loads_measurement_sample_v1(data: str | bytes, *, source: str = "<memory>") -> MeasurementSample:
+    """Read one measurement sample from JSON text or UTF-8 bytes."""
+    if type(data) not in (str, bytes):
+        raise TypeError("measurement sample input must be bytes or Unicode JSON text")
+    return _read_measurement_sample(data, source=source)
+
+
+def dump_measurement_sample_v1(value: MeasurementSample, binary_file: BinaryIO) -> None:
+    """Write one canonical measurement sample to a caller-owned stream."""
+    if not callable(getattr(binary_file, "write", None)):
+        raise TypeError("expected a binary stream")
+    _write_binary(dumps_measurement_sample_v1(value), binary_file)
+
+
+def dumps_measurement_sample_v1(value: MeasurementSample) -> bytes:
+    """Serialize one owned sample as canonical UTF-8 with its final LF."""
+    if type(value) is not MeasurementSample:
+        raise ContractShapeError("expected an owned measurement sample", path="")
+    return _encode_document(_measurement_sample_wire(value))

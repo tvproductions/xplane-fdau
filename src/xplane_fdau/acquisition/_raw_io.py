@@ -36,16 +36,16 @@ _TIMING_STEM = {
 }
 
 
-def _root_fields(raw: object) -> dict[str, object]:
+def _root_fields(raw: object, *, record: str = "raw observation") -> dict[str, object]:
     if raw is None:
         raise CanonicalJSONError("null is prohibited", path="")
     if not isinstance(raw, _ObjectPairs):
-        raise ContractShapeError("expected raw observation object", path="")
+        raise ContractShapeError(f"expected {record} object", path="")
     return dict(raw.pairs)
 
 
-def _check_envelope(fields: dict[str, object]) -> None:
-    for name, domain, expected in (("contract_family", "string", _FAMILY), ("schema_version", "integer", "1")):
+def _check_envelope(fields: dict[str, object], *, family: str = _FAMILY) -> None:
+    for name, domain, expected in (("contract_family", "string", family), ("schema_version", "integer", "1")):
         value = _required(fields, name, path="")
         if value is None:
             continue
@@ -83,13 +83,19 @@ def _build_observation(fields: dict[str, Any]) -> RawObservation:
     return RawObservation(**fields)
 
 
-def _identity(raw: object) -> str | None:
+def _identity(raw: object, name: str = "observation_id") -> str | None:
     if not isinstance(raw, _ObjectPairs):
         return None
     try:
-        return _uuid(dict(raw.pairs).get("observation_id"), path="/observation_id")
+        return _uuid(dict(raw.pairs).get(name), path="/" + name)
     except FDAUContractError:
         return None
+
+
+def _verify_raw_observation_hash(fields: dict[str, Any], *, path: str = "") -> None:
+    declared = fields["content_hash"]
+    if re.fullmatch(r"[0-9a-f]{64}", declared) and _record_content_hash(fields) != declared:
+        raise ContractHashError("declared raw observation hash differs from computed hash", path=path + "/content_hash")
 
 
 def _read_raw_observation(data: str | bytes, *, source: str) -> RawObservation:
@@ -104,9 +110,7 @@ def _read_raw_observation(data: str | bytes, *, source: str) -> RawObservation:
         _validate_raw_fields(shadow, 0, wire=True)
         ordered = _ordered_fields(_plain(root))
         fields = cast(dict[str, Any], _domain_tree(ordered, path=""))
-        declared = fields["content_hash"]
-        if re.fullmatch(r"[0-9a-f]{64}", declared) and _record_content_hash(fields) != declared:
-            raise ContractHashError("declared raw observation hash differs from computed hash", path="/content_hash")
+        _verify_raw_observation_hash(fields)
         _validate_raw_fields(fields, 2, wire=True)
         return _build_observation(fields)
     except FDAUContractError as error:

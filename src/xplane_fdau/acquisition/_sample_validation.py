@@ -12,7 +12,6 @@ from ..contracts._timing_validation import _check as _check_timing
 from ..contracts.errors import ContractShapeError, ContractValidationError
 from ..contracts.values import _ordered_array, _scalar_check
 from ..measurements._definition_validation import _fields, _required
-from ..measurements._quality import _quality_flags
 from ..measurements.models import QualityFlag, ValidityState
 from ._raw_validation import _FAMILY as _RAW_FAMILY
 from ._raw_validation import _closed, _identity, _nested_value, _null, _validate_raw_fields
@@ -81,14 +80,17 @@ def _check_identifier(value: object, phase: int, *, path: str) -> None:
         _identifier(value, path=path)
 
 
-def _validate_applied_transform_fields(fields: Mapping[str, object], phase: int, *, path: str) -> None:
-    _check_identifier(_required(fields, "step_id", path=path), phase, path=path + "/step_id")
+def _validate_applied_transform_fields(fields: Mapping[str, object], phase: int, *, path: str, failed_step: object = None) -> None:
+    step = _required(fields, "step_id", path=path)
+    _check_identifier(step, phase, path=path + "/step_id")
+    if phase == 2 and step == failed_step:
+        raise ContractValidationError("failed transform cannot be recorded as completed", path=path + "/step_id")
     _validate_ref_fields(_required(fields, "algorithm", path=path), phase, path=path + "/algorithm", algorithm=True)
     if phase == 0:
         _fields(fields, ("step_id", "algorithm"), (), path=path)
 
 
-def _validate_record_ref(fields: Mapping[str, object], family: str, phase: int, *, path: str) -> None:
+def _validate_record_ref(fields: Mapping[str, object], family: str, phase: int, *, path: str, current_sample: object = None) -> None:
     for name in ("record_id", "contract_family", "schema_version", "content_hash"):
         value = _required(fields, name, path=path)
         leaf = f"{path}/{name}"
@@ -100,14 +102,23 @@ def _validate_record_ref(fields: Mapping[str, object], family: str, phase: int, 
                 raise ContractShapeError("unexpected referenced schema version", path=leaf)
         if phase == 2:
             if name == "record_id":
-                _uuid(value, path=leaf)
+                identity = _uuid(value, path=leaf)
+                if identity == current_sample:
+                    raise ContractValidationError("sample cannot reference itself", path=leaf)
             elif name == "content_hash":
                 _sha256(value, path=leaf)
     if phase == 0:
         _fields(fields, ("record_id", "contract_family", "schema_version", "content_hash"), (), path=path)
 
 
-def _validate_lineage_fields(fields: Mapping[str, object], phase: int, *, path: str, wire: bool = False) -> None:
+def _validate_lineage_fields(
+    fields: Mapping[str, object],
+    phase: int,
+    *,
+    path: str,
+    wire: bool = False,
+    identities: set[str] | None = None,
+) -> None:
     kind = _required(fields, "kind", path=path)
     _closed(kind, frozenset(_LINEAGE_FIELDS), phase, path=path + "/kind")
     selected = None if kind is None else (_LINEAGE_FIELDS[cast(str, kind)],)
@@ -117,6 +128,13 @@ def _validate_lineage_fields(fields: Mapping[str, object], phase: int, *, path: 
             continue
         location = f"{path}/{name}"
         child = _mapping(nested, path=location)
+        if phase == 2 and identities is not None:
+            leaf = "observation_id" if name == "observation" else "record_id"
+            identity_path = f"{location}/{leaf}"
+            identity = _uuid(child[leaf], path=identity_path)
+            if identity in identities:
+                raise ContractValidationError("duplicate observation lineage identity", path=identity_path)
+            identities.add(identity)
         if name == "observation_ref":
             _validate_record_ref(child, _RAW_FAMILY, phase, path=location)
         elif wire:
@@ -161,11 +179,23 @@ def _validate_normalization_fields(fields: Mapping[str, object], phase: int, *, 
         _fields(fields, ("kind", *_NORMALIZATION_FIELDS), (), path=path)
 
 
-def _validate_derivation_input_fields(fields: Mapping[str, object], phase: int, *, path: str) -> None:
-    _check_identifier(_required(fields, "input_id", path=path), phase, path=path + "/input_id")
+def _validate_derivation_input_fields(
+    fields: Mapping[str, object],
+    phase: int,
+    *,
+    path: str,
+    input_ids: set[object] | None = None,
+    current_sample: object = None,
+) -> None:
+    identity = _required(fields, "input_id", path=path)
+    _check_identifier(identity, phase, path=path + "/input_id")
+    if phase == 2 and input_ids is not None:
+        if identity in input_ids:
+            raise ContractValidationError("duplicate derivation input identity", path=path + "/input_id")
+        input_ids.add(identity)
     value = _required(fields, "sample_ref", path=path)
     if not _null(value, phase, path=path + "/sample_ref"):
-        _validate_record_ref(_mapping(value, path=path + "/sample_ref"), _FAMILY, phase, path=path + "/sample_ref")
+        _validate_record_ref(_mapping(value, path=path + "/sample_ref"), _FAMILY, phase, path=path + "/sample_ref", current_sample=current_sample)
     if phase == 0:
         _fields(fields, ("input_id", "sample_ref"), (), path=path)
 
@@ -185,16 +215,10 @@ def _derivation_inputs(value: object, phase: int, *, path: str, sample_id: objec
         if _null(item, phase, path=location):
             continue
         fields = _mapping(item, path=location)
-        _validate_derivation_input_fields(fields, phase, path=location)
+        _validate_derivation_input_fields(fields, phase, path=location, input_ids=ids, current_sample=sample_id)
         if phase != 2:
             continue
-        input_id = fields["input_id"]
-        if input_id in ids:
-            raise ContractValidationError("duplicate derivation input identity", path=location + "/input_id")
-        ids.add(input_id)
         ref = _mapping(fields["sample_ref"], path=location + "/sample_ref")
-        if ref["record_id"] == sample_id:
-            raise ContractValidationError("sample cannot reference itself", path=location + "/sample_ref/record_id")
         pin = tuple(ref[name] for name in ("record_id", "contract_family", "schema_version", "content_hash"))
         if pin in refs:
             raise ContractValidationError("duplicate derivation parent reference", path=location + "/sample_ref")
@@ -220,21 +244,13 @@ def _validate_derivation_fields(fields: Mapping[str, object], phase: int, *, pat
 
 
 def _lineage(value: object, phase: int, *, path: str, wire: bool) -> None:
-    identities: set[object] = set()
+    identities: set[str] = set()
     for index, item in enumerate(_bounded_array(value, maximum=65535, required=True, path=path)):
         location = f"{path}/{index}"
         if _null(item, phase, path=location):
             continue
         fields = _mapping(item, path=location)
-        _validate_lineage_fields(fields, phase, path=location, wire=wire)
-        if phase == 2:
-            name = _LINEAGE_FIELDS[cast(str, fields["kind"])]
-            leaf = "observation_id" if name == "observation" else "record_id"
-            target_path = f"{location}/{name}"
-            identity = _mapping(fields[name], path=target_path)[leaf]
-            if identity in identities:
-                raise ContractValidationError("duplicate observation lineage identity", path=f"{target_path}/{leaf}")
-            identities.add(identity)
+        _validate_lineage_fields(fields, phase, path=location, wire=wire, identities=identities)
 
 
 def _validate_applied(value: object, fields: Mapping[str, object], phase: int, *, path: str) -> None:
@@ -250,9 +266,7 @@ def _validate_applied(value: object, fields: Mapping[str, object], phase: int, *
         if _null(item, phase, path=location):
             continue
         entry = _mapping(item, path=location)
-        _validate_applied_transform_fields(entry, phase, path=location)
-        if phase == 2 and entry["step_id"] == failed_step:
-            raise ContractValidationError("failed transform cannot be recorded as completed", path=location + "/step_id")
+        _validate_applied_transform_fields(entry, phase, path=location, failed_step=failed_step)
 
 
 def _quality(value: object, fields: Mapping[str, object], phase: int, *, path: str) -> None:
@@ -260,13 +274,19 @@ def _quality(value: object, fields: Mapping[str, object], phase: int, *, path: s
         for index, item in enumerate(_ordered_array(value, path=path)):
             _closed(item, _QUALITY, phase, path=f"{path}/{index}")
         return
-    flags = _quality_flags(value, path=path)
+    flags = _ordered_array(value, path=path)
     normalization = _mapping(fields["normalization"], path=path.rsplit("/", 1)[0] + "/normalization")
     absent = normalization["kind"] == "absent"
     reason = normalization.get("reason")
+    validity = fields["validity"]
+    previous = ""
     for index, item in enumerate(flags):
         leaf = f"{path}/{index}"
-        validity = fields["validity"]
+        _closed(item, _QUALITY, phase, path=leaf)
+        flag = cast(str, item)
+        if flag <= previous:
+            raise ContractValidationError("quality flags must be unique and lexically ordered", path=leaf)
+        previous = flag
         if validity == "not_applicable" or (validity == "valid" and item in _NONVALID):
             raise ContractValidationError("quality flag incompatible with validity", path=leaf)
         if item in _ABSENCE_FLAGS and not absent:

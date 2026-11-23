@@ -1,0 +1,84 @@
+{
+  "child": "C3.2",
+  "date": "2026-11-22",
+  "environment": {
+    "pending_release": "0.1.0",
+    "platform": "Windows",
+    "python": "3.12.16",
+    "uv": "0.13.6"
+  },
+  "execution_log_sha256": {
+    "external-artifacts.json": "68964fd28da0f9ee16a3389e885d32152e0b9b1638164f2eb90ef270965455a9",
+    "external-build.log": "fb4dbb26dfa8de79f0c69647269ccbdbbf695bad2cd68a3284ba6c80942e15c0",
+    "external-installed-metadata.log": "ab54a29384d1f95dda54f7193449446ea5f7e172b93efedc120076acf93aec12",
+    "external-installed-smoke.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "external-inventory.log": "5e8e4c81c5a29da7c513372f70fb32dde84e5d0b583e6383fb2ac59b10611e84",
+    "external-twine.log": "0bc5bcc953c203cc8504047ea97307d2f9fe2220d95c4cc74d0281d47da7abba",
+    "external-venv.log": "73867cfe91aa78e378ec8e363aaa7ec482783649af8bb4c805d430dc2135eeb1",
+    "external-wheel-install.log": "a4e1d2a4bf1e178d1fd09453a56dfbf67293ac3edd3bd89e41cc2f6628c95b89",
+    "hygiene.log": "a773fda80712c145616351c86bf0a29b31c6b7181b18c6e663dfab8cf0ddb1c1",
+    "review-fix-commit.log": "7bd1977cfc977f30a62be643d27588591dcc96f5db5e83b8780164e48ef09b8c",
+    "review-green.log": "44e504fb98f44b4a666c11d2ca1fb5b9eacb86b0c3c22f7641c1f12d16604bd7",
+    "review-red.log": "cee6f531f3835a1b1bb45094b3de863112ae6e6a9982d261b61ea2bbb0d5f005",
+    "task-1-commit.log": "a38985c2a2f0f449ba8f938f712cf33fa91a19c8e1fd5e5e8e9645177f4e009a",
+    "task-2-commit-retry.log": "1f591b1faab89dae878cead297d609e69f871ac8255442a00d4fea46be608cc1",
+    "task-2-tests.log": "c55fd1c7695783ee6cb946754a16ed9da6ff8d9e917d06a673db4ed8278e095f",
+    "task-3-commit.log": "b786019a94d33f1c3acb9033692af89e0eb6dd542e365e854ca9bdfd0020cac9",
+    "task-3-green.log": "c90c77c893c9a7f1bac8bdb35833212ab7247ac1e01ad7f4fde2d204d1306201",
+    "task-3-tests.log": "32824abc325eb72df592eb342150383c4ae829389d90d6f9d72b81a649e8f708",
+    "task-4-commit.log": "1eec9324d8efb31c32267ecbc6799996271f01af853c76e3103ddb697ec73243",
+    "task-4-coverage.log": "2e2030ac28855dc05283db3467ca821d7cda28a6a34d76b787c661e6b3cbad63",
+    "task-4-green.log": "5a1b790a9b02ce5616eabefaaf678436ce1363f830acb84eccd3539a33554554",
+    "task-4-tests.log": "c2fa60c46f40f0e59d177cd31a767abc5dce91dce36a3e5592bc5362a0260fcb"
+  },
+  "external_proof": {
+    "artifacts": {
+      "xplane_fdau-0.1.0-py3-none-any.whl": {
+        "bytes": 135658,
+        "sha256": "dad6cb2be96c9c0983bd3c2487f9d2bfc74864aba1fdba34dfe510a1be39d4d8"
+      },
+      "xplane_fdau-0.1.0.tar.gz": {
+        "bytes": 102323,
+        "sha256": "80511a417ce50d5fe37bb17cd2d0a8c1f3cd738eff6ad9746d7c8c724cd51c75"
+      }
+    },
+    "directory": "C:\\Users\\Jeff\\AppData\\Local\\Temp\\xplane-fdau-c32-installed-7a13352c72514751a4ce2b3681436184",
+    "installed_distribution": "xplane-fdau 0.1.0",
+    "installed_runtime_requirements": [],
+    "schema_sha256": "514cd59a18230dfe267a420c0647b3411a3cf86c69306bc5392016d010c08c72"
+  },
+  "hygiene": {
+    "command": "uv run --offline --frozen --all-groups python .codex/skills/hygiene/scripts/hygiene.py",
+    "exit_code": 0,
+    "unittest_cases": 957
+  },
+  "review": {
+    "base": "2078497ef3d95d718924b2e3d8a0d680bd1924ab",
+    "corrected_head": "4b6c833653636d94129bd193f6ef12ae399f3c80",
+    "corrected_tree": "0bd3bbc52e2f078af728efe0253154fc0456cdd1",
+    "head": "529a4e6177536c726f74220f6e1731a451a2024d",
+    "tree": "c256bd5d1614c6745e0050c3a6a2a3a04d746921"
+  },
+  "technical_input_sha256": {
+    "docs/reference/measurement-samples.md": "0b382a43e0ee66eec699533f7b2826a9b722fc808520a0d6221c2284b9b4e339",
+    "docs/schemas/measurement-sample-v1.schema.json": "514cd59a18230dfe267a420c0647b3411a3cf86c69306bc5392016d010c08c72",
+    "mkdocs.yml": "34f80acfa7e0f708f036a8336fef1e008f5f373423bc5e8bc0ccf5d229498f3b",
+    "src/xplane_fdau/acquisition/__init__.py": "9af720c95e98474e945ba4c1fb0e16d10e691bd358e6087a238ea37f60a61b13",
+    "src/xplane_fdau/acquisition/_raw_io.py": "8c527c3c47396dbe08235c96e042bca1b22d3fcdc70e16170237efd6a93aec99",
+    "src/xplane_fdau/acquisition/_raw_validation.py": "da3deae00e88bcc62ead921158e506496a8ec2528c5e5592354dbe25e8320b39",
+    "src/xplane_fdau/acquisition/_sample_io.py": "6876d4e2183f13ac56e9008cd214938d6902cbb9d10f96db3d084fc97bf64269",
+    "src/xplane_fdau/acquisition/_sample_validation.py": "fc79bc224aa9c07e68ce1639eea0671f993056d92d95b66f40fb13ec0db098dd",
+    "src/xplane_fdau/acquisition/_sample_wire.py": "47d5d280da5904134f47089dd830af7efb3678d793f1865636b9cd688bc7dbf3",
+    "src/xplane_fdau/acquisition/io.py": "ab44214b4c4a475926773bfc90552371638bc82986d9df9cba3434203bbf7469",
+    "src/xplane_fdau/acquisition/models.py": "7f1a7c10156184b88bd6fd7211dded97a0686859f258ea7dc5d47c025be3ce2c",
+    "src/xplane_fdau/schemas/measurement-sample-v1.schema.json": "514cd59a18230dfe267a420c0647b3411a3cf86c69306bc5392016d010c08c72",
+    "tests/test_documentation.py": "27001bad521b91dd5e5556610579e75144f3577f94cf71524a2081938967b9cb",
+    "tests/test_installed_smoke.py": "2331d681444445db0e8a248420cb0ed8faa2adf0c523a18ad81ccd7de08d9744",
+    "tests/test_measurement_sample.py": "e5be607de9a57688bdbd0452d7c21206a9587afb52c547b6adc7a2c091e445d2",
+    "tests/test_measurement_sample_io.py": "7a9b99e9e79e385061527377d92cf7ffc97d73a5178ea16b8ed237a6a391d36f",
+    "tests/test_measurement_sample_schema.py": "01d745a069c8d0ee2c31524cc92b73fc51aa15ca2a6b39385fbd93fe05adf860",
+    "tests/test_public_api.py": "8adc107179a692b73a61ee1a657a591437570e0d0372fc36994966d6674c5744",
+    "tests/test_raw_observation_io.py": "0515fd509f55c58542dcc70d5310467c225c9052d46552fa6381d3ea8d2d93a7",
+    "tools/installed_smoke.py": "234fabd0541a07266cb55ad2ee1f1a0365e494a43d7cd242602512f29c37ecc8"
+  }
+}

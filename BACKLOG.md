@@ -17,7 +17,7 @@ slice receives one focused plan and one independently reviewable outcome.
   onboarding is approved crosscutting maintenance, with
   [plan](docs/superpowers/plans/2026-10-25-strict-heavy-starter-onboarding.md) and
   [evidence](docs/reviews/2026-10-25-strict-heavy-starter-adoption.md).
-- Active child: —.
+- Active child: `C3.2`.
 - `D1.1`, `D1.2`, and `D1.3` are verified. The statusless external `I1.0`
   handoff condition is eligible for q4xpcc Phase 24A planning reconciliation;
   `T1.3` is verified with 4/4 gates under its approved audit policy
@@ -160,7 +160,7 @@ recalculate its version from the published baseline and the selected scope.
 | `C2.3` | Source-binding definition and transform references | `verified` | `C2.2` | [design](docs/superpowers/specs/2026-08-09-xplane-fdau-canonical-measurement-contracts-design.md) | [plan](docs/superpowers/plans/2026-11-15-c2-3-source-binding-definition.md) | 4/4 | [review](.superpowers/sdd/2026-11-15-c2-3-binding/review.md) | — | — |
 | `C2.4` | Binding catalog and pure cross-catalog validation | `verified` | `C2.3` | [design](docs/superpowers/specs/2026-08-09-xplane-fdau-canonical-measurement-contracts-design.md) | [plan](docs/superpowers/plans/2026-11-15-c2-4-binding-catalog-validation.md) | 5/5 | [review](.superpowers/sdd/2026-11-15-c2-4-binding-catalog/review.md) | — | — |
 | `C3.1` | Raw-observation record and schema | `verified` | `C1.3`, `C1.4`, `C1.5`, `C2.4` | [design](docs/superpowers/specs/2026-08-09-xplane-fdau-canonical-measurement-contracts-design.md) | [plan](docs/superpowers/plans/2026-11-22-c3-1-raw-observation.md) | 4/4 | [review](.superpowers/sdd/2026-11-22-c3-1-raw-observation/review.md) | — | — |
-| `C3.2` | Measurement-sample record and schema | `specified` | `C3.1` | [design](docs/superpowers/specs/2026-08-09-xplane-fdau-canonical-measurement-contracts-design.md) | — | 0/4 | — | — | — |
+| `C3.2` | Measurement-sample record and schema | `reviewed` | `C3.1` | [design](docs/superpowers/specs/2026-08-09-xplane-fdau-canonical-measurement-contracts-design.md) | [plan](docs/superpowers/plans/2026-11-22-c3-2-measurement-sample.md) | 4/4 | [review](.superpowers/sdd/2026-11-22-c3-2-sample/review.md) | — | — |
 | `C3.3` | Raw/sample lineage and cross-contract validation | `specified` | `C3.2` | [design](docs/superpowers/specs/2026-08-09-xplane-fdau-canonical-measurement-contracts-design.md) | — | 0/4 | — | — | — |
 | `C3.4` | Measurement-frame record and schema | `specified` | `C3.3` | [design](docs/superpowers/specs/2026-08-09-xplane-fdau-canonical-measurement-contracts-design.md) | — | 0/4 | — | — | — |
 | `C3.5` | Frame closure, canonical ordering, and validation | `specified` | `C3.4` | [design](docs/superpowers/specs/2026-08-09-xplane-fdau-canonical-measurement-contracts-design.md) | — | 0/4 | — | — | — |
@@ -320,11 +320,11 @@ recalculate its version from the published baseline and the selected scope.
 
 ### C3.2 — Measurement-sample record and schema
 
-- [ ] Sample/session/stream/epoch/sequence and exact definition references pass.
-- [ ] Normalized value/unit, applied transforms, validity, quality, and freshness
-      obey local invariants.
-- [ ] Absent or failed normalization cannot contain a fabricated value.
-- [ ] Version-1 sample schema matches runtime shape and canonical hash.
+- [x] Sample/session/stream/epoch/sequence and exact definition references pass. — Evidence: [verification](.superpowers/sdd/2026-11-22-c3-2-sample/gate-1.md)
+- [x] Normalized value/unit, applied transforms, validity, quality, and freshness
+      obey local invariants. — Evidence: [verification](.superpowers/sdd/2026-11-22-c3-2-sample/gate-2.md)
+- [x] Absent or failed normalization cannot contain a fabricated value. — Evidence: [verification](.superpowers/sdd/2026-11-22-c3-2-sample/gate-3.md)
+- [x] Version-1 sample schema matches runtime shape and canonical hash. — Evidence: [verification](.superpowers/sdd/2026-11-22-c3-2-sample/gate-4.md)
 
 ### C3.3 — Raw/sample lineage and cross-contract validation
 

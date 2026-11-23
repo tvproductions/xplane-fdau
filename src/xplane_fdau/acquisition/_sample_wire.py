@@ -70,6 +70,7 @@ def _derivation_wire(value: Derivation) -> dict[str, object]:
 
 
 def _measurement_sample_wire(value: MeasurementSample, *, include_hash: bool = True) -> dict[str, object]:
+    """Project declared evidence while preserving ordered arrays and omissions."""
     quality: object = value.quality
     if isinstance(quality, (tuple, list)):
         quality = tuple(str(item) if type(item) is QualityFlag else item for item in quality)

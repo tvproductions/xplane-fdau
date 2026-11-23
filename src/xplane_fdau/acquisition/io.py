@@ -25,6 +25,7 @@ __all__ = [  # noqa: RUF022 -- canonical specification ownership order
 
 
 def _read_binary(binary_file: BinaryIO) -> bytes:
+    """Read one document from an open caller-owned binary stream."""
     if not callable(getattr(binary_file, "read", None)):
         raise TypeError("expected a binary stream")
     data = binary_file.read()
@@ -53,6 +54,7 @@ def dump_raw_observation_v1(value: RawObservation, binary_file: BinaryIO) -> Non
 
 
 def _write_binary(data: bytes, binary_file: BinaryIO) -> None:
+    """Keep writing while a caller-owned stream makes bounded progress."""
     view = memoryview(data)
     offset = 0
     while offset < len(data):

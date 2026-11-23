@@ -20,6 +20,52 @@ from xplane_fdau.formats.xplane_fdr import FDRReader
 
 
 class InstalledSmokeTests(unittest.TestCase):
+    def test_measurement_sample_smoke_runs_and_is_called_by_installed_flow(self) -> None:
+        self.assertTrue(hasattr(installed_smoke, "smoke_measurement_sample"), "measurement-sample installed smoke absent")
+        installed_smoke.smoke_measurement_sample()
+        with (
+            mock.patch.object(installed_smoke, "ensure_outside_checkout"),
+            mock.patch.object(installed_smoke, "smoke_measurement_sample", side_effect=installed_smoke.SmokeError("sample smoke sentinel")),
+            self.assertRaisesRegex(installed_smoke.SmokeError, "sample smoke sentinel"),
+        ):
+            installed_smoke.smoke("0.1.0", checkout=Path("checkout"))
+
+    def test_measurement_sample_smoke_detects_bad_bytes_or_schema(self) -> None:
+        self.assertTrue(hasattr(installed_smoke, "smoke_measurement_sample"), "measurement-sample installed smoke absent")
+        import xplane_fdau.acquisition as acquisition
+
+        with (
+            mock.patch.object(acquisition, "dumps_measurement_sample_v1", return_value=b"{}"),
+            self.assertRaises(installed_smoke.SmokeError),
+        ):
+            installed_smoke.smoke_measurement_sample()
+        with mock.patch("importlib.resources.files", side_effect=FileNotFoundError("missing schema")), self.assertRaises(installed_smoke.SmokeError):
+            installed_smoke.smoke_measurement_sample()
+        with mock.patch("importlib.resources.files") as resources, self.assertRaises(installed_smoke.SmokeError):
+            resources.return_value.joinpath.return_value.read_bytes.return_value = b'{"$id":"wrong","unevaluatedProperties":false}\n'
+            installed_smoke.smoke_measurement_sample()
+
+    def test_measurement_sample_smoke_requires_rejection_of_rehashed_shape(self) -> None:
+        self.assertTrue(hasattr(installed_smoke, "smoke_measurement_sample"), "measurement-sample installed smoke absent")
+        import xplane_fdau.acquisition as acquisition
+        from xplane_fdau.contracts import ContractShapeError
+
+        original = acquisition.loads_measurement_sample_v1
+
+        def suppress_shape(data: str | bytes, *, source: str = "<memory>") -> Any:
+            try:
+                return original(data, source=source)
+            except ContractShapeError as error:
+                if error.path != "/normalization/value":
+                    raise
+                return None
+
+        with (
+            mock.patch.object(acquisition, "loads_measurement_sample_v1", side_effect=suppress_shape),
+            self.assertRaisesRegex(installed_smoke.SmokeError, "accepted a value for absent normalization"),
+        ):
+            installed_smoke.smoke_measurement_sample()
+
     def test_raw_observation_smoke_runs_public_behavior(self) -> None:
         self.assertTrue(hasattr(installed_smoke, "smoke_raw_observation"), "raw-observation installed smoke absent")
         installed_smoke.smoke_raw_observation()

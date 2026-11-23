@@ -93,6 +93,7 @@ def _identity(raw: object, name: str = "observation_id") -> str | None:
 
 
 def _verify_raw_observation_hash(fields: dict[str, Any], *, path: str = "") -> None:
+    """Check a syntactically valid digest at the record's current document path."""
     declared = fields["content_hash"]
     if re.fullmatch(r"[0-9a-f]{64}", declared) and _record_content_hash(fields) != declared:
         raise ContractHashError("declared raw observation hash differs from computed hash", path=path + "/content_hash")

@@ -11,6 +11,10 @@ import sys
 import tempfile
 from pathlib import Path
 from types import ModuleType
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from xplane_fdau.acquisition import RawObservation
 
 MINIMAL_V3 = (
     b"A\n3\nTIME, 18:30:00\nDATE, 08/09/2026\n"
@@ -741,28 +745,9 @@ def smoke_source_binding_catalog() -> None:
         raise SmokeError("installed binding catalog schema identity or closure differs")
 
 
-def smoke_raw_observation() -> None:
-    """Verify installed raw-observation bytes, validation, and schema access."""
-    import json
-    from collections.abc import Mapping
-    from dataclasses import replace
-    from hashlib import sha256
-    from io import BytesIO
-
+def _raw_observation_smoke_fixture() -> RawObservation:
     from xplane_fdau import acquisition
-    from xplane_fdau.contracts import (
-        AdapterIdentity,
-        ClockDomain,
-        ClockReading,
-        ContractValidationError,
-        FDAUContractError,
-        InlineValue,
-        ObservationTiming,
-        PayloadReference,
-        ProducerIdentity,
-        ProviderIdentity,
-        UtcInstant,
-    )
+    from xplane_fdau.contracts import AdapterIdentity, ClockDomain, ClockReading, InlineValue, ObservationTiming, ProducerIdentity, ProviderIdentity, UtcInstant
 
     family = "https://tvproductions.github.io/xplane-fdau/contracts/raw-observation"
     producer = ProducerIdentity(implementation_id="test.producer", implementation_version="1", producer_instance_id="00000000-0000-4000-8000-000000000002")
@@ -775,7 +760,7 @@ def smoke_raw_observation() -> None:
         scope="test",
         producer_instance_id=producer.producer_instance_id,
     )
-    first = acquisition.RawObservation(
+    return acquisition.RawObservation(
         contract_family=family,
         schema_version=1,
         observation_id="00000000-0000-4000-8000-000000000001",
@@ -802,6 +787,20 @@ def smoke_raw_observation() -> None:
         status="ok",
         limitations=(),
     )
+
+
+def smoke_raw_observation() -> None:
+    """Verify installed raw-observation bytes, validation, and schema access."""
+    import json
+    from collections.abc import Mapping
+    from dataclasses import replace
+    from hashlib import sha256
+    from io import BytesIO
+
+    from xplane_fdau import acquisition
+    from xplane_fdau.contracts import ContractValidationError, FDAUContractError, PayloadReference
+
+    first = _raw_observation_smoke_fixture()
     payload = replace(
         first,
         observation_id="00000000-0000-4000-8000-000000000007",
@@ -882,6 +881,126 @@ def smoke_raw_observation() -> None:
         raise SmokeError("installed raw observation schema identity or closure differs")
 
 
+def smoke_measurement_sample() -> None:
+    """Verify installed sample interchange, normalization shape, and schema."""
+    import json
+    from dataclasses import replace
+    from hashlib import sha256
+    from io import BytesIO
+
+    from xplane_fdau import acquisition
+    from xplane_fdau.contracts import ClockReading, ContractShapeError, DefinitionRef, FDAUContractError, InlineValue, RecordRef, UnitSpec
+
+    raw = _raw_observation_smoke_fixture()
+    domain = raw.timing.receipt_clock
+
+    def lineage(observation: RawObservation) -> acquisition.ObservationLineage:
+        return acquisition.ObservationLineage(
+            kind="reference",
+            observation_ref=RecordRef(
+                record_id=observation.observation_id,
+                contract_family=observation.contract_family,
+                schema_version=observation.schema_version,
+                content_hash=observation.content_hash,
+            ),
+        )
+
+    sample = acquisition.MeasurementSample(
+        contract_family="https://tvproductions.github.io/xplane-fdau/contracts/measurement-sample",
+        schema_version=1,
+        sample_id="00000000-0000-4000-8000-000000000009",
+        producer=raw.producer,
+        session_id=raw.session_id,
+        stream_id=raw.stream_id,
+        epoch_id=raw.epoch_id,
+        sequence=0,
+        measurement_ref=DefinitionRef(definition_id="test.measurement", definition_revision=1, definition_hash="a" * 64),
+        binding_ref=DefinitionRef(definition_id="test.binding", definition_revision=1, definition_hash="b" * 64),
+        evaluation_clock=domain,
+        evaluation_reading=ClockReading(clock_domain_id=domain.clock_domain_id, value=0),
+        normalization=acquisition.Normalization(kind="succeeded", value=InlineValue(representation="real", value=1.0), unit=UnitSpec(kind="unitless")),
+        applied_transforms=(),
+        validity="valid",
+        quality=(),
+        observation_lineage=(lineage(raw),),
+        derivation=acquisition.Derivation(kind="direct"),
+    )
+    unavailable = replace(
+        raw,
+        observation_id="00000000-0000-4000-8000-000000000010",
+        sequence=1,
+        status="unavailable",
+        value_evidence=acquisition.RawValueEvidence(kind="absent", reason="unavailable"),
+    )
+    absent = replace(
+        sample,
+        sample_id="00000000-0000-4000-8000-000000000011",
+        sequence=1,
+        normalization=acquisition.Normalization(kind="absent", reason="input_unusable", input_id="test.primary", condition="unavailable"),
+        validity="unknown",
+        quality=("unavailable",),
+        freshness_age_ns=0,
+        observation_lineage=(lineage(unavailable),),
+    )
+
+    def signed(fields: dict[str, object]) -> bytes:
+        def ascii_json(value: dict[str, object]) -> bytes:
+            return (json.dumps(value, sort_keys=True, separators=(",", ":")) + "\n").encode("ascii")
+
+        body = {name: value for name, value in fields.items() if name != "content_hash"}
+        return ascii_json(body | {"content_hash": sha256(ascii_json(body)).hexdigest()})
+
+    for value, known_age in ((sample, False), (absent, True)):
+        try:
+            data = acquisition.dumps_measurement_sample_v1(value)
+            fields = json.loads(data)
+            if not isinstance(fields, dict) or signed(fields) != data or fields["content_hash"] != value.content_hash:
+                raise SmokeError("installed measurement sample bytes or hash differ")
+            if known_age:
+                if type(fields.get("freshness_age_ns")) is not int or fields["freshness_age_ns"] != 0:
+                    raise SmokeError("installed measurement sample lost its zero age")
+            elif "freshness_age_ns" in fields:
+                raise SmokeError("installed measurement sample manufactured an age")
+            if acquisition.loads_measurement_sample_v1(data) != value:
+                raise SmokeError("installed measurement sample text round trip differs")
+            with BytesIO() as stream:
+                acquisition.dump_measurement_sample_v1(value, stream)
+                if stream.closed or stream.getvalue() != data:
+                    raise SmokeError("installed measurement sample binary dump differs")
+                stream.seek(0)
+                if acquisition.load_measurement_sample_v1(stream) != value or stream.closed:
+                    raise SmokeError("installed measurement sample binary round trip differs")
+        except (FDAUContractError, KeyError, TypeError, ValueError) as error:
+            raise SmokeError("installed measurement sample interchange failed") from error
+
+    bad = json.loads(acquisition.dumps_measurement_sample_v1(absent))
+    bad["normalization"]["value"] = {"representation": "boolean", "value": False}
+    try:
+        acquisition.loads_measurement_sample_v1(signed(bad))
+    except ContractShapeError as error:
+        if error.path != "/normalization/value":
+            raise SmokeError("installed measurement sample reported the wrong shape path") from error
+    except FDAUContractError as error:
+        raise SmokeError("installed measurement sample reported the wrong error class") from error
+    else:
+        raise SmokeError("installed measurement sample accepted a value for absent normalization")
+
+    name = "measurement-sample-v1.schema.json"
+    try:
+        schema_bytes = importlib.resources.files("xplane_fdau.schemas").joinpath(name).read_bytes()
+        schema = json.loads(schema_bytes)
+    except (OSError, ValueError) as error:
+        raise SmokeError("installed measurement sample schema is unavailable or invalid") from error
+    if (
+        not isinstance(schema, dict)
+        or schema.get("$id") != "https://tvproductions.github.io/xplane-fdau/schemas/" + name
+        or schema.get("$schema") != "https://json-schema.org/draft/2020-12/schema"
+        or schema.get("unevaluatedProperties") is not False
+        or not schema_bytes.endswith(b"\n")
+    ):
+        raise SmokeError("installed measurement sample schema identity or closure differs")
+
+
 def smoke(version: str, *, checkout: Path) -> None:
     """Exercise the installed public API, schema, FDR files, and CLI commands."""
     import xplane_fdau
@@ -909,6 +1028,7 @@ def smoke(version: str, *, checkout: Path) -> None:
     smoke_source_binding_definition()
     smoke_source_binding_catalog()
     smoke_raw_observation()
+    smoke_measurement_sample()
     schema = importlib.resources.files("xplane_fdau.formats.xplane_fdr").joinpath("schemas/fdr-record-config-v1.schema.json")
     if not schema.is_file() or '"$schema"' not in schema.read_text(encoding="utf-8"):
         raise SmokeError("installed schema resource is unavailable or invalid")

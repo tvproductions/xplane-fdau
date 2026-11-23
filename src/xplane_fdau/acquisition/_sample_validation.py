@@ -65,6 +65,7 @@ def _mapping(value: object, *, path: str) -> Mapping[str, object]:
 
 
 def _tagged_property(fields: Mapping[str, object], key: str, selected: tuple[str, ...] | None, *, path: str) -> object:
+    """Require selected fields and reject fields from another variant."""
     if selected is None:
         return fields.get(key)
     if key in selected:
@@ -91,6 +92,7 @@ def _validate_applied_transform_fields(fields: Mapping[str, object], phase: int,
 
 
 def _validate_record_ref(fields: Mapping[str, object], family: str, phase: int, *, path: str, current_sample: object = None) -> None:
+    """Check the pinned record identity for its observation or parent role."""
     for name in ("record_id", "contract_family", "schema_version", "content_hash"):
         value = _required(fields, name, path=path)
         leaf = f"{path}/{name}"
@@ -119,6 +121,7 @@ def _validate_lineage_fields(
     wire: bool = False,
     identities: set[str] | None = None,
 ) -> None:
+    """Validate an inline observation or a pin at its position in the sample."""
     kind = _required(fields, "kind", path=path)
     _closed(kind, frozenset(_LINEAGE_FIELDS), phase, path=path + "/kind")
     selected = None if kind is None else (_LINEAGE_FIELDS[cast(str, kind)],)
@@ -159,6 +162,7 @@ def _normalization_variant(fields: Mapping[str, object], kind: object, phase: in
 
 
 def _validate_normalization_fields(fields: Mapping[str, object], phase: int, *, path: str) -> None:
+    """Check the chosen value or absence variant without resolving a definition."""
     kind = _required(fields, "kind", path=path)
     _closed(kind, frozenset(("succeeded", "absent")), phase, path=path + "/kind")
     selected = _normalization_variant(fields, kind, phase, path=path)
@@ -208,6 +212,7 @@ def _bounded_array(value: object, *, maximum: int, required: bool = False, path:
 
 
 def _derivation_inputs(value: object, phase: int, *, path: str, sample_id: object = None) -> None:
+    """Keep parent input order while enforcing unique input identities and pins."""
     ids: set[object] = set()
     refs: set[tuple[object, ...]] = set()
     for index, item in enumerate(_bounded_array(value, maximum=256, required=True, path=path)):
@@ -270,6 +275,7 @@ def _validate_applied(value: object, fields: Mapping[str, object], phase: int, *
 
 
 def _quality(value: object, fields: Mapping[str, object], phase: int, *, path: str) -> None:
+    """Check flag order and validity compatibility at each flag's position."""
     if phase != 2:
         for index, item in enumerate(_ordered_array(value, path=path)):
             _closed(item, _QUALITY, phase, path=f"{path}/{index}")
@@ -302,6 +308,7 @@ def _quality(value: object, fields: Mapping[str, object], phase: int, *, path: s
 
 
 def _sample_clock(value: object, fields: Mapping[str, object], name: str, phase: int, *, path: str) -> None:
+    """Require monotonic evaluation evidence within the declared clock domain."""
     stem = "clock_domain" if name == "evaluation_clock" else "clock_reading"
     expectations: dict[str, tuple[object, ...]] | None = None
     if phase == 2:
@@ -367,6 +374,7 @@ def _validate_sample_field(fields: Mapping[str, object], name: str, phase: int, 
 
 
 def _validate_sample_fields(fields: Mapping[str, object], phase: int, *, path: str = "", wire: bool = False) -> None:
+    """Validate one phase of a complete sample in semantic property order."""
     for name in _ORDER:
         if (name == "freshness_age_ns" and name not in fields) or (name == "content_hash" and not wire):
             continue

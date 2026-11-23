@@ -11,6 +11,25 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class DocumentationTests(unittest.TestCase):
+    def test_measurement_sample_guide_round_trips_and_links_schema(self) -> None:
+        import json
+        import re
+
+        page = ROOT / "docs/reference/measurement-samples.md"
+        self.assertTrue(page.is_file(), "measurement-sample reference absent")
+        text = page.read_text(encoding="utf-8")
+        namespace: dict[str, Any] = {}
+        examples = re.findall(r"\x60\x60\x60python\n(.*?)\x60\x60\x60", text, re.DOTALL)
+        self.assertTrue(examples)
+        for example in examples:
+            exec(compile(example, str(page), "exec"), namespace)
+        self.assertEqual(namespace["sample"], namespace["restored"])
+        self.assertEqual(namespace["wire"], namespace["dumps_measurement_sample_v1"](namespace["restored"]))
+        self.assertEqual(12_000_000, json.loads(namespace["wire"])["freshness_age_ns"])
+        self.assertEqual("absent", namespace["unavailable"].normalization.kind)
+        self.assertIn("../schemas/measurement-sample-v1.schema.json", text)
+        self.assertIn("reference/measurement-samples.md", (ROOT / "mkdocs.yml").read_text(encoding="utf-8"))
+
     def test_raw_observation_guide_round_trips_and_links_schema(self) -> None:
         import json
         import re

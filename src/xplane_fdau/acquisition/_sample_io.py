@@ -68,6 +68,7 @@ def _check_array_versions(original: object, shadow: object, names: tuple[str, ..
 
 
 def _shape_fields(root: dict[str, object]) -> dict[str, object]:
+    """Check the complete document's shape using shadows of lexical number tokens."""
     fields = cast(dict[str, object], _plain(root))
     shadow = cast(dict[str, object], _plain(fields, tokens=False))
     _check_shape_versions(fields, shadow)
@@ -95,6 +96,7 @@ def _ordered_fields(value: object, stem: str = "sample") -> object:
 
 
 def _verify_hashes(fields: dict[str, Any]) -> None:
+    """Check each inline observation digest before the enclosing sample digest."""
     for index, lineage in enumerate(fields["observation_lineage"]):
         if lineage["kind"] == "inline":
             _verify_raw_observation_hash(lineage["observation"], path=f"/observation_lineage/{index}/observation")
@@ -124,6 +126,7 @@ def _build_derivation(fields: dict[str, Any]) -> Derivation:
 
 
 def _build_sample(fields: dict[str, Any]) -> MeasurementSample:
+    """Construct the owned values after every wire validation phase has passed."""
     fields.pop("content_hash")
     fields["producer"] = ProducerIdentity(**fields["producer"])
     fields["measurement_ref"] = DefinitionRef(**fields["measurement_ref"])

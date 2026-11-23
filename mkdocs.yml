@@ -34,6 +34,7 @@ nav:
       - Source-binding definitions: reference/source-binding-definitions.md
       - Source-binding catalogs: reference/source-binding-catalogs.md
       - Raw observations: reference/raw-observations.md
+      - Measurement samples: reference/measurement-samples.md
 
 validation:
   omitted_files: ignore

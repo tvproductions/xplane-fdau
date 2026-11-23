@@ -296,6 +296,18 @@ class RawObservationIOTests(unittest.TestCase):
                 invalid = dict(raw, value_evidence={"kind": "inline", "value": inline})
                 self.error(error, "/value_evidence/value" + pointer, json.dumps(invalid))
 
+    def test_null_inline_representation_validates_present_element_representation(self) -> None:
+        raw = raw_observation_wire()
+        for invalid in ({}, 2, "vector"):
+            with self.subTest(element=invalid):
+                value = {"representation": None, "element_representation": invalid, "value": False}
+                invalid_raw = dict(raw, value_evidence={"kind": "inline", "value": value})
+                with self.assertRaises((FDAUContractError, KeyError)) as raised:
+                    loads_raw_observation_v1(signed(invalid_raw))
+                self.assertIs(ContractShapeError, type(raised.exception))
+                error = cast(ContractShapeError, raised.exception)
+                self.assertEqual("/value_evidence/value/element_representation", error.path)
+
     def test_competing_nested_semantics_follow_property_order(self) -> None:
         raw = raw_observation_wire()
         inline = {"kind": "inline", "value": {"representation": "enumeration", "value": "invalid-code"}}

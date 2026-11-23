@@ -158,7 +158,12 @@ def _normalization_variant(fields: Mapping[str, object], kind: object, phase: in
         return None
     reason = _required(fields, "reason", path=path)
     _closed(reason, _REASONS, phase, path=path + "/reason")
-    return ("reason", *_ABSENT[cast(str, reason)]) if reason is not None else None
+    if reason is None:
+        # A null reason leaves its subsidiary fields unresolved. Every
+        # absent variant still forbids value, payload, and unit.
+        present = (name for name in ("input_id", "condition", "failed_step_id") if name in fields)
+        return ("reason", *present)
+    return ("reason", *_ABSENT[cast(str, reason)])
 
 
 def _validate_normalization_fields(fields: Mapping[str, object], phase: int, *, path: str) -> None:
@@ -177,7 +182,10 @@ def _validate_normalization_fields(fields: Mapping[str, object], phase: int, *, 
             _validate_unit_fields(value, phase, path=location, numeric="payload" not in fields)
         elif name == "condition":
             _closed(value, _CONDITIONS, phase, path=location)
-        elif name != "reason":
+        elif name == "reason":
+            if kind is None:
+                _closed(value, _REASONS, phase, path=location)
+        else:
             _check_identifier(value, phase, path=location)
     if phase == 0:
         _fields(fields, ("kind", *_NORMALIZATION_FIELDS), (), path=path)

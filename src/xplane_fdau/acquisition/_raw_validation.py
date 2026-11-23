@@ -229,6 +229,8 @@ def _nested_value_shape(fields: Mapping[str, object], stem: str, *, path: str) -
     if stem == "inline_value":
         tag = shadow.get("representation", _OMITTED)
         if tag is None:
+            if "element_representation" in shadow:
+                _closed(shadow["element_representation"], _SCALARS, 0, path=path + "/element_representation")
             value = _required(shadow, "value", path=path)
             _untyped_inline_shape(value, array=False, path=path + "/value")
             _reject_unknown(shadow, ("representation", "element_representation", "value"), path=path)

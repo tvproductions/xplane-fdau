@@ -25,6 +25,7 @@ from xplane_fdau.contracts import (
     ContractParseError,
     ContractShapeError,
     ContractValidationError,
+    FDAUContractError,
     UnsupportedContractVersionError,
 )
 
@@ -208,6 +209,45 @@ class MeasurementSampleIOTests(unittest.TestCase):
             with self.subTest(path=path), self.assertRaises(ContractValidationError) as raised:
                 loads_measurement_sample_v1(signed(document))
             self.assertEqual(path, raised.exception.path)
+
+    def test_null_normalization_discriminants_preserve_known_shape(self) -> None:
+        document = sample_wire()
+        for normalization, path in (
+            ({"kind": None, "reason": {}}, "/normalization/reason"),
+            ({"kind": None, "reason": 3}, "/normalization/reason"),
+            ({"kind": None, "reason": "test.unknown"}, "/normalization/reason"),
+            ({"kind": "absent", "reason": None, "value": {"representation": "boolean", "value": False}}, "/normalization/value"),
+            ({"kind": "absent", "reason": None, "payload": PAYLOAD}, "/normalization/payload"),
+            ({"kind": "absent", "reason": None, "unit": {"kind": "unitless"}}, "/normalization/unit"),
+        ):
+            with self.subTest(path=path, normalization=normalization):
+                with self.assertRaises((FDAUContractError, KeyError)) as raised:
+                    loads_measurement_sample_v1(signed(dict(document, normalization=normalization)), source="nullable")
+                self.assertIs(ContractShapeError, type(raised.exception))
+                error = cast(ContractShapeError, raised.exception)
+                self.assertEqual((path, "nullable", FAMILY, uid(8)), (error.path, error.source, error.contract_family, error.identity))
+        with self.assertRaises(CanonicalJSONError) as raised:
+            loads_measurement_sample_v1(signed(dict(document, normalization={"kind": "absent", "reason": None})))
+        self.assertEqual("/normalization/reason", raised.exception.path)
+
+    def test_null_inline_representation_preserves_known_element_shape(self) -> None:
+        original = sample_wire()
+        raw = original["observation_lineage"][0]["observation"]
+        for invalid in ({}, 2, "vector"):
+            value = {"representation": None, "element_representation": invalid, "value": False}
+            normalization = dict(original["normalization"], value=value)
+            raw_with_invalid_value = signed_dict(dict(raw, value_evidence={"kind": "inline", "value": value}))
+            lineage = [{"kind": "inline", "observation": raw_with_invalid_value}]
+            for document, path in (
+                (dict(original, normalization=normalization), "/normalization/value/element_representation"),
+                (dict(original, observation_lineage=lineage), "/observation_lineage/0/observation/value_evidence/value/element_representation"),
+            ):
+                with self.subTest(path=path, element=invalid):
+                    with self.assertRaises((FDAUContractError, KeyError)) as raised:
+                        loads_measurement_sample_v1(signed(document), source="nullable")
+                    self.assertIs(ContractShapeError, type(raised.exception))
+                    error = cast(ContractShapeError, raised.exception)
+                    self.assertEqual((path, "nullable", FAMILY, uid(8)), (error.path, error.source, error.contract_family, error.identity))
 
     def test_binary_stream_ownership_and_progress(self) -> None:
         data = signed(sample_wire())

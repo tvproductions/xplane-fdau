@@ -385,6 +385,8 @@ class InstalledSmokeTests(unittest.TestCase):
             "xplane_fdau.acquisition.models",
             "xplane_fdau.acquisition._raw_validation",
             "xplane_fdau.acquisition._raw_wire",
+            "xplane_fdau.acquisition._sample_validation",
+            "xplane_fdau.acquisition._sample_wire",
             "xplane_fdau.acquisition._raw_io",
             "xplane_fdau.acquisition.io",
             "xplane_fdau.contracts",

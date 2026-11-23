@@ -55,12 +55,24 @@ SINK_NAMES = {
 
 
 class PublicAPITests(unittest.TestCase):
-    def test_acquisition_exports_only_owned_raw_observation_models_and_io(self) -> None:
+    def test_acquisition_exports_only_owned_models_and_io(self) -> None:
         import xplane_fdau.acquisition as acquisition
         import xplane_fdau.acquisition.io as io
         import xplane_fdau.acquisition.models as models
 
-        expected = ["RawAbsentReason", "ObservationStatus", "RawValueEvidence", "RawObservation"]
+        expected = [
+            "RawAbsentReason",
+            "ObservationStatus",
+            "NormalizedAbsentReason",
+            "RawValueEvidence",
+            "RawObservation",
+            "AppliedTransform",
+            "ObservationLineage",
+            "Normalization",
+            "DerivationInput",
+            "Derivation",
+            "MeasurementSample",
+        ]
         expected_io = ["load_raw_observation_v1", "loads_raw_observation_v1", "dump_raw_observation_v1", "dumps_raw_observation_v1"]
         self.assertEqual(expected, models.__all__)
         self.assertEqual(expected_io, io.__all__)

@@ -1,13 +1,32 @@
 """Public canonical acquisition records."""
 
 from .io import dump_raw_observation_v1, dumps_raw_observation_v1, load_raw_observation_v1, loads_raw_observation_v1
-from .models import ObservationStatus, RawAbsentReason, RawObservation, RawValueEvidence
+from .models import (
+    AppliedTransform,
+    Derivation,
+    DerivationInput,
+    MeasurementSample,
+    Normalization,
+    NormalizedAbsentReason,
+    ObservationLineage,
+    ObservationStatus,
+    RawAbsentReason,
+    RawObservation,
+    RawValueEvidence,
+)
 
 __all__ = [  # noqa: RUF022 -- canonical specification ownership order
     "RawAbsentReason",
     "ObservationStatus",
+    "NormalizedAbsentReason",
     "RawValueEvidence",
     "RawObservation",
+    "AppliedTransform",
+    "ObservationLineage",
+    "Normalization",
+    "DerivationInput",
+    "Derivation",
+    "MeasurementSample",
     "load_raw_observation_v1",
     "loads_raw_observation_v1",
     "dump_raw_observation_v1",

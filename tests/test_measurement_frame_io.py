@@ -183,6 +183,43 @@ class MeasurementFrameIOTests(unittest.TestCase):
             loads_measurement_frame_v1(independent_bytes(fields))
         self.assertEqual("/samples/0/applied_transforms/0/algorithm/parameters" + "/test.child" * 32, raised.exception.path)
 
+    def test_anchor_context_errors_follow_anchor_property_order(self) -> None:
+        for property_name, wrong_value in (
+            ("monotonic_reading", {"clock_domain_id": uid(6), "value": 12_000_001}),
+            ("utc", "2026-11-22T00:00:00.123456788Z"),
+        ):
+            fields = frame_wire()
+            fields["acquisition_anchor"][property_name] = wrong_value
+            fields["acquisition_anchor"]["uncertainty_ns"] = -1
+            with self.subTest(property_name=property_name):
+                with self.assertRaises(ContractValidationError) as raised:
+                    loads_measurement_frame_v1(independent_bytes(sign(fields)))
+                self.assertEqual(f"/acquisition_anchor/{property_name}", raised.exception.path)
+
+    def test_frame_lineage_context_errors_precede_later_sample_fields(self) -> None:
+        fields = frame_wire()
+        sample, parent = fields["samples"]
+        sample["observation_lineage"][0]["observation_ref"]["record_id"] = uid(60)
+        sample["derivation"] = {
+            "kind": "algorithm",
+            "algorithm": {"definition_id": "test.algo", "definition_revision": -1, "definition_hash": "d" * 64, "parameters": {}},
+            "inputs": [
+                {
+                    "input_id": "test.parent",
+                    "sample_ref": {
+                        "record_id": parent["sample_id"],
+                        "contract_family": parent["contract_family"],
+                        "schema_version": 1,
+                        "content_hash": parent["content_hash"],
+                    },
+                }
+            ],
+        }
+        sign(sample)
+        with self.assertRaises(ContractValidationError) as raised:
+            loads_measurement_frame_v1(independent_bytes(sign(fields)))
+        self.assertEqual("/samples/0/observation_lineage/0/observation_ref/record_id", raised.exception.path)
+
     def test_frame_streams_preserve_ownership_and_detect_no_progress(self) -> None:
         data = independent_bytes(frame_wire())
         frame = loads_measurement_frame_v1(data)

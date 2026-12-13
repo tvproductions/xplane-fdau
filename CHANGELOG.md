@@ -4,6 +4,10 @@ All notable changes to this project are documented here.
 
 ## 0.1.0 (Unreleased)
 
+- Added immutable version-1 measurement frames, versioned binary interchange,
+  and a mirrored schema. Frames preserve canonical sample order and complete
+  observations in arrival order.
+
 - Added `validate_sample` and `validate_sample_closure` to check exact catalog
   pins, raw observation lineage, freshness, and ordered derivation graphs.
 

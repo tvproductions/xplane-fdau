@@ -91,7 +91,15 @@ def _validate_applied_transform_fields(fields: Mapping[str, object], phase: int,
         _fields(fields, ("step_id", "algorithm"), (), path=path)
 
 
-def _validate_record_ref(fields: Mapping[str, object], family: str, phase: int, *, path: str, current_sample: object = None) -> None:
+def _validate_record_ref(
+    fields: Mapping[str, object],
+    family: str,
+    phase: int,
+    *,
+    path: str,
+    current_sample: object = None,
+    frame_observation_ids: set[object] | None = None,
+) -> None:
     """Check the pinned record identity for its observation or parent role."""
     for name in ("record_id", "contract_family", "schema_version", "content_hash"):
         value = _required(fields, name, path=path)
@@ -107,6 +115,8 @@ def _validate_record_ref(fields: Mapping[str, object], family: str, phase: int, 
                 identity = _uuid(value, path=leaf)
                 if identity == current_sample:
                     raise ContractValidationError("sample cannot reference itself", path=leaf)
+                if frame_observation_ids is not None and identity not in frame_observation_ids:
+                    raise ContractValidationError("frame observation reference names a missing UUID", path=leaf)
             elif name == "content_hash":
                 _sha256(value, path=leaf)
     if phase == 0:
@@ -120,10 +130,13 @@ def _validate_lineage_fields(
     path: str,
     wire: bool = False,
     identities: set[str] | None = None,
+    frame_observation_ids: set[object] | None = None,
 ) -> None:
     """Validate an inline observation or a pin at its position in the sample."""
     kind = _required(fields, "kind", path=path)
     _closed(kind, frozenset(_LINEAGE_FIELDS), phase, path=path + "/kind")
+    if phase == 2 and frame_observation_ids is not None and kind != "reference":
+        raise ContractValidationError("frame sample lineage requires an observation reference", path=path + "/kind")
     selected = None if kind is None else (_LINEAGE_FIELDS[cast(str, kind)],)
     for name in _LINEAGE_FIELDS.values():
         nested = _tagged_property(fields, name, selected, path=path)
@@ -139,7 +152,7 @@ def _validate_lineage_fields(
                 raise ContractValidationError("duplicate observation lineage identity", path=identity_path)
             identities.add(identity)
         if name == "observation_ref":
-            _validate_record_ref(child, _RAW_FAMILY, phase, path=location)
+            _validate_record_ref(child, _RAW_FAMILY, phase, path=location, frame_observation_ids=frame_observation_ids)
         elif wire:
             if phase == 0:
                 for leaf, expected in (("contract_family", _RAW_FAMILY), ("schema_version", 1)):
@@ -256,14 +269,14 @@ def _validate_derivation_fields(fields: Mapping[str, object], phase: int, *, pat
         _fields(fields, ("kind", *names), (), path=path)
 
 
-def _lineage(value: object, phase: int, *, path: str, wire: bool) -> None:
+def _lineage(value: object, phase: int, *, path: str, wire: bool, frame_observation_ids: set[object] | None = None) -> None:
     identities: set[str] = set()
     for index, item in enumerate(_bounded_array(value, maximum=65535, required=True, path=path)):
         location = f"{path}/{index}"
         if _null(item, phase, path=location):
             continue
         fields = _mapping(item, path=location)
-        _validate_lineage_fields(fields, phase, path=location, wire=wire, identities=identities)
+        _validate_lineage_fields(fields, phase, path=location, wire=wire, identities=identities, frame_observation_ids=frame_observation_ids)
 
 
 def _validate_applied(value: object, fields: Mapping[str, object], phase: int, *, path: str) -> None:
@@ -343,7 +356,15 @@ def _sample_scalar(value: object, name: str, phase: int, *, path: str) -> None:
         raise ContractValidationError("unsupported measurement sample family or version", path=path)
 
 
-def _validate_sample_field(fields: Mapping[str, object], name: str, phase: int, *, path: str, wire: bool) -> None:
+def _validate_sample_field(
+    fields: Mapping[str, object],
+    name: str,
+    phase: int,
+    *,
+    path: str,
+    wire: bool,
+    frame_observation_ids: set[object] | None,
+) -> None:
     value = fields[name]
     location = f"{path}/{name}"
     if _null(value, phase, path=location):
@@ -369,7 +390,7 @@ def _validate_sample_field(fields: Mapping[str, object], name: str, phase: int, 
     elif name == "quality":
         _quality(value, fields, phase, path=location)
     elif name == "observation_lineage":
-        _lineage(value, phase, path=location, wire=wire)
+        _lineage(value, phase, path=location, wire=wire, frame_observation_ids=frame_observation_ids)
     elif name == "derivation":
         derivation = _mapping(value, path=location)
         if phase == 2 and derivation["kind"] == "algorithm":
@@ -381,12 +402,19 @@ def _validate_sample_field(fields: Mapping[str, object], name: str, phase: int, 
         _sample_scalar(value, name, phase, path=location)
 
 
-def _validate_sample_fields(fields: Mapping[str, object], phase: int, *, path: str = "", wire: bool = False) -> None:
+def _validate_sample_fields(
+    fields: Mapping[str, object],
+    phase: int,
+    *,
+    path: str = "",
+    wire: bool = False,
+    frame_observation_ids: set[object] | None = None,
+) -> None:
     """Validate one phase of a complete sample in semantic property order."""
     for name in _ORDER:
         if (name == "freshness_age_ns" and name not in fields) or (name == "content_hash" and not wire):
             continue
         _required(fields, name, path=path)
-        _validate_sample_field(fields, name, phase, path=path, wire=wire)
+        _validate_sample_field(fields, name, phase, path=path, wire=wire, frame_observation_ids=frame_observation_ids)
     if phase == 0:
         _fields(fields, _ORDER if wire else _ORDER[:-1], (), path=path)

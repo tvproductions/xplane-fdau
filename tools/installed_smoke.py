@@ -14,7 +14,7 @@ from types import ModuleType
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from xplane_fdau.acquisition import RawObservation
+    from xplane_fdau.acquisition import MeasurementSample, ObservationLineage, RawObservation
     from xplane_fdau.bindings import SourceBindingCatalog
     from xplane_fdau.measurements import MeasurementCatalog
 
@@ -896,31 +896,27 @@ def smoke_raw_observation() -> None:
         raise SmokeError("installed raw observation schema identity or closure differs")
 
 
-def smoke_measurement_sample() -> None:
-    """Verify installed sample interchange, normalization shape, and schema."""
-    import json
-    from dataclasses import replace
-    from hashlib import sha256
-    from io import BytesIO
+def _sample_smoke_lineage(observation: RawObservation) -> ObservationLineage:
+    from xplane_fdau.acquisition import ObservationLineage
+    from xplane_fdau.contracts import RecordRef
 
+    return ObservationLineage(
+        kind="reference",
+        observation_ref=RecordRef(
+            record_id=observation.observation_id,
+            contract_family=observation.contract_family,
+            schema_version=observation.schema_version,
+            content_hash=observation.content_hash,
+        ),
+    )
+
+
+def _measurement_sample_smoke_fixture(raw: RawObservation) -> MeasurementSample:
     from xplane_fdau import acquisition
-    from xplane_fdau.contracts import ClockReading, ContractShapeError, DefinitionRef, FDAUContractError, InlineValue, RecordRef, UnitSpec
+    from xplane_fdau.contracts import ClockReading, DefinitionRef, InlineValue, UnitSpec
 
-    raw = _raw_observation_smoke_fixture()
     domain = raw.timing.receipt_clock
-
-    def lineage(observation: RawObservation) -> acquisition.ObservationLineage:
-        return acquisition.ObservationLineage(
-            kind="reference",
-            observation_ref=RecordRef(
-                record_id=observation.observation_id,
-                contract_family=observation.contract_family,
-                schema_version=observation.schema_version,
-                content_hash=observation.content_hash,
-            ),
-        )
-
-    sample = acquisition.MeasurementSample(
+    return acquisition.MeasurementSample(
         contract_family="https://tvproductions.github.io/xplane-fdau/contracts/measurement-sample",
         schema_version=1,
         sample_id="00000000-0000-4000-8000-000000000009",
@@ -937,9 +933,34 @@ def smoke_measurement_sample() -> None:
         applied_transforms=(),
         validity="valid",
         quality=(),
-        observation_lineage=(lineage(raw),),
+        observation_lineage=(_sample_smoke_lineage(raw),),
         derivation=acquisition.Derivation(kind="direct"),
     )
+
+
+def _signed_smoke_record(fields: dict[str, object]) -> bytes:
+    """Encode these simple ASCII fixtures independently of the runtime writer."""
+    import json
+    from hashlib import sha256
+
+    def ascii_json(value: dict[str, object]) -> bytes:
+        return (json.dumps(value, sort_keys=True, separators=(",", ":")) + "\n").encode("ascii")
+
+    body = {name: value for name, value in fields.items() if name != "content_hash"}
+    return ascii_json(body | {"content_hash": sha256(ascii_json(body)).hexdigest()})
+
+
+def smoke_measurement_sample() -> None:
+    """Verify installed sample interchange, normalization shape, and schema."""
+    import json
+    from dataclasses import replace
+    from io import BytesIO
+
+    from xplane_fdau import acquisition
+    from xplane_fdau.contracts import ContractShapeError, FDAUContractError
+
+    raw = _raw_observation_smoke_fixture()
+    sample = _measurement_sample_smoke_fixture(raw)
     unavailable = replace(
         raw,
         observation_id="00000000-0000-4000-8000-000000000010",
@@ -955,21 +976,14 @@ def smoke_measurement_sample() -> None:
         validity="unknown",
         quality=("unavailable",),
         freshness_age_ns=0,
-        observation_lineage=(lineage(unavailable),),
+        observation_lineage=(_sample_smoke_lineage(unavailable),),
     )
-
-    def signed(fields: dict[str, object]) -> bytes:
-        def ascii_json(value: dict[str, object]) -> bytes:
-            return (json.dumps(value, sort_keys=True, separators=(",", ":")) + "\n").encode("ascii")
-
-        body = {name: value for name, value in fields.items() if name != "content_hash"}
-        return ascii_json(body | {"content_hash": sha256(ascii_json(body)).hexdigest()})
 
     for value, known_age in ((sample, False), (absent, True)):
         try:
             data = acquisition.dumps_measurement_sample_v1(value)
             fields = json.loads(data)
-            if not isinstance(fields, dict) or signed(fields) != data or fields["content_hash"] != value.content_hash:
+            if not isinstance(fields, dict) or _signed_smoke_record(fields) != data or fields["content_hash"] != value.content_hash:
                 raise SmokeError("installed measurement sample bytes or hash differ")
             if known_age:
                 if type(fields.get("freshness_age_ns")) is not int or fields["freshness_age_ns"] != 0:
@@ -991,7 +1005,7 @@ def smoke_measurement_sample() -> None:
     bad = json.loads(acquisition.dumps_measurement_sample_v1(absent))
     bad["normalization"]["value"] = {"representation": "boolean", "value": False}
     try:
-        acquisition.loads_measurement_sample_v1(signed(bad))
+        acquisition.loads_measurement_sample_v1(_signed_smoke_record(bad))
     except ContractShapeError as error:
         if error.path != "/normalization/value":
             raise SmokeError("installed measurement sample reported the wrong shape path") from error
@@ -1092,6 +1106,73 @@ def smoke_sample_validation() -> None:
             raise SmokeError("installed validation accepted invalid sample lineage at " + pointer)
 
 
+def smoke_measurement_frame() -> None:
+    """Verify the installed frame interchange and closed schema resource."""
+    import json
+    from io import BytesIO
+
+    from xplane_fdau import acquisition
+    from xplane_fdau.contracts import ContractHashError, FDAUContractError
+
+    raw = _raw_observation_smoke_fixture()
+    sample = _measurement_sample_smoke_fixture(raw)
+    frame = acquisition.MeasurementFrame(
+        contract_family="https://tvproductions.github.io/xplane-fdau/contracts/measurement-frame",
+        schema_version=1,
+        frame_id="00000000-0000-4000-8000-000000000012",
+        producer=raw.producer,
+        session_id=raw.session_id,
+        stream_id=raw.stream_id,
+        epoch_id=raw.epoch_id,
+        sequence=0,
+        acquisition_clock=sample.evaluation_clock,
+        acquisition_reading=sample.evaluation_reading,
+        samples=(sample,),
+        observations=(raw,),
+    )
+    try:
+        data = acquisition.dumps_measurement_frame_v1(frame)
+        fields = json.loads(data)
+        if not isinstance(fields, dict) or _signed_smoke_record(fields) != data or fields["content_hash"] != frame.content_hash:
+            raise SmokeError("installed measurement frame bytes or hash differ")
+        with BytesIO() as stream:
+            acquisition.dump_measurement_frame_v1(frame, stream)
+            if stream.closed or stream.getvalue() != data:
+                raise SmokeError("installed measurement frame binary dump differs")
+            stream.seek(0)
+            if acquisition.load_measurement_frame_v1(stream) != frame or stream.closed:
+                raise SmokeError("installed measurement frame binary round trip differs")
+    except (FDAUContractError, KeyError, TypeError, ValueError) as error:
+        raise SmokeError("installed measurement frame interchange failed") from error
+
+    fields["observations"][0]["sequence"] += 1
+    try:
+        acquisition.loads_measurement_frame_v1(_signed_smoke_record(fields), source="installed-frame")
+    except ContractHashError as error:
+        actual = (error.path, error.source, error.contract_family, error.identity)
+        if actual != ("/observations/0/content_hash", "installed-frame", frame.contract_family, frame.frame_id):
+            raise SmokeError("installed measurement frame hash rejection lost its context") from error
+    except FDAUContractError as error:
+        raise SmokeError("installed measurement frame reported the wrong error class") from error
+    else:
+        raise SmokeError("installed measurement frame accepted a stale observation hash")
+
+    name = "measurement-frame-v1.schema.json"
+    try:
+        data = importlib.resources.files("xplane_fdau.schemas").joinpath(name).read_bytes()
+        schema = json.loads(data)
+    except (OSError, ValueError) as error:
+        raise SmokeError("installed measurement frame schema is unavailable or invalid") from error
+    if (
+        not isinstance(schema, dict)
+        or schema.get("$id") != "https://tvproductions.github.io/xplane-fdau/schemas/" + name
+        or schema.get("$schema") != "https://json-schema.org/draft/2020-12/schema"
+        or schema.get("unevaluatedProperties") is not False
+        or not data.endswith(b"\n")
+    ):
+        raise SmokeError("installed measurement frame schema identity or closure differs")
+
+
 def smoke(version: str, *, checkout: Path) -> None:
     """Exercise the installed public API, schema, FDR files, and CLI commands."""
     import xplane_fdau
@@ -1121,6 +1202,7 @@ def smoke(version: str, *, checkout: Path) -> None:
     smoke_raw_observation()
     smoke_measurement_sample()
     smoke_sample_validation()
+    smoke_measurement_frame()
     schema = importlib.resources.files("xplane_fdau.formats.xplane_fdr").joinpath("schemas/fdr-record-config-v1.schema.json")
     if not schema.is_file() or '"$schema"' not in schema.read_text(encoding="utf-8"):
         raise SmokeError("installed schema resource is unavailable or invalid")

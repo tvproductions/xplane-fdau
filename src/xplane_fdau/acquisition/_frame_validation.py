@@ -14,7 +14,7 @@ from ..measurements._definition_validation import _fields, _required
 from ._raw_validation import _FAMILY as _RAW_FAMILY
 from ._raw_validation import _identity, _limitations, _null, _validate_raw_fields
 from ._sample_validation import _FAMILY as _SAMPLE_FAMILY
-from ._sample_validation import _mapping, _validate_sample_fields
+from ._sample_validation import _lineage, _mapping, _validate_sample_fields
 
 _FAMILY = "https://tvproductions.github.io/xplane-fdau/contracts/measurement-frame"
 _ORDER = (
@@ -63,12 +63,12 @@ def _frame_timing(fields: Mapping[str, object], name: str, value: object, phase:
     elif phase == 2 and name == "acquisition_reading":
         clock = _mapping(fields["acquisition_clock"], path="/acquisition_clock")
         expectations = {path + "/clock_domain_id": (clock["clock_domain_id"],)}
+    elif phase == 2 and name == "acquisition_anchor":
+        expectations = {
+            path + "/monotonic_reading": (fields["acquisition_reading"],),
+            path + "/utc": (fields["acquisition_utc"],),
+        }
     _check_timing(timing, _TIMING[name], phase, path=path, expectations=expectations)
-    if phase == 2 and name == "acquisition_anchor":
-        if timing["monotonic_reading"] != fields["acquisition_reading"]:
-            raise ContractValidationError("anchor must describe the acquisition reading", path=path + "/monotonic_reading")
-        if timing["utc"] != fields["acquisition_utc"]:
-            raise ContractValidationError("anchor UTC must match acquisition UTC", path=path + "/utc")
 
 
 def _sample_key(sample: Mapping[str, object], path: str) -> tuple[str, int, str, int, int, str]:
@@ -84,18 +84,6 @@ def _sample_key(sample: Mapping[str, object], path: str) -> tuple[str, int, str,
     )
 
 
-def _require_local_observations(sample: Mapping[str, object], observation_ids: set[object], path: str) -> None:
-    lineage_path = path + "/observation_lineage"
-    for index, item in enumerate(_ordered_array(sample["observation_lineage"], path=lineage_path)):
-        location = f"{lineage_path}/{index}"
-        lineage = _mapping(item, path=location)
-        if lineage["kind"] != "reference":
-            raise ContractValidationError("frame sample lineage requires an observation reference", path=location + "/kind")
-        ref = _mapping(lineage["observation_ref"], path=location + "/observation_ref")
-        if ref["record_id"] not in observation_ids:
-            raise ContractValidationError("frame observation reference names a missing UUID", path=location + "/observation_ref/record_id")
-
-
 def _embedded_shape(item: Mapping[str, object], family: str, path: str) -> None:
     for name, expected in (("contract_family", family), ("schema_version", 1)):
         value = _required(item, name, path=path)
@@ -108,7 +96,6 @@ def _members(fields: Mapping[str, object], name: str, phase: int, *, wire: bool)
         return
     path = "/" + name
     check_samples = name == "samples"
-    validate = _validate_sample_fields if check_samples else _validate_raw_fields
     observation_ids: set[object] = set()
     if check_samples and phase == 2:
         observation_ids = {
@@ -124,13 +111,17 @@ def _members(fields: Mapping[str, object], name: str, phase: int, *, wire: bool)
         if wire:
             if phase == 0:
                 _embedded_shape(member, _SAMPLE_FAMILY if check_samples else _RAW_FAMILY, location)
-            validate(member, phase, path=location, wire=True)
+            if check_samples:
+                _validate_sample_fields(member, phase, path=location, wire=True, frame_observation_ids=observation_ids)
+            else:
+                _validate_raw_fields(member, phase, path=location, wire=True)
         if check_samples and phase == 2:
+            if not wire:
+                _lineage(member["observation_lineage"], phase, path=location + "/observation_lineage", wire=False, frame_observation_ids=observation_ids)
             key = _sample_key(member, location)
             if previous is not None and key < previous:
                 raise ContractValidationError("frame samples must be in canonical semantic order", path=location)
             previous = key
-            _require_local_observations(member, observation_ids, location)
 
 
 def _validate_frame_fields(fields: Mapping[str, object], phase: int, *, wire: bool = False) -> None:

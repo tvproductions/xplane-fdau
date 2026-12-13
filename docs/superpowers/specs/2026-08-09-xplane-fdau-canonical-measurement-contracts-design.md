@@ -736,6 +736,15 @@ evaluation reading, and the resolved measurement freshness thresholds; it can
 arise only from an exact same-domain age. Only the primary input's age is
 persisted as `freshness_age_ns`. An otherwise permitted normalization may
 succeed or may independently fail in a declared transform.
+
+A primary value whose representation, element representation, or shape
+differs from the source declaration is unusable for successful direct
+normalization. Under `accept_flagged`, a binding with a declared transform may
+carry a succeeded normalization for such a mismatch when the raw evidence is
+otherwise usable, the required quality flags are present, and the complete
+applied transform list and normalized output match their declarations. The
+validator checks those declarations and the evidence.
+
 This state machine is declarative validation only; the kernel does not acquire
 or normalize data. Replay policy is `preserve`, `rederive`, or `prohibit`.
 
@@ -1146,6 +1155,12 @@ directly; a reference must resolve in `observations`; every derivation input
 must resolve in `parent_samples`. It does not normalize the observation or
 execute transforms.
 
+Sample validation applies the binding-catalog compatibility rules to the exact
+measurement and binding selected by the sample's pins. This includes every
+declaration in the selected binding's failure policy, even for conditions the
+sample did not encounter. `validate_binding_catalog` checks the compatibility
+of every binding in the catalog.
+
 For every raw payload lineage entry, `media_type` and `storage_role` must occur
 in that input's resolved `SourceSpec.declared_payload` sets. A succeeded
 normalized payload must occur in the measurement `PayloadSpec` sets and, for a
@@ -1154,6 +1169,11 @@ direct binding the already-equal source and measurement payload specifications
 apply. Byte length, SHA-256, and retention status remain exact evidence but are
 not allow-list selectors. An inline or payload value of another representation
 is rejected before these membership checks.
+
+For every consumed observation whose receipt clock has the same domain ID as
+`evaluation_clock`, the complete clock declarations must match, including
+advertised resolution. A conflicting declaration fails at the lineage entry
+before age is calculated.
 
 Only entry zero's age is persisted as `freshness_age_ns`. When the primary
 receipt reading shares `evaluation_clock`, that property is required and
@@ -1177,16 +1197,16 @@ age is unavailable. The primary interval above `fresh_for_ns` through
 `stale_after_ns`, when both exist, is neither asserted fresh nor stale and
 cannot be `valid`.
 
-Applicability validation uses the primary raw observation's
-`applicability_context`. Unless validity is `not_applicable`, every measurement
-and binding selector must have an equal `(class_id, value)` entry. For
-`not_applicable`, at least one required selector's class must be present with a
-different value and normalization must use the equal-named absent reason.
-Missing selector context yields `unknown`, not `not_applicable`. Extra context
-entries are allowed. Two lineage observations that carry the same `class_id`
-with different values conflict and invalidate the sample. Empty
-definition/binding applicability imposes no selector requirement and cannot
-support `not_applicable`.
+Applicability validation compares the measurement and binding selectors with
+the primary observation's `applicability_context`. If any required class is
+present with a different value, validity must be `not_applicable` and
+normalization must use the equal-named absent reason. Only this evidence supports
+`not_applicable`, even when another required class is missing. If there is no
+mismatch and at least one required class is missing, validity must be `unknown`.
+If all required selectors match, including when there are no selectors, the
+other validation rules govern validity. Extra context entries are allowed.
+Two lineage observations that carry the same `class_id` with different values
+conflict and invalidate the sample in all cases.
 
 `validate_sample_closure(samples, observations, measurement_catalog,
 binding_catalog)` validates each sample as above, rejects a missing or

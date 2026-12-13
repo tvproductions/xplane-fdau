@@ -55,10 +55,11 @@ SINK_NAMES = {
 
 
 class PublicAPITests(unittest.TestCase):
-    def test_acquisition_exports_only_owned_models_and_io(self) -> None:
+    def test_acquisition_exports_only_owned_models_io_and_validation(self) -> None:
         import xplane_fdau.acquisition as acquisition
         import xplane_fdau.acquisition.io as io
         import xplane_fdau.acquisition.models as models
+        import xplane_fdau.acquisition.validation as validation
 
         expected = [
             "RawAbsentReason",
@@ -85,7 +86,11 @@ class PublicAPITests(unittest.TestCase):
         ]
         self.assertEqual(expected, models.__all__)
         self.assertEqual(expected_io, io.__all__)
-        self.assertEqual(expected + expected_io, acquisition.__all__)
+        expected_validation = ["validate_sample", "validate_sample_closure"]
+        self.assertEqual(expected_validation, validation.__all__)
+        self.assertEqual(expected + expected_io + expected_validation, acquisition.__all__)
+        for name in expected_validation:
+            self.assertIs(getattr(validation, name), getattr(acquisition, name))
         for name in expected_io:
             self.assertIs(getattr(io, name), getattr(acquisition, name))
         for name in expected:

@@ -69,6 +69,27 @@ def _failure_authorization(binding: SourceBindingDefinition, measurement: Measur
             _fail(binding, path + "/" + condition, "absent normalization requires invalid or unknown validity")
 
 
+def _validate_binding_compatibility(binding: SourceBindingDefinition, measurement: MeasurementDefinition, *, path: str) -> None:
+    if not binding.transforms:
+        _match_metadata(
+            binding,
+            measurement,
+            _source_spec_wire(binding.source),
+            ("declared_representation", "declared_element_representation", "declared_payload", "declared_shape", "native_unit"),
+            path + "/source",
+        )
+    _applicability(binding, measurement, path + "/applicability")
+    if binding.transforms:
+        _match_metadata(
+            binding,
+            measurement,
+            _transform_step_wire(binding.transforms[-1]),
+            ("output_representation", "output_element_representation", "output_payload", "output_shape", "output_unit"),
+            path + f"/transforms/{len(binding.transforms) - 1}",
+        )
+    _failure_authorization(binding, measurement, path + "/failure_policy")
+
+
 def validate_binding_catalog(binding_catalog: SourceBindingCatalog, measurement_catalog: MeasurementCatalog) -> None:
     """Resolve exact references and validate declarations without executing algorithms."""
     if type(binding_catalog) is not SourceBindingCatalog:
@@ -84,21 +105,4 @@ def validate_binding_catalog(binding_catalog: SourceBindingCatalog, measurement_
             _fail(binding, path + "/measurement_ref", "measurement identity and revision must resolve")
         if ref.definition_hash != measurement.content_hash:
             _fail(binding, path + "/measurement_ref/definition_hash", "measurement reference hash differs from resolved definition")
-        if not binding.transforms:
-            _match_metadata(
-                binding,
-                measurement,
-                _source_spec_wire(binding.source),
-                ("declared_representation", "declared_element_representation", "declared_payload", "declared_shape", "native_unit"),
-                path + "/source",
-            )
-        _applicability(binding, measurement, path + "/applicability")
-        if binding.transforms:
-            _match_metadata(
-                binding,
-                measurement,
-                _transform_step_wire(binding.transforms[-1]),
-                ("output_representation", "output_element_representation", "output_payload", "output_shape", "output_unit"),
-                path + f"/transforms/{len(binding.transforms) - 1}",
-            )
-        _failure_authorization(binding, measurement, path + "/failure_policy")
+        _validate_binding_compatibility(binding, measurement, path=path)

@@ -1,5 +1,61 @@
 # Project Handoff
 
+## C3.3 implementation checkpoint — 2026-12-13
+
+**Resume point.** Open `feature/c3-3-sample-lineage` from the local worktree
+or its ordinary GitHub save point. Its base is
+`5a3fd575ce09d1a8a4e8d89a76f4adbdf07b2657`. Read the normal session
+authorities and run the strict backlog audit and next action. Expect no
+findings and `action=execute_plan child=C3.3`. C3.3 is selected and
+`in_progress` at 0/4 gates. Jeff approved direct execution. Start at
+[Task 4](docs/superpowers/plans/2026-12-13-c3-3-sample-lineage-validation.md#task-4--document-the-validation-boundary-and-prove-installed-imports)
+with failing tests for the guide and installed behavior. Then complete
+independent review, stable offline hygiene, the external Python 3.12.16
+wheel proof, and the four gate receipts.
+
+**Saved work.** The approved
+[C3.3 plan](docs/superpowers/plans/2026-12-13-c3-3-sample-lineage-validation.md)
+and [canonical design](docs/superpowers/specs/2026-08-09-xplane-fdau-canonical-measurement-contracts-design.md#measurement-sample)
+capture the review decisions. Runtime Tasks 1–3 implement selected catalog
+and normalized value validation, ordered raw lineage and failure policy, and
+the public sample and closure validators. All three showed the expected
+missing-implementation failure and passed their focused suites (21, 55, and
+51 tests respectively) with Ruff and ty. The first full commit hook ran
+963 tests and found one failure in the installed-module inventory due to
+the new catalog helper. The checkpoint updates the exact inventory for
+all four new modules. Task 4 guide and installed lineage smoke, independent
+review, and delivery verification remain pending. An ordinary checkpoint
+commit requires the project's normal hooks.
+
+**Workflow constraint.** Keep C3.3 and the current backlog authority intact.
+Jeff asked to investigate a common strategy for smaller tracked units with
+gzlite, including implications for gzkit and other GovZero projects, before
+changing subdivision. Continue using the existing lifecycle until that
+strategy is agreed. Capture this run's evidence for that discussion. The
+Tasks 1–3 checkpoint groups their runtime additions with the exact inventory
+change. Each focused test cycle stays separate. The first full hook took
+409.821 seconds and the inventory failure required a rerun.
+
+**Git and local evidence.** Observed at 17:01 UTC before the checkpoint
+commit. The managed worktree is
+`C:/Users/Jeff/.codex/worktrees/e90f/xplane-fdau`. A fresh remote query
+showed `origin/main` at the baseline above and no existing C3.3 branch.
+Jeff authorized a handoff and ordinary Git sync of this work. Recheck the
+feature branch HEAD and its upstream on resume. The primary checkout
+contains the earlier plan-review edits and should be reconciled before any
+separately approved integration. The progress ledger and test briefs under
+`.superpowers/sdd/2026-12-13-c3-3-sample-lineage-validation/` are local-only.
+The primary checkout's ignored `.worktrees/c33-stage/` also holds draft
+Task 4 test additions. Use the approved plan to reproduce these if absent.
+
+**Release scope.** Baseline unpublished → pending `0.1.0`, with metadata,
+runtime, lockfile, and changelog in agreement. C1.1 through C3.2 are verified.
+C3.3 through C4.4 remain in the first release, with later bundles and
+release acceptance governed by [BACKLOG.md](BACKLOG.md). The checkpoint is
+an implementation save point. Integration and publication require their
+respective decisions.
+
+
 ## C3.2 synced and maintenance findings recorded — 2026-12-13
 
 **Observed at 14:42 UTC.** A fresh fetch confirmed that clean local `main`

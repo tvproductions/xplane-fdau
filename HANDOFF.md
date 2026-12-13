@@ -1,5 +1,53 @@
 # Project Handoff
 
+## C3.4 integrated into main — 2026-12-13
+
+**Resume point.** Start on `main`, read the session-entry authorities, and run
+the strict backlog `audit` and `next`. Expect no findings and
+`action=wait child=C3.4`. C3.4 is selected and verified at 4/4. When Jeff
+authorizes C3.5, preview `select none --expect-current C3.4`, inspect the
+backlog diff and audit, and apply it with the printed target digest. Expect
+`action=write_plan child=C3.5`. Draft the single-child plan for frame closure
+and obtain approval before implementing it. Stop if the audit reports a finding
+or the governing authority has changed.
+[Frame closure design](docs/superpowers/specs/2026-08-09-xplane-fdau-canonical-measurement-contracts-design.md#measurement-frame)
+[C3.5 gates](BACKLOG.md#c35--frame-closure-canonical-ordering-and-validation)
+
+**Verified delivery.** Jeff chose local integration. `main` fast-forwarded to
+the exact verified commit `ec97398cfa63e914ff20b192e6c4e9159c72faa3`.
+C3.4 delivers immutable version-1 frames, binary interchange, and a mirrored
+schema. It enforces canonical sample order and frame-local observation UUID
+membership while preserving observation arrival order. C3.5 owns unique
+member identities, exact reference and derivation closure, and cross-record
+timing and session checks. Independent review found two diagnostic-order
+issues. Both were corrected and verified test-first. Windows Python 3.12.16
+offline hygiene passed 1,007 unittests. All 11 focused main checks passed,
+including external installed-wheel smoke. Both rebuilt artifacts matched
+the verified branch by SHA-256. The temporary worktree and branch were removed.
+[C3.4 completion](.superpowers/sdd/2026-12-13-c3-4-measurement-frame/completion.md)
+[Verification manifest and frame timings](.superpowers/sdd/2026-12-13-c3-4-measurement-frame/verification.json)
+
+**Local evidence.** The main verification receipt, cleanup log, archived
+branch evidence and two preserved planning edits are under
+`.superpowers/sdd/c3-4-integration-2026-12-13-ec97398/` in this checkout.
+`main-verification.json` identifies the retained external wheel, sdist and
+smoke environment. The dependency-refresh worktree remains at `f81c4c2`.
+
+**Release and open work.** The first release is still unpublished `0.1.0`.
+Five selected children remain from C3.5 through C4.4. The selected scope,
+version agreement and release acceptance gates are in BACKLOG. The December 13
+maintenance findings below remain open. Keep the current backlog subdivision
+pending the shared gzlite and gzkit work-unit review. Jeff raised the cost of
+repeated full suites during C3.4. The implementation plan used three technical
+commits, each running the full hook. Review commit boundaries when planning
+C3.5. The repository's hook and hygiene requirements govern verification.
+[Release scope](BACKLOG.md#selected-first-release-scope-and-version-decision--2026-11-22)
+
+**Save point.** At 21:41 UTC, before this handoff commit, clean local `main`
+was at `ec97398`, five commits ahead of freshly fetched `origin/main` at
+`1dbe19a`, with zero commits behind. Jeff authorized this handoff and ordinary
+Git sync. Recheck HEAD and upstream on return.
+
 ## C3.3 integrated into main — 2026-12-13
 
 **Resume point.** Start on `main`, read the session-entry authorities, and

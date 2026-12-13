@@ -1,5 +1,57 @@
 # Project Handoff
 
+## C3.2 synced and maintenance findings recorded — 2026-12-13
+
+**Observed at 14:42 UTC.** A fresh fetch confirmed that clean local `main`
+and `origin/main` matched at `236ec678f752bab22aa0efa63ea613ffb067a929`
+before this handoff commit. Earlier entries are dated history. Jeff authorized
+this checkpoint and ordinary Git sync. Recheck the revision on return.
+
+**Resume point.** Read the session-entry authorities in `AGENTS.md` and run
+the strict backlog `audit` and `next`. Expect no findings and
+`action=wait child=C3.2`. C3.2 is verified with all four gates and remains
+selected. When Jeff authorizes the next child, preview
+`select none --expect-current C3.2` via the backlog adapter, then apply the
+reviewed digest. Expect `action=write_plan child=C3.3`. The
+[approved canonical design](docs/superpowers/specs/2026-08-09-xplane-fdau-canonical-measurement-contracts-design.md#c33--rawsample-lineage-and-cross-contract-validation)
+and [C3.3 gates](BACKLOG.md#c33--rawsample-lineage-and-cross-contract-validation)
+govern the plan. Obtain plan approval before implementation. Stop on any audit
+finding or changed authority.
+
+**Verified delivery.** C3.2 delivers version-1 measurement samples, binary
+interchange, and a mirrored schema. The [completion record](.superpowers/sdd/2026-11-22-c3-2-sample/completion.md)
+and [verification manifest](.superpowers/sdd/2026-11-22-c3-2-sample/verification.json)
+bind the reviewed code, installed-wheel proof, and gate evidence. Linux CI
+passed its quality, artifact, and installed-wheel jobs
+[at the synced revision](https://github.com/tvproductions/xplane-fdau/actions/runs/49117122475).
+The December 13 Windows portability review ran Python 3.12.16 with uv 0.13.6.
+Ruff, format, ty, and 957 unittest cases passed. macOS execution is unverified.
+
+**Open maintenance.** The read-only dependency review found 30 advisory
+entries for development dependency `filelock` 4.2.6. The candidate 4.5.3 fits
+the installed parent bounds and returned an empty OSV result. The full adapter
+report is local-only in the Windows temp directory as
+`xplane-fdau-dependency-review-2026-12-13-1797169789306.json`. Rerun the adapter
+before any approved refresh. Retain Python 3.12.16 and review uv and uv_build
+0.13.15 and ty 1.4.0 as candidates. [GZ Lite 0.22.0](https://github.com/tvproductions/gzlite/releases/tag/v0.22.0)
+requires a managed migration review. The documented native plugin pin drift
+remains open, and Backplane stays deferred.
+
+The portability review reproduced two failures in the
+[backlog Git reporter](.codex/skills/backlog-status/scripts/backlog/report.py).
+Git configured for Latin-1 log output broke UTF-8 decoding. A valid UTF-8
+subject containing `U+2028` broke record parsing through `splitlines()`.
+Control commands verified that explicit UTF-8 and NUL delimiters preserve
+the subjects. Keep these cases for a focused unittest regression when a fix
+is authorized. The static scan also flagged three test-only subprocess calls.
+
+**Release and worktrees.** Current PyPI, GitHub release, and remote tag checks
+showed no published baseline. The selected target is the initial `0.1.0`,
+with C3.3 through C4.4 remaining under the [release scope](BACKLOG.md#selected-first-release-scope-and-version-decision--2026-11-22).
+C4.4 and release acceptance govern publication. Dependency and portability
+reviews were read-only. The separate dependency-refresh worktree remains at
+`f81c4c2`.
+
 ## C3.2 draft ready for review and client deployment decisions recorded — 2026-11-22
 
 **Observed at 23:29 UTC on local `main`** at

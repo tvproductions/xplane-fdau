@@ -84,6 +84,10 @@ class PublicAPITests(unittest.TestCase):
             "loads_measurement_sample_v1",
             "dump_measurement_sample_v1",
             "dumps_measurement_sample_v1",
+            "load_measurement_frame_v1",
+            "loads_measurement_frame_v1",
+            "dump_measurement_frame_v1",
+            "dumps_measurement_frame_v1",
         ]
         self.assertEqual(expected, models.__all__)
         self.assertEqual(expected_io, io.__all__)

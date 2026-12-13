@@ -67,16 +67,25 @@ def _check_array_versions(original: object, shadow: object, names: tuple[str, ..
                 _check_shape_versions(entry.get(name), shape.get(name))
 
 
-def _shape_fields(root: dict[str, object]) -> dict[str, object]:
-    """Check the complete document's shape using shadows of lexical number tokens."""
-    fields = cast(dict[str, object], _plain(root))
-    shadow = cast(dict[str, object], _plain(fields, tokens=False))
+def _restore_sample_versions(fields: object, shadow: object) -> None:
+    """Retain lexical version checks when a sample is nested in a frame."""
+    if type(fields) is not dict or type(shadow) is not dict:
+        return
+    fields = cast(dict[str, object], fields)
+    shadow = cast(dict[str, object], shadow)
     _check_shape_versions(fields, shadow)
     _check_array_versions(fields.get("observation_lineage"), shadow.get("observation_lineage"), ("observation", "observation_ref"))
     derivation = fields.get("derivation")
     shadow_derivation = shadow.get("derivation")
     if type(derivation) is dict and type(shadow_derivation) is dict:
         _check_array_versions(derivation.get("inputs"), shadow_derivation.get("inputs"), ("sample_ref",))
+
+
+def _shape_fields(root: dict[str, object]) -> dict[str, object]:
+    """Check the complete document's shape using shadows of lexical number tokens."""
+    fields = cast(dict[str, object], _plain(root))
+    shadow = cast(dict[str, object], _plain(fields, tokens=False))
+    _restore_sample_versions(fields, shadow)
     _validate_sample_fields(shadow, 0, wire=True)
     return fields
 
@@ -95,14 +104,14 @@ def _ordered_fields(value: object, stem: str = "sample") -> object:
     return value
 
 
-def _verify_hashes(fields: dict[str, Any]) -> None:
+def _verify_hashes(fields: dict[str, Any], *, path: str = "") -> None:
     """Check each inline observation digest before the enclosing sample digest."""
     for index, lineage in enumerate(fields["observation_lineage"]):
         if lineage["kind"] == "inline":
-            _verify_raw_observation_hash(lineage["observation"], path=f"/observation_lineage/{index}/observation")
+            _verify_raw_observation_hash(lineage["observation"], path=f"{path}/observation_lineage/{index}/observation")
     declared = fields["content_hash"]
     if re.fullmatch(r"[0-9a-f]{64}", declared) and _record_content_hash(fields) != declared:
-        raise ContractHashError("declared measurement sample hash differs from computed hash", path="/content_hash")
+        raise ContractHashError("declared measurement sample hash differs from computed hash", path=path + "/content_hash")
 
 
 def _build_normalization(fields: dict[str, Any]) -> Normalization:

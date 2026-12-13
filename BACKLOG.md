@@ -162,7 +162,7 @@ recalculate its version from the published baseline and the selected scope.
 | `C2.4` | Binding catalog and pure cross-catalog validation | `verified` | `C2.3` | [design](docs/superpowers/specs/2026-08-09-xplane-fdau-canonical-measurement-contracts-design.md) | [plan](docs/superpowers/plans/2026-11-15-c2-4-binding-catalog-validation.md) | 5/5 | [review](.superpowers/sdd/2026-11-15-c2-4-binding-catalog/review.md) | — | — |
 | `C3.1` | Raw-observation record and schema | `verified` | `C1.3`, `C1.4`, `C1.5`, `C2.4` | [design](docs/superpowers/specs/2026-08-09-xplane-fdau-canonical-measurement-contracts-design.md) | [plan](docs/superpowers/plans/2026-11-22-c3-1-raw-observation.md) | 4/4 | [review](.superpowers/sdd/2026-11-22-c3-1-raw-observation/review.md) | — | — |
 | `C3.2` | Measurement-sample record and schema | `verified` | `C3.1` | [design](docs/superpowers/specs/2026-08-09-xplane-fdau-canonical-measurement-contracts-design.md) | [plan](docs/superpowers/plans/2026-11-22-c3-2-measurement-sample.md) | 4/4 | [review](.superpowers/sdd/2026-11-22-c3-2-sample/review.md) | — | — |
-| `C3.3` | Raw/sample lineage and cross-contract validation | `in_progress` | `C3.2` | [design](docs/superpowers/specs/2026-08-09-xplane-fdau-canonical-measurement-contracts-design.md) | [plan](docs/superpowers/plans/2026-12-13-c3-3-sample-lineage-validation.md) | 0/4 | — | — | — |
+| `C3.3` | Raw/sample lineage and cross-contract validation | `reviewed` | `C3.2` | [design](docs/superpowers/specs/2026-08-09-xplane-fdau-canonical-measurement-contracts-design.md) | [plan](docs/superpowers/plans/2026-12-13-c3-3-sample-lineage-validation.md) | 4/4 | [review](.superpowers/sdd/2026-12-13-c3-3-sample-lineage-validation/review.md) | — | — |
 | `C3.4` | Measurement-frame record and schema | `specified` | `C3.3` | [design](docs/superpowers/specs/2026-08-09-xplane-fdau-canonical-measurement-contracts-design.md) | — | 0/4 | — | — | — |
 | `C3.5` | Frame closure, canonical ordering, and validation | `specified` | `C3.4` | [design](docs/superpowers/specs/2026-08-09-xplane-fdau-canonical-measurement-contracts-design.md) | — | 0/4 | — | — | — |
 | `C4.1` | Schema resource parity and version inventory | `specified` | `C3.5` | [design](docs/superpowers/specs/2026-08-09-xplane-fdau-canonical-measurement-contracts-design.md) | — | 0/4 | — | — | — |
@@ -329,13 +329,13 @@ recalculate its version from the published baseline and the selected scope.
 
 ### C3.3 — Raw/sample lineage and cross-contract validation
 
-- [ ] Every sample reaches every consumed observation through a complete record or
-      immutable record reference.
-- [ ] Ordered derivation algorithm inputs remain intact and cycle-free within the
-      supplied validation closure.
-- [ ] Catalog-resolved sample representation, unit, payload, range, binding, status, and
-      quality validation passes.
-- [ ] Missing, mismatched, or stale lineage fails with exact context.
+- [x] Every sample reaches every consumed observation through a complete record or
+      immutable record reference. — Evidence: [verification](.superpowers/sdd/2026-12-13-c3-3-sample-lineage-validation/gate-1.md)
+- [x] Ordered derivation algorithm inputs remain intact and cycle-free within the
+      supplied validation closure. — Evidence: [verification](.superpowers/sdd/2026-12-13-c3-3-sample-lineage-validation/gate-2.md)
+- [x] Catalog-resolved sample representation, unit, payload, range, binding, status, and
+      quality validation passes. — Evidence: [verification](.superpowers/sdd/2026-12-13-c3-3-sample-lineage-validation/gate-3.md)
+- [x] Missing, mismatched, or stale lineage fails with exact context. — Evidence: [verification](.superpowers/sdd/2026-12-13-c3-3-sample-lineage-validation/gate-4.md)
 
 ### C3.4 — Measurement-frame record and schema
 

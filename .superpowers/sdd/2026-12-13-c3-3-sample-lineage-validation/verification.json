@@ -1,0 +1,68 @@
+{
+  "child": "C3.3",
+  "date": "2026-12-13",
+  "environment": {
+    "pending_release": "0.1.0",
+    "uv": "0.13.6",
+    "platform": "Windows",
+    "python": "3.12.16"
+  },
+  "review": {
+    "corrected_tree": "e68a76c7b95af8927435220c29fbc56bf60f7350",
+    "corrected_head": "7392923469eb63c0af841a18b5449471bc9a5697",
+    "result": "accepted",
+    "base": "5a3fd575ce09d1a8a4e8d89a76f4adbdf07b2657",
+    "reviewed_head": "8d4d7df29d83d27a91fb7d688c82911e9e9a3a75"
+  },
+  "hygiene": {
+    "unittest_cases": 985,
+    "duration_seconds": 605.753,
+    "exit_code": 0,
+    "command": "uv run --offline --frozen --all-groups python .codex/skills/hygiene/scripts/hygiene.py"
+  },
+  "external_proof": {
+    "artifacts": {
+      "xplane_fdau-0.1.0-py3-none-any.whl": {
+        "bytes": 144512,
+        "sha256": "92ccda71e5a5cc64f7b47ed26a22eef9b8456014c21c91c151afc8e8e54a6d89"
+      },
+      "xplane_fdau-0.1.0.tar.gz": {
+        "bytes": 109130,
+        "sha256": "0efb7a5731a05cbc23386c7fe705f9cc19ca7e3a60aa164cff08ff4a7986f745"
+      }
+    },
+    "installed_smoke_exit": 0,
+    "installed_distribution": "xplane-fdau 0.1.0",
+    "installed_runtime_requirements": [],
+    "directory": "C:/Users/Jeff/AppData/Local/Temp/xplane-fdau-c33-installed-dc44368428124b39bea110a7446d32ab"
+  },
+  "technical_input_sha256": {
+    "docs/reference/measurement-samples.md": "aaee84a971a7c50dea2ea986107ac0289f2ad2cc19c2a60de127943f62180aab",
+    "docs/superpowers/specs/2026-08-09-xplane-fdau-canonical-measurement-contracts-design.md": "20bea96f7170d43fc29f3a679bbdac827d89fa9847782b8f86ea1cb056cdf81d",
+    "src/xplane_fdau/acquisition/__init__.py": "25f93a212346caab9e280442a8fbc7263c5e0e3e849b9cf4391ff1739651b494",
+    "src/xplane_fdau/acquisition/_sample_catalog.py": "7b395fa6278f8fae509835467dec4a296d55ea52680cd69ea13e8b2895d8c603",
+    "src/xplane_fdau/acquisition/_sample_evidence.py": "68a042ac8d57fcae36f7899a81eb232ed0db7550ed8352540b549c21f6bb5c8e",
+    "src/xplane_fdau/acquisition/_sample_lineage.py": "53ad9fad69e255dbaeef479ed0c43705c80f9f3d7fe4a0f0584833da850e55cb",
+    "src/xplane_fdau/acquisition/validation.py": "1cd5a0f5d7b1e273f5b47ea15679cf0f6d41a89123a2b5ff9c28504000ebe15c",
+    "src/xplane_fdau/bindings/validation.py": "aff34cc5bf4a4ca40346e5bfbb72bdabbf3f3f67e0529897049d5ba5dd53dc62",
+    "tests/sample_validation_support.py": "3bbbfaeca0a442449faf97ea45eabd2e735e5eef496afd6a4af16210fc776d70",
+    "tests/test_documentation.py": "c573e2e9ea0c16b8334ab219f69d431d729f866e665260918e5759ee163ecc32",
+    "tests/test_installed_smoke.py": "44f8a8556b4a7d0f25008ea5987dce5da68e7133ae5cd20d484fb56e9fb42a17",
+    "tests/test_public_api.py": "d97e50c5138d5e2e0ced799838b041a872ca22e242fd02899221ac98f5193560",
+    "tests/test_sample_catalog_validation.py": "bc70e1dd63743164c2874905cb3a3c1e256b622675515c8fa5b4c10cf0826eaf",
+    "tests/test_sample_closure_validation.py": "12060d0cd3dc7a5f1d6ba63c87e5ef82be41f36e362ad1ec958db99b275245b0",
+    "tests/test_sample_lineage.py": "14cf407f39aaeb16b12993c231d12fae24175f529ba9c682072e0505384525b7",
+    "tools/installed_smoke.py": "860aa511acb53b73b402ac495ccc2709070f484439af803cd82f816ccbf7bd46"
+  },
+  "execution_log_sha256": {
+    "hygiene.log": "2abccb5eb07eb0619e2a9948f87a6bd158ca330911fd5137bd9fc958b01a30b1",
+    "review-fix-commit.log": "33f815ada8b562b61abcbf85400a7ca302735ab2e15b672dae5cc6736af5c438",
+    "external/artifacts.json": "c1138350ff71489c43496830c87b611bd150b99a9cc6132e0888cb1367ed8ea5",
+    "external/build.log": "a90bfe1494d35371cc6eb2c7186944e74bf748c1b3d2b1ac7e5e22be97bc74d4",
+    "external/twine.log": "eb286eb7010575c1e613a676b2a441a417f6f5883e188ff84b1fee3f7c4a114f",
+    "external/inventory.log": "6b42b06f69dec33fc3251d9d62065f2f09408b8048317a91b2e39e21f94a2dd8",
+    "external/venv.log": "73867cfe91aa78e378ec8e363aaa7ec482783649af8bb4c805d430dc2135eeb1",
+    "external/install.log": "797b2d447be9c004abeaf7b3820e42db2b0adf28957bd909b320a975e983a5f2",
+    "external/metadata.log": "460f672ca964cc9a05b2c0c72370e15108562f1886ffaf08f7cc7e81c71af978"
+  }
+}

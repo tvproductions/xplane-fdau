@@ -1,12 +1,12 @@
 # C3.3 Raw and Sample Lineage Validation Implementation Plan
 
 - **Governance:** active
-- **Status:** in_progress
+- **Status:** completed
 - **Date:** 2026-12-13
 - **Roadmap child:** `C3.3`
 - **Source specification:** `docs/superpowers/specs/2026-08-09-xplane-fdau-canonical-measurement-contracts-design.md`
 - **Approval:** 2026-12-13 — Jeff / tvproductions approved the full plan and direct execution in chat.
-- **Completion evidence:** —
+- **Completion evidence:** `.superpowers/sdd/2026-12-13-c3-3-sample-lineage-validation/completion.md`
 
 > **For agentic workers:** Use `superpowers:subagent-driven-development` or
 > `superpowers:executing-plans` after plan approval and execution-method
@@ -111,13 +111,13 @@ binding: SourceBindingDefinition, *, path: str) -> None` consumes the exact
 resolved pair and checks its declarations and the sample's catalog-dependent
 claims. Task 3 owns building the indexes and resolving the sample references.
 
-- [ ] Build `tests/sample_validation_support.py` using the existing binding,
+- [x] Build `tests/sample_validation_support.py` using the existing binding,
   catalog, and sample fixture builders. Replace placeholder hashes with pins
   from constructed definitions and records. Use `dataclasses.replace` for
   intentional one-field differences and keep all data synthetic. Test
   `_validate_sample_catalog` first with a direct real-valued sample, both
   scalar and array representations, and a fully transformed sample.
-- [ ] Write exact-pointer tests for the binding naming another measurement
+- [x] Write exact-pointer tests for the binding naming another measurement
   revision, an incompatible selected source/final transform, unapproved
   validity or quality, and wrong normalized representation, element kind,
   fixed/variable shape or unit. Reject a fresh sample at `/binding_ref` when
@@ -126,22 +126,22 @@ claims. Task 3 owns building the indexes and resolving the sample references.
   direct and transformed byte payloads, including each rejected media type
   and storage role. Test normalized enumeration scalar and array values
   against known, explicitly unknown, reserved and undeclared member codes.
-- [ ] Test inclusive min/max and the first offending scalar or array element,
+- [x] Test inclusive min/max and the first offending scalar or array element,
   including an integer above `2**53` and a real immediately beyond a bound.
   A preserved out-of-range value requires `out_of_declared_range` and
   non-valid status. Reject the flag for an in-range value. `saturated`
   requires an element exactly at a declared bound. Test missing bounds,
   interior values and a valid boundary value without a saturation assertion.
-- [ ] Test applied transform pairs in declared order, including a repeated
+- [x] Test applied transform pairs in declared order, including a repeated
   algorithm with distinct step IDs and typed parameters, different algorithm
   revision/hash, and a changed parameter value. Success requires the full
   list. Failed normalization requires the exact completed prefix before
   a declared failed step, including empty when the first step fails. Other
   absent normalizations and direct bindings have no applied steps. Compare
   algorithm declarations exactly, including canonical parameter types.
-- [ ] Run `uv run --locked --all-groups python -m unittest tests.test_sample_catalog_validation -v`
+- [x] Run `uv run --locked --all-groups python -m unittest tests.test_sample_catalog_validation -v`
   and observe missing validation, then the intended individual failures.
-- [ ] Implement the two helpers. Retain C2.4's existing path, validation
+- [x] Implement the two helpers. Retain C2.4's existing path, validation
   order and first-error behavior at `validate_binding_catalog`. Translate a
   selected binding compatibility error into sample context at `/binding_ref`
   with the declaration detail. Compare the binding's measurement pin with the
@@ -149,7 +149,7 @@ claims. Task 3 owns building the indexes and resolving the sample references.
   sample paths `/validity`, `/quality/{i}`, `/normalization/value`,
   `/normalization/unit`, `/normalization/payload`, and `/applied_transforms`
   with the relevant leaf/index when known.
-- [ ] Rerun the RED command with `tests.test_binding_catalog_validation` and
+- [x] Rerun the RED command with `tests.test_binding_catalog_validation` and
   `tests.test_measurement_sample`. Run the focused static commands below, then
   commit the four task paths as `feat: validate sample catalog declarations`.
 
@@ -168,7 +168,7 @@ SourceBindingDefinition, lineage: tuple[tuple[str, RawObservation], ...],
 *, path: str) -> None` validates timing, applicability, condition quality,
 and the permitted normalization outcome.
 
-- [ ] Test inline and pinned observation equivalents. Reference lookup uses
+- [x] Test inline and pinned observation equivalents. Reference lookup uses
   UUID first, then family, version and hash. Test absent target and changed
   hash at `/observation_lineage/{i}/observation_ref` and its `/content_hash`
   leaf. Use the inline `/observation` and reference `/observation_ref`
@@ -178,14 +178,14 @@ and the permitted normalization outcome.
   optional subsequences with skipped middle entries, and present companions
   in companion order. Reject missing required, unbound, reordered, repeated
   source, wrong provider/adapter version, resource kind, ID and index/slice.
-- [ ] Test observed-versus-declared representation, element representation
+- [x] Test observed-versus-declared representation, element representation
   and shape for scalar, fixed and variable inputs. Observed mismatch provides
   `type_mismatch` evidence even when a provider reports `ok`. A `type_mismatch`
   claim requires a demonstrated mismatch. Compare source payload media type
   and storage role against that input's `declared_payload`; a payload without
   a referenced-byte declaration fails before membership checks. Vary byte
   length, digest and retention status to show that they serve as evidence.
-- [ ] Test same-domain primary age `0`, `fresh_for_ns`, the interval above
+- [x] Test same-domain primary age `0`, `fresh_for_ns`, the interval above
   `fresh_for_ns` through `stale_after_ns`, and one nanosecond above the stale
   threshold. Cover inline and referenced primary, dependency and companion
   staleness, and fresh-only and stale-only definitions. Reject missing or
@@ -198,7 +198,7 @@ and the permitted normalization outcome.
   age even with anchors. When `fresh_for_ns` applies, a cross-domain primary
   prevents `valid` and can remain age-absent while a same-domain companion
   proves staleness.
-- [ ] Test applicability against the primary observation's context. Use
+- [x] Test applicability against the primary observation's context. Use
   required selectors `test.aircraft=A` and `test.sim_version=12`. With both
   matching, ordinary validity rules apply. With aircraft `A` and no version,
   require `unknown`, even if a companion reports version `12`. With aircraft
@@ -209,7 +209,7 @@ and the permitted normalization outcome.
   only evidence is a missing selector. Check unrelated extra context and a
   later consumed observation disagreeing with the primary on a shared class.
   That conflict fails even when the primary already establishes exclusion.
-- [ ] Exercise all policy dispositions. Use a table with each of the six
+- [x] Exercise all policy dispositions. Use a table with each of the six
   conditions, a provider-degraded absent observation with two conditions,
   and multiple ordered inputs. Assert global `reject` even after an earlier
   blocking input. With no rejection, assert the first blocked input's ID,
@@ -217,7 +217,7 @@ and the permitted normalization outcome.
   proceed with usable evidence only. Check missing and uncorroborated
   condition flags and valid/invalid/unknown authorization. Leave structurally
   valid producer-only flags to the existing local checks plus catalog rules.
-- [ ] Declare a fixed array of length `4` and supply a length-`3` primary
+- [x] Declare a fixed array of length `4` and supply a length-`3` primary
   observation. With `type_mismatch=accept_flagged`, reject a direct binding's
   succeeded normalization at the primary lineage entry, even when its claimed
   output length is `4`. Accept the same evidence with an exact declared and
@@ -226,9 +226,9 @@ and the permitted normalization outcome.
   binding and `accept_raw_only`, accept the reported mismatch and an absent
   normalization naming `binding.primary` and `type_mismatch`. A mismatch on a
   companion follows its ordinary failure disposition.
-- [ ] Run `uv run --locked --all-groups python -m unittest tests.test_sample_lineage -v`
+- [x] Run `uv run --locked --all-groups python -m unittest tests.test_sample_lineage -v`
   and observe missing helpers and the intended evidence failures.
-- [ ] Implement ordered source matching using the binding's unique source
+- [x] Implement ordered source matching using the binding's unique source
   identity tuple to find candidate declarations, then compare exact provider
   and adapter identities and source fields. Derive conditions in lineage order
   and within each input in this order: `unavailable`, `orphaned`, `read_error`,
@@ -241,7 +241,7 @@ and the permitted normalization outcome.
   input flag. Use `/freshness_age_ns` for a primary age claim,
   the lineage entry for unusable or conflicting input evidence, and
   `/normalization/{reason,input_id,condition}` for the respective wrong claim.
-- [ ] Rerun the RED command plus `tests.test_contract_timing`,
+- [x] Rerun the RED command plus `tests.test_contract_timing`,
   `tests.test_measurement_quality`, `tests.test_raw_observation`, and
   `tests.test_sample_catalog_validation`. Run the focused static commands,
   then commit the four task paths as `feat: resolve and validate sample observation lineage`.
@@ -273,7 +273,7 @@ def validate_sample_closure(
 ) -> None: ...
 ```
 
-- [ ] Test the public imports, return `None`, defaults and exact owned
+- [x] Test the public imports, return `None`, defaults and exact owned
   argument types. Test duplicate observation and sample UUIDs even when
   unreferenced or carrying different digests. Pin the later input index and
   its identity leaf. Test missing definition ID/revision independently from
@@ -282,10 +282,10 @@ def validate_sample_closure(
   unused binding that pins a missing measurement. Assert that the sample using
   a compatible binding passes and `validate_binding_catalog` rejects the unused
   binding at its `/definitions/{i}/measurement_ref` pointer.
-- [ ] Exercise Task 2's length-mismatch pair through `validate_sample` to
+- [x] Exercise Task 2's length-mismatch pair through `validate_sample` to
   prove that the direct failure and declared-transform success hold at the
   public entry point.
-- [ ] Test direct and algorithm-derived samples. Preserve nonlexical input
+- [x] Test direct and algorithm-derived samples. Preserve nonlexical input
   order and verify real UUID/family/version/hash pins. Test missing parents,
   stale pins, absent parent normalization, a shared ancestor, and parents
   whose own lineage has a failure. Add a successfully normalized parent with
@@ -295,15 +295,15 @@ def validate_sample_closure(
   Assert `/derivation/inputs/{i}/sample_ref`
   and the relevant leaf for pin errors. Prefix closure sample errors with
   `/samples/{i}` using the original input index. Preserve UUID/family context.
-- [ ] Test iterative depth-first traversal of a chain longer than Python's
+- [x] Test iterative depth-first traversal of a chain longer than Python's
   default recursion limit and a back edge at a known input index. Test the
   cycle with resolved adjacency data at the private walk boundary and use
   real immutable records for public pin and acyclic closure tests. Check
   that shared-parent edges do not report false cycles. Pin first-error order
   with two sample failures and with two parent-reference failures.
-- [ ] Run `uv run --locked --all-groups python -m unittest tests.test_sample_closure_validation tests.test_public_api -v`
+- [x] Run `uv run --locked --all-groups python -m unittest tests.test_sample_closure_validation tests.test_public_api -v`
   and observe the missing API and the intended closure failures.
-- [ ] Build exact definition and record indexes once per operation. Resolve one
+- [x] Build exact definition and record indexes once per operation. Resolve one
   sample through Tasks 1–2 and capture successful parent edges in declared
   input order. Visit closure samples in canonical sample order using the
   measurement ID/revision, binding ID/revision, sequence and sample UUID.
@@ -312,7 +312,7 @@ def validate_sample_closure(
   explicit stack and distinguish active and completed nodes. Report the edge
   that reaches an active node, with its original derivation input index. Keep
   all resolution within the finite arguments.
-- [ ] Rerun the RED suites plus both helper suites, `tests.test_measurement_sample_io`
+- [x] Rerun the RED suites plus both helper suites, `tests.test_measurement_sample_io`
   and `tests.test_binding_catalog_validation`. Run the focused static commands,
   then commit the four task paths as `feat: validate canonical sample closures`.
 
@@ -322,20 +322,20 @@ def validate_sample_closure(
 `tools/installed_smoke.py`, `tests/test_documentation.py`, and
 `tests/test_installed_smoke.py`.
 
-- [ ] Add an executable guide check and installed-smoke checks that require
+- [x] Add an executable guide check and installed-smoke checks that require
   success with exact catalog/record pins and fail if an invalid record pin
   or stale age is accepted. Include a validation closure using public types
   and two samples with one pinned parent. Assert that loading and validating
   are separate calls to the API and that failed validation has sample context.
-- [ ] Run `uv run --locked --all-groups python -m unittest tests.test_documentation tests.test_installed_smoke -v`
+- [x] Run `uv run --locked --all-groups python -m unittest tests.test_documentation tests.test_installed_smoke -v`
   and observe that the guide and new smoke are missing.
-- [ ] Extend the existing measurement sample guide with a synthetic example
+- [x] Extend the existing measurement sample guide with a synthetic example
   for each validator. Explain when exact host age is available and how
   validation interprets stale evidence. Add `smoke_sample_validation() -> None`
   and call it from `tools/installed_smoke.py:smoke`. Use public imports,
   constructed synthetic catalog definitions and exact reference pins. Verify
   a valid referenced closure, a rejected stale pin and a rejected age claim.
-- [ ] Rerun the RED suites and `tests.test_public_api`. Run
+- [x] Rerun the RED suites and `tests.test_public_api`. Run
   `uv run --locked --all-groups mkdocs build --strict` and
   `uv run --locked --all-groups python tools/quality.py docs`, followed by the
   focused static commands. Commit the four task paths as
@@ -343,7 +343,7 @@ def validate_sample_closure(
 
 ## Execution and acceptance evidence
 
-- [ ] After approval and execution-method selection, create the temporary
+- [x] After approval and execution-method selection, create the temporary
   feature worktree from the verified baseline and use the backlog adapter to
   register the approved plan, select C3.3 and start delivery. Review each
   guarded mutation and apply it with the original target digest. Run
@@ -352,10 +352,10 @@ def validate_sample_closure(
   `uv run --locked --all-groups ty check` at the indicated task checkpoints.
   Confirm RED for the expected reason, GREEN on the exact task tests, and
   commit with hooks enabled.
-- [ ] Independently review the complete branch and resolve load-bearing
+- [x] Independently review the complete branch and resolve load-bearing
   findings test-first. Verify the new public module's installed import
   direction and keep the existing native FDR behavior covered.
-- [ ] Run the full offline hygiene gate once at stable closeout for the changed
+- [x] Run the full offline hygiene gate once at stable closeout for the changed
   package inventory. Use
   `uv run --offline --frozen --all-groups python .codex/skills/hygiene/scripts/hygiene.py`.
   It supplies the full routine gate and exact artifact validation. Retain or
@@ -364,13 +364,15 @@ def validate_sample_closure(
   `uv run --offline --frozen --all-groups twine check --strict <wheel> <sdist>`,
   and `uv run --offline --frozen --all-groups python tools/release.py check-dist <external-dist>`.
   Record both SHA-256 digests and the candidate revision.
-- [ ] Create a fresh external environment with `uv venv --offline --python 3.12.16 <external-venv>`.
+- [x] Create a fresh external environment with `uv venv --offline --python 3.12.16 <external-venv>`.
   Install the verified wheel with `uv pip install --offline --no-deps --python <external-python> <wheel>`.
   From outside the checkout run `<external-python> <absolute-tools/installed_smoke.py> 0.1.0`.
   Require installed import origin, new lineage smoke and existing native smoke.
   Preserve exact evidence and record the four gate receipts, review disposition
-  and release bundle progress. Follow the approved integration choice and
-  the repository's exact fast-forward verification path when applicable.
+  and release bundle progress.
+
+Follow the approved integration choice and
+the repository's exact fast-forward verification path when applicable.
 
 | C3.3 gate | Executable evidence |
 | --- | --- |
@@ -396,4 +398,4 @@ def validate_sample_closure(
 
 **Verdict** — PASS for plan alignment. The applicability, same-ID clock
 conflict, selected-catalog and closure diagnostic choices are visible in the
-review focus and task tests. Delivery evidence is pending implementation.
+review focus and task tests. The completion evidence above records delivery.

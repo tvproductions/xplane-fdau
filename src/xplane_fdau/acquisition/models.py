@@ -11,7 +11,7 @@ from ..bindings.models import FailureCondition
 from ..contracts._content_hash import _record_content_hash
 from ..contracts.identity import AlgorithmRef, DefinitionRef, RecordRef
 from ..contracts.provenance import AdapterIdentity, ProducerIdentity, ProviderIdentity
-from ..contracts.timing import ClockDomain, ClockReading, ObservationTiming
+from ..contracts.timing import ClockAnchor, ClockDomain, ClockReading, ObservationTiming, UtcInstant
 from ..contracts.values import _OMITTED, InlineValue, PayloadReference, ScalarRepresentation, UnitSpec, ValueRepresentation, _Missing
 from ..measurements.models import ApplicabilitySelector, QualityFlag, ValidityState
 
@@ -27,6 +27,7 @@ __all__ = [  # noqa: RUF022 -- canonical specification ownership order
     "DerivationInput",
     "Derivation",
     "MeasurementSample",
+    "MeasurementFrame",
 ]
 
 
@@ -271,4 +272,53 @@ class MeasurementSample:
     @property
     def content_hash(self) -> str:
         """Return the sample's canonical SHA-256 identity."""
+        return self._content_hash
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class MeasurementFrame:
+    """Preserve an acquisition instant, canonical samples and arrival evidence."""
+
+    contract_family: str
+    schema_version: int
+    frame_id: str
+    producer: ProducerIdentity
+    session_id: str
+    stream_id: str
+    epoch_id: str
+    sequence: int
+    acquisition_clock: ClockDomain
+    acquisition_reading: ClockReading
+    samples: Sequence[MeasurementSample]
+    observations: Sequence[RawObservation]
+    acquisition_utc: UtcInstant | _Missing = _OMITTED
+    acquisition_anchor: ClockAnchor | _Missing = _OMITTED
+    limitations: Sequence[str] | _Missing = _OMITTED
+    _content_hash: str = field(init=False, repr=False, compare=False)
+
+    def __post_init__(self) -> None:
+        from ..contracts._identity_validation import _uuid
+        from ..contracts.errors import FDAUContractError
+        from ._frame_validation import _FAMILY, _validate_frame_fields
+        from ._frame_wire import _measurement_frame_wire
+
+        for name in ("samples", "observations", "limitations"):
+            value = getattr(self, name)
+            if isinstance(value, Sequence) and not isinstance(value, (str, bytes, bytearray, memoryview)):
+                object.__setattr__(self, name, tuple(value))
+        try:
+            fields = _measurement_frame_wire(self, include_hash=False)
+            for phase in range(3):
+                _validate_frame_fields(fields, phase)
+            object.__setattr__(self, "_content_hash", _record_content_hash(fields))
+        except FDAUContractError as error:
+            try:
+                identity = _uuid(self.frame_id, path="/frame_id")
+            except FDAUContractError:
+                identity = None
+            raise type(error)(str(error), path=error.path, contract_family=_FAMILY, identity=identity) from None
+
+    @property
+    def content_hash(self) -> str:
+        """Return the frame's canonical SHA-256 identity."""
         return self._content_hash

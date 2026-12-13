@@ -73,6 +73,7 @@ class PublicAPITests(unittest.TestCase):
             "DerivationInput",
             "Derivation",
             "MeasurementSample",
+            "MeasurementFrame",
         ]
         expected_io = [
             "load_raw_observation_v1",

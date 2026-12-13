@@ -1,5 +1,49 @@
 # Project Handoff
 
+## C3.3 integrated into main — 2026-12-13
+
+**Resume point.** Start on `main`, read the session-entry authorities, and
+run the strict backlog `audit` and `next`. Expect no findings and
+`action=wait child=C3.3`. C3.3 remains selected and verified at 4/4. When
+Jeff authorizes the next child, preview `select none --expect-current C3.3`
+with the backlog adapter, inspect its diff and audit, then apply the printed
+target digest. Expect `action=write_plan child=C3.4`. The approved frame design
+and backlog gates govern the plan. Obtain plan approval before implementation.
+[Frame design](docs/superpowers/specs/2026-08-09-xplane-fdau-canonical-measurement-contracts-design.md#measurement-frame)
+[C3.4 gates](BACKLOG.md#c34--measurement-frame-record-and-schema)
+
+**Verified delivery.** Jeff chose local integration. Main fast-forwarded to
+the exact verified branch commit `dcc6339ba47672477a8624c4cee585b3bf2432f8`.
+Independent review accepted all corrections. Windows Python 3.12.16 offline
+hygiene passed 985 unittest cases. All 11 focused main checks passed, including
+strict backlog audit, the live-state tests, artifact metadata and inventory,
+and external installed-wheel smoke. Both rebuilt artifact hashes matched the
+branch. The temporary feature worktree and local branch were removed after
+verification. [C3.3 completion](.superpowers/sdd/2026-12-13-c3-3-sample-lineage-validation/completion.md)
+[Verification manifest](.superpowers/sdd/2026-12-13-c3-3-sample-lineage-validation/verification.json)
+
+**Local evidence and preserved drafts.** The main verification receipt,
+cleanup log, and archived feature evidence are under
+`.superpowers/sdd/c3-3-integration-2026-12-13-dcc6339/`. The three earlier
+main planning edits are preserved in that archive and in local stash
+`397c929624ddf1f9c9f5557b918d40beebcda266`. The main verification receipt
+names the retained external wheel, sdist, and environment. The separate
+dependency-refresh worktree remains at `f81c4c2`.
+
+**Release and open work.** The first release remains unpublished `0.1.0`.
+Six selected children remain from C3.4 through C4.4. The existing release
+acceptance gates and separate publication decision govern that bundle. The
+December 13 maintenance findings below remain open. Keep the current backlog
+subdivision pending the shared gzlite and gzkit work-unit review. The C3.3
+completion and archived logs record the full-hook and hygiene timing evidence.
+[Release scope](BACKLOG.md#selected-first-release-scope-and-version-decision--2026-11-22)
+
+**Save point.** Observed at 19:13 UTC before this handoff commit. Clean local
+`main` was at `dcc6339`, five commits ahead of freshly fetched `origin/main`
+at `5a3fd57`, with zero commits behind. Jeff authorized this handoff and
+ordinary Git sync. Recheck the resulting HEAD and upstream on return. Earlier
+sections record dated history.
+
 ## C3.3 verified and awaiting integration decision — 2026-12-13
 
 Resume on `feature/c3-3-sample-lineage` using this worktree. Read the session

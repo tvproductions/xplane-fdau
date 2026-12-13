@@ -57,9 +57,18 @@ class SampleClosureTests(unittest.TestCase):
         raw = observation(binding.source)
         measurements = measurement_catalog(definitions=(selected,))
         bindings = binding_catalog(definitions=(binding,))
-        with self.assertRaises(ContractShapeError) as caught:
-            validate_sample(sample, measurements, bindings, observations=cast(Any, [raw]))
-        self.assertEqual("/observations", caught.exception.path)
+        for measurement_arg, binding_arg, kwargs, path in (
+            ((), bindings, {}, "/measurement_catalog"),
+            (measurements, (), {}, "/binding_catalog"),
+            (measurements, bindings, {"observations": [raw]}, "/observations"),
+            (measurements, bindings, {"parent_samples": (raw,)}, "/parent_samples/0"),
+        ):
+            with self.subTest(path=path):
+                with self.assertRaises(ContractShapeError) as caught:
+                    validate_sample(sample, cast(Any, measurement_arg), cast(Any, binding_arg), **cast(Any, kwargs))
+                self.assertEqual(path, caught.exception.path)
+                self.assertEqual(sample.sample_id, caught.exception.identity)
+                self.assertEqual(sample.contract_family, caught.exception.contract_family)
         with self.assertRaises(ContractShapeError) as caught:
             validate_sample_closure((sample, cast(Any, raw)), (), measurements, bindings)
         self.assertEqual("/samples/1", caught.exception.path)
@@ -128,12 +137,14 @@ class SampleClosureTests(unittest.TestCase):
     def test_deep_chain_shared_ancestor_and_exact_cycle_edge(self) -> None:
         selected = measurement()
         binding = compatible(selected)
-        root = pinned_sample(selected, binding)
+        depth = sys.getrecursionlimit() + 10
+        root = pinned_sample(selected, binding, sequence=depth)
         chain = [root]
-        for sequence in range(1, sys.getrecursionlimit() + 10):
-            node = replace(root, sample_id=uid(sequence + 100), sequence=sequence)
+        for position in range(1, depth):
+            node = replace(root, sample_id=uid(position + 100), sequence=depth - position)
             chain.append(derived(node, chain[-1]))
-        leaf = derived(replace(root, sample_id=uid(20100), sequence=20100), chain[-1], root)
+        # Canonical sequence order starts traversal at the leaf.
+        leaf = derived(replace(root, sample_id=uid(depth + 100), sequence=0), chain[-1], root)
         args = (measurement_catalog(definitions=(selected,)), binding_catalog(definitions=(binding,)))
         self.assertIsNone(validate_sample_closure((leaf, *reversed(chain)), (), *args))
         first, second = chain[:2]

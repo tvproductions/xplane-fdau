@@ -48,7 +48,7 @@ def _check_enumeration(sample: MeasurementSample, enumeration: EnumerationSpec, 
             raise _sample_error(sample, location, "normalized enumeration code is undeclared or reserved")
 
 
-def _check_range(sample: MeasurementSample, numeric: NumericSpec, elements: tuple[object, ...], path: str, *, array: bool) -> None:
+def _range_evidence(sample: MeasurementSample, numeric: NumericSpec, elements: tuple[object, ...], path: str, *, array: bool) -> tuple[bool, bool]:
     minimum = cast(int | float, numeric.minimum) if numeric.minimum is not _OMITTED else None
     maximum = cast(int | float, numeric.maximum) if numeric.maximum is not _OMITTED else None
     outside = False
@@ -60,17 +60,14 @@ def _check_range(sample: MeasurementSample, numeric: NumericSpec, elements: tupl
                 raise _sample_error(sample, location, "out-of-range value requires its quality flag")
             outside = True
         at_boundary = at_boundary or element in (minimum, maximum)
-    for index, flag in enumerate(sample.quality):
-        if flag == "out_of_declared_range" and not outside:
-            raise _sample_error(sample, f"{path}/quality/{index}", "out-of-range flag requires a value outside the declared bounds")
-        if flag == "saturated" and not at_boundary:
-            raise _sample_error(sample, f"{path}/quality/{index}", "saturation requires a value at a declared bound")
+    return outside, at_boundary
 
 
-def _check_normalization(sample: MeasurementSample, measurement: MeasurementDefinition, path: str) -> None:
+def _check_normalization(sample: MeasurementSample, measurement: MeasurementDefinition, path: str) -> tuple[bool, bool]:
+    range_evidence = (False, False)
     normalization = sample.normalization
     if normalization.kind != "succeeded":
-        return
+        return range_evidence
     if isinstance(normalization.payload, PayloadReference):
         declaration = measurement.representation.payload
         if not isinstance(declaration, PayloadSpec):
@@ -85,9 +82,10 @@ def _check_normalization(sample: MeasurementSample, measurement: MeasurementDefi
         if isinstance(measurement.enumeration, EnumerationSpec):
             _check_enumeration(sample, measurement.enumeration, elements, path + "/normalization/value/value", array=is_array)
         if isinstance(measurement.numeric, NumericSpec):
-            _check_range(sample, measurement.numeric, elements, path, array=is_array)
+            range_evidence = _range_evidence(sample, measurement.numeric, elements, path, array=is_array)
     if normalization.unit != measurement.unit:
         raise _sample_error(sample, path + "/normalization/unit", "normalized unit differs from the measurement")
+    return range_evidence
 
 
 def _expected_prefix(sample: MeasurementSample, transforms: Sequence[TransformStep], path: str) -> Sequence[TransformStep]:
@@ -129,10 +127,15 @@ def _validate_sample_catalog(sample: MeasurementSample, measurement: Measurement
     except ContractValidationError as error:
         raise _sample_error(sample, path + "/binding_ref", f"selected binding {error.path}: {error}") from error
     prefix = _expected_prefix(sample, binding.transforms, path)
-    _check_normalization(sample, measurement, path)
+    out_of_range, at_boundary = _check_normalization(sample, measurement, path)
     _check_transform_prefix(sample, prefix, path + "/applied_transforms")
     if sample.validity not in measurement.allowed_validity:
         raise _sample_error(sample, path + "/validity", "validity is not authorized by the measurement")
     for index, flag in enumerate(sample.quality):
+        location = f"{path}/quality/{index}"
         if flag not in measurement.allowed_quality:
-            raise _sample_error(sample, f"{path}/quality/{index}", "quality flag is not authorized by the measurement")
+            raise _sample_error(sample, location, "quality flag is not authorized by the measurement")
+        if flag == "out_of_declared_range" and not out_of_range:
+            raise _sample_error(sample, location, "out-of-range flag requires a value outside the declared bounds")
+        if flag == "saturated" and not at_boundary:
+            raise _sample_error(sample, location, "saturation requires a value at a declared bound")

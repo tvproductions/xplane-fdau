@@ -7,13 +7,15 @@ import unittest
 from dataclasses import replace
 from typing import Any
 
-from xplane_fdau.acquisition import AppliedTransform, MeasurementSample, Normalization
+from xplane_fdau.acquisition import AppliedTransform, MeasurementSample, Normalization, RawValueEvidence, validate_sample
 from xplane_fdau.acquisition._sample_catalog import _validate_sample_catalog
 from xplane_fdau.contracts import ContractValidationError, InlineValue, PayloadReference, UnitSpec
 from xplane_fdau.measurements import EnumerationMember, EnumerationSpec, NumericSpec
 
+from .binding_catalog_support import catalog as binding_catalog
 from .binding_support import algorithm, failure, source, transform, transform_input, unit
-from .sample_validation_support import pinned_sample
+from .measurement_catalog_support import catalog as measurement_catalog
+from .sample_validation_support import inline, observation, pinned_sample
 from .test_binding_catalog_validation import compatible, measurement, reference
 
 
@@ -133,6 +135,42 @@ class SampleCatalogTests(unittest.TestCase):
         no_bounds_binding = compatible(no_bounds)
         repinned = replace(interior, measurement_ref=reference(no_bounds), binding_ref=reference(no_bounds_binding))
         self.rejected(repinned, no_bounds, no_bounds_binding, "/quality/0")
+
+    def test_nonnumeric_sample_cannot_corroborate_range_or_saturation(self) -> None:
+        flags = ("out_of_declared_range", "saturated")
+        selected = measurement("boolean", allowed_quality=flags)
+        binding = compatible(selected)
+        value = InlineValue(representation="boolean", value=False)
+        raw = observation(binding.source, observed_representation="boolean", value_evidence=RawValueEvidence(kind="inline", value=value))
+        sample = pinned_sample(
+            selected,
+            binding,
+            normalization=Normalization(kind="succeeded", value=value, unit=selected.unit),
+            observation_lineage=(inline(raw),),
+        )
+        catalogs = (measurement_catalog(definitions=[selected]), binding_catalog(definitions=[binding]))
+        self.assertIsNone(validate_sample(sample, *catalogs))
+        for flag in flags:
+            with self.subTest(flag=flag):
+                with self.assertRaises(ContractValidationError) as caught:
+                    validate_sample(replace(sample, quality=(flag,)), *catalogs)
+                self.assertEqual("/quality/0", caught.exception.path)
+                self.assertEqual(sample.sample_id, caught.exception.identity)
+
+    def test_normalization_unit_precedes_unsupported_quality_assertion(self) -> None:
+        selected = measurement(
+            unit=unit(),
+            numeric=NumericSpec(storage_precision_bits=64, resolution=1.0, minimum=0.0, maximum=2.0),
+            allowed_quality=("out_of_declared_range",),
+        )
+        binding = compatible(selected)
+        sample = pinned_sample(selected, binding, quality=("out_of_declared_range",))
+        wrong_unit = replace(sample, normalization=replace(sample.normalization, unit=UnitSpec(kind="unitless")))
+        catalogs = (measurement_catalog(definitions=[selected]), binding_catalog(definitions=[binding]))
+        with self.assertRaises(ContractValidationError) as caught:
+            validate_sample(wrong_unit, *catalogs)
+        self.assertEqual("/normalization/unit", caught.exception.path)
+        self.assertEqual(sample.sample_id, caught.exception.identity)
 
     def test_transform_prefix_and_exact_algorithm_parameters(self) -> None:
         selected = measurement(unit=unit(), allowed_quality=("conversion_failed",))

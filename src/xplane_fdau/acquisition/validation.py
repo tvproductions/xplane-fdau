@@ -20,17 +20,19 @@ __all__ = ["validate_sample", "validate_sample_closure"]
 type _DefinitionIndex[Definition] = Mapping[tuple[str, int], Definition]
 
 
-def _check_argument(value: object, expected: type, path: str) -> None:
+def _check_argument(value: object, expected: type, path: str, *, identity: str | None = None) -> None:
     if type(value) is not expected:
-        raise ContractShapeError(f"expected {expected.__name__}", path=path, contract_family=_FAMILY)
+        raise ContractShapeError(f"expected {expected.__name__}", path=path, contract_family=_FAMILY, identity=identity)
 
 
-def _record_index[Record: (RawObservation, MeasurementSample)](records: tuple[Record, ...], expected: type[Record], path: str) -> dict[str, Record]:
-    _check_argument(records, tuple, path)
+def _record_index[Record: (RawObservation, MeasurementSample)](
+    records: tuple[Record, ...], expected: type[Record], path: str, *, sample_id: str | None = None
+) -> dict[str, Record]:
+    _check_argument(records, tuple, path, identity=sample_id)
     index: dict[str, Record] = {}
     for ordinal, record in enumerate(records):
         location = f"{path}/{ordinal}"
-        _check_argument(record, expected, location)
+        _check_argument(record, expected, location, identity=sample_id)
         if isinstance(record, RawObservation):
             identity = record.observation_id
             identity_field = "observation_id"
@@ -132,10 +134,11 @@ def validate_sample(
 ) -> None:
     """Validate one sample against its selected definitions and pinned evidence."""
     _check_argument(sample, MeasurementSample, "/sample")
-    _check_argument(measurement_catalog, MeasurementCatalog, "/measurement_catalog")
-    _check_argument(binding_catalog, SourceBindingCatalog, "/binding_catalog")
-    observation_index = _record_index(observations, RawObservation, "/observations")
-    parent_index = _record_index(parent_samples, MeasurementSample, "/parent_samples")
+    sample_id = sample.sample_id
+    _check_argument(measurement_catalog, MeasurementCatalog, "/measurement_catalog", identity=sample_id)
+    _check_argument(binding_catalog, SourceBindingCatalog, "/binding_catalog", identity=sample_id)
+    observation_index = _record_index(observations, RawObservation, "/observations", sample_id=sample_id)
+    parent_index = _record_index(parent_samples, MeasurementSample, "/parent_samples", sample_id=sample_id)
     measurements = _definition_index(measurement_catalog.definitions)
     bindings = _definition_index(binding_catalog.definitions)
     _validate_one(sample, measurements, bindings, observation_index, parent_index, path="")

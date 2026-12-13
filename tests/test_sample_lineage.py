@@ -11,7 +11,7 @@ from xplane_fdau.acquisition import MeasurementSample, Normalization, Observatio
 from xplane_fdau.acquisition._sample_evidence import _validate_sample_evidence
 from xplane_fdau.acquisition._sample_lineage import _resolve_observation_lineage
 from xplane_fdau.bindings import BindingInputRef, CompanionRole, CompanionSource, SourceBindingDefinition
-from xplane_fdau.contracts import ContractValidationError, InlineValue, PayloadReference, RepresentationSpec, ShapeSpec
+from xplane_fdau.contracts import ClockAnchor, ContractValidationError, InlineValue, PayloadReference, RepresentationSpec, ShapeSpec
 from xplane_fdau.contracts.values import _OMITTED
 from xplane_fdau.measurements import ApplicabilitySelector, FreshnessSpec, MeasurementDefinition
 
@@ -237,6 +237,17 @@ class SampleLineageTests(unittest.TestCase):
             )
             self.evaluate(sample, selected, binding)
 
+    def test_primary_status_error_precedes_later_clock_conflict(self) -> None:
+        selected = measurement(allowed_quality=("type_mismatch",))
+        other = source(resource_id="test.other")
+        binding = compatible(selected, companions=(CompanionSource(input_id="test.status", source=other, role=CompanionRole.STATUS),))
+        primary = observation(binding.source, status="type_mismatch", diagnostic="Synthetic mismatch")
+        companion = observation(other, observation_id=uid(102))
+        different_clock = replace(companion.timing.receipt_clock, resolution=companion.timing.receipt_clock.resolution + 1)
+        inconsistent = replace(companion, timing=replace(companion.timing, receipt_clock=different_clock))
+        sample = pinned_sample(selected, binding, observation_lineage=(inline(primary), inline(inconsistent)), quality=("type_mismatch",))
+        self.reject_evidence(sample, selected, binding, "/observation_lineage/0/observation/status")
+
     def test_foreign_primary_and_stale_companion_or_dependency(self) -> None:
         selected = measurement(
             unit=unit(), freshness=FreshnessSpec(fresh_for_ns=10, stale_after_ns=20), allowed_quality=("stale",), allowed_validity=("unknown", "valid")
@@ -252,12 +263,14 @@ class SampleLineageTests(unittest.TestCase):
             binding = compatible(selected, transformed=True, failure_policy=failure(stale="accept_flagged"), **{key: (entry,)})
             raw = observation(binding.source)
             foreign_id = uid(101)
+            foreign_reading = replace(raw.timing.receipt_reading, clock_domain_id=foreign_id)
             foreign = replace(
                 raw,
                 timing=replace(
                     raw.timing,
                     receipt_clock=replace(raw.timing.receipt_clock, clock_domain_id=foreign_id),
-                    receipt_reading=replace(raw.timing.receipt_reading, clock_domain_id=foreign_id),
+                    receipt_reading=foreign_reading,
+                    receipt_anchor=ClockAnchor(monotonic_reading=foreign_reading, utc=raw.timing.receipt_utc, uncertainty_ns=1),
                 ),
             )
             other_raw = observation(other, observation_id=uid(102))
@@ -278,7 +291,9 @@ class SampleLineageTests(unittest.TestCase):
             claimed_valid = replace(sample, evaluation_reading=raw.timing.receipt_reading, validity="valid", quality=())
             self.reject_evidence(claimed_valid, selected, binding, "/validity")
             exact_primary = replace(raw, timing=replace(raw.timing, receipt_reading=reading))
-            self.evaluate(replace(sample, observation_lineage=(inline(exact_primary), inline(other_raw)), freshness_age_ns=0), selected, binding)
+            independent_producer = replace(sample.producer, producer_instance_id=uid(103))
+            same_domain = replace(sample, producer=independent_producer, observation_lineage=(inline(exact_primary), inline(other_raw)), freshness_age_ns=0)
+            self.evaluate(same_domain, selected, binding)
 
     def test_applicability_precedence_and_conflicts(self) -> None:
         aircraft = ApplicabilitySelector(class_id="test.aircraft", value="A")

@@ -146,15 +146,17 @@ def _validate_sample_evidence(
     path: str,
 ) -> None:
     sources = {"binding.primary": binding.source, **{entry.input_id: entry.source for entry in (*binding.dependencies, *binding.companions)}}
-    ages = tuple(_age(sample, raw, index, path) for index, (_, raw) in enumerate(lineage))
     stale_after = measurement.freshness.stale_after_ns
-    conditions = tuple(
-        _conditions(
-            sample, raw, sources[input_id], stale=age is not None and stale_after is not _OMITTED and age > cast(int, stale_after), index=index, path=path
-        )
-        for index, ((input_id, raw), age) in enumerate(zip(lineage, ages, strict=True))
-    )
+    primary_age = None
+    entries: list[tuple[str, ...]] = []
+    for index, (input_id, raw) in enumerate(lineage):
+        age = _age(sample, raw, index, path)
+        if index == 0:
+            primary_age = age
+        stale = age is not None and stale_after is not _OMITTED and age > cast(int, stale_after)
+        entries.append(_conditions(sample, raw, sources[input_id], stale=stale, index=index, path=path))
+    conditions = tuple(entries)
     _check_disposition(sample, binding, lineage, conditions, path)
-    _check_primary_age(sample, measurement, ages[0], path)
+    _check_primary_age(sample, measurement, primary_age, path)
     _check_applicability(sample, measurement, binding, lineage, path)
     _check_condition_quality(sample, conditions, path)

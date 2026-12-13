@@ -165,7 +165,7 @@ recalculate its version from the published baseline and the selected scope.
 | `C3.1` | Raw-observation record and schema | `verified` | `C1.3`, `C1.4`, `C1.5`, `C2.4` | [design](docs/superpowers/specs/2026-08-09-xplane-fdau-canonical-measurement-contracts-design.md) | [plan](docs/superpowers/plans/2026-11-22-c3-1-raw-observation.md) | 4/4 | [review](.superpowers/sdd/2026-11-22-c3-1-raw-observation/review.md) | — | — |
 | `C3.2` | Measurement-sample record and schema | `verified` | `C3.1` | [design](docs/superpowers/specs/2026-08-09-xplane-fdau-canonical-measurement-contracts-design.md) | [plan](docs/superpowers/plans/2026-11-22-c3-2-measurement-sample.md) | 4/4 | [review](.superpowers/sdd/2026-11-22-c3-2-sample/review.md) | — | — |
 | `C3.3` | Raw/sample lineage and cross-contract validation | `verified` | `C3.2` | [design](docs/superpowers/specs/2026-08-09-xplane-fdau-canonical-measurement-contracts-design.md) | [plan](docs/superpowers/plans/2026-12-13-c3-3-sample-lineage-validation.md) | 4/4 | [review](.superpowers/sdd/2026-12-13-c3-3-sample-lineage-validation/review.md) | — | — |
-| `C3.4` | Measurement-frame record and schema | `in_progress` | `C3.3` | [design](docs/superpowers/specs/2026-08-09-xplane-fdau-canonical-measurement-contracts-design.md) | [plan](docs/superpowers/plans/2026-12-13-c3-4-measurement-frame.md) | 0/4 | — | — | — |
+| `C3.4` | Measurement-frame record and schema | `reviewed` | `C3.3` | [design](docs/superpowers/specs/2026-08-09-xplane-fdau-canonical-measurement-contracts-design.md) | [plan](docs/superpowers/plans/2026-12-13-c3-4-measurement-frame.md) | 4/4 | [review](.superpowers/sdd/2026-12-13-c3-4-measurement-frame/review.md) | — | — |
 | `C3.5` | Frame closure, canonical ordering, and validation | `specified` | `C3.4` | [design](docs/superpowers/specs/2026-08-09-xplane-fdau-canonical-measurement-contracts-design.md) | — | 0/4 | — | — | — |
 | `C4.1` | Schema resource parity and version inventory | `specified` | `C3.5` | [design](docs/superpowers/specs/2026-08-09-xplane-fdau-canonical-measurement-contracts-design.md) | — | 0/4 | — | — | — |
 | `C4.2` | Accepted, rejected, and canonical conformance corpus | `specified` | `C4.1` | [design](docs/superpowers/specs/2026-08-09-xplane-fdau-canonical-measurement-contracts-design.md) | — | 0/4 | — | — | — |
@@ -341,12 +341,12 @@ recalculate its version from the published baseline and the selected scope.
 
 ### C3.4 — Measurement-frame record and schema
 
-- [ ] Frame identity, acquisition instant, samples, observations, producer, and
-      limitations round-trip.
-- [ ] Complete raw observations preserve arrival order.
-- [ ] Samples preserve canonical semantic order and use frame-local observation
-      references.
-- [ ] Version-1 frame schema matches runtime shape and canonical hash.
+- [x] Frame identity, acquisition instant, samples, observations, producer, and
+      limitations round-trip. — Evidence: [verification](.superpowers/sdd/2026-12-13-c3-4-measurement-frame/gate-1.md)
+- [x] Complete raw observations preserve arrival order. — Evidence: [verification](.superpowers/sdd/2026-12-13-c3-4-measurement-frame/gate-2.md)
+- [x] Samples preserve canonical semantic order and use frame-local observation
+      references. — Evidence: [verification](.superpowers/sdd/2026-12-13-c3-4-measurement-frame/gate-3.md)
+- [x] Version-1 frame schema matches runtime shape and canonical hash. — Evidence: [verification](.superpowers/sdd/2026-12-13-c3-4-measurement-frame/gate-4.md)
 
 ### C3.5 — Frame closure, canonical ordering, and validation
 

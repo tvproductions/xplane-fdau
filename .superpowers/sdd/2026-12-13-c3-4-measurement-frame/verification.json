@@ -1,0 +1,164 @@
+{
+  "child": "C3.4",
+  "date": "2026-12-13",
+  "revision": "bfcf92cbe4342643d0fb2a6a33ae94d9fb854119",
+  "tree": "46b3cb9262798e88715380c8e23107ad65d6003b",
+  "environment": {
+    "platform": "Windows",
+    "python": "3.12.16",
+    "uv": "0.13.6",
+    "pending_release": "0.1.0"
+  },
+  "review": {
+    "base": "1dbe19af224aa9213ef2c672ad79914e65bc2b51",
+    "snapshot_files": [
+      {
+        "path": "src/xplane_fdau/acquisition/__init__.py",
+        "sha256": "f8eb7b5fc1eb750bc4797e8e29fd477d67d5735b1111d146e92c36b09b1316be"
+      },
+      {
+        "path": "src/xplane_fdau/acquisition/models.py",
+        "sha256": "30e8868d90780d81ec743ffb6b4992e7ebab8d435af1dc6c9805609c4086063e"
+      },
+      {
+        "path": "src/xplane_fdau/acquisition/io.py",
+        "sha256": "d761ac3dca69080b4756159522c441f89e6e31dd61a4f9edc77342640232fa4c"
+      },
+      {
+        "path": "src/xplane_fdau/acquisition/_frame_io.py",
+        "sha256": "63bf00922bb97f68855640047807fa1549a8707baa71b1e55685b1864e03f374"
+      },
+      {
+        "path": "src/xplane_fdau/acquisition/_frame_wire.py",
+        "sha256": "14287a7daf2776893f5fa8650475bb394872e82c658a5a5e5d32a20883ab10c2"
+      },
+      {
+        "path": "src/xplane_fdau/acquisition/_frame_validation.py",
+        "sha256": "3f82ed4eb935f5553679bf98b5293fd13a30f29d1f76b2b0daf1d7eda052bef4"
+      },
+      {
+        "path": "src/xplane_fdau/acquisition/_sample_io.py",
+        "sha256": "a1e8f50d0c6d2788454473aa20fada9e1ddb721098ea91cb932463ec9ac15b5c"
+      },
+      {
+        "path": "src/xplane_fdau/schemas/measurement-frame-v1.schema.json",
+        "sha256": "1572fe6bfbf221228295ab6ac688cac4a5bb603c00a7c80cba72b77951fa68a8"
+      },
+      {
+        "path": "docs/schemas/measurement-frame-v1.schema.json",
+        "sha256": "1572fe6bfbf221228295ab6ac688cac4a5bb603c00a7c80cba72b77951fa68a8"
+      },
+      {
+        "path": "tests/measurement_frame_support.py",
+        "sha256": "092777efa0ac52a965438c40123445e936eb0ecac3432ad1161806199939135c"
+      },
+      {
+        "path": "tests/test_measurement_frame.py",
+        "sha256": "3bd52ea2f38a29e83245c2df81a2b93f8ebacc656430ebf4d5113920269a8709"
+      },
+      {
+        "path": "tests/test_measurement_frame_io.py",
+        "sha256": "d1dfe4c261a1ece817a720852e4b6f492e75b167adf3c8dd74b52a59c504fbd1"
+      },
+      {
+        "path": "tests/test_measurement_frame_schema.py",
+        "sha256": "b28478e4ce0abf141827cb0cb843e06f95de8bc17d2a45ec240f52aba265d5d6"
+      },
+      {
+        "path": "tests/test_public_api.py",
+        "sha256": "b9730e77dbaed42987722dab7c3e32bc1bf39de5e26a3ef4a18ce3758d108037"
+      },
+      {
+        "path": "tests/test_installed_smoke.py",
+        "sha256": "64d231bb772534ffa7a8df4953aa1e4e65c096c2c3fee45032a75b49434b8dc3"
+      },
+      {
+        "path": "tools/installed_smoke.py",
+        "sha256": "3c09588a59c31e7ac41878470eeeda54444e00dda0c2eebd42eb188fcf86387b"
+      }
+    ],
+    "documented_corrected_paths": [
+      "src/xplane_fdau/acquisition/_frame_validation.py",
+      "src/xplane_fdau/acquisition/_sample_validation.py",
+      "tests/test_measurement_frame_io.py"
+    ],
+    "focused_tests": 60,
+    "field_mutation_probes": 2820,
+    "corrected_focused_tests": 67,
+    "result": "accepted after test-first corrections"
+  },
+  "hygiene": {
+    "command": "uv run --offline --frozen --all-groups python .codex/skills/hygiene/scripts/hygiene.py",
+    "duration_seconds": 480.465,
+    "unittest_cases": 1007,
+    "exit_code": 0
+  },
+  "external_proof": {
+    "artifacts": {
+      "xplane_fdau-0.1.0-py3-none-any.whl": {
+        "bytes": 153326,
+        "sha256": "872022edde5b176d3c7dca604e510dc73081ff0c631e9ff65cc49b3e10b3abfe"
+      },
+      "xplane_fdau-0.1.0.tar.gz": {
+        "bytes": 114012,
+        "sha256": "485b84abc6de73599024f71d3eb91eadd0f5cde52758c01f0927088635478aa4"
+      }
+    },
+    "artifact_metadata_and_inventory_exit": 0,
+    "installed_smoke_exit": 0,
+    "installed_distribution": "xplane-fdau 0.1.0",
+    "runtime_requirements": []
+  },
+  "timing": {
+    "revision": "bfcf92cbe4342643d0fb2a6a33ae94d9fb854119",
+    "python": "3.12.16",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "warmups": 1,
+    "repetitions": 5,
+    "cases": [
+      {
+        "samples": 1,
+        "observations": 1,
+        "canonical_bytes": 4280,
+        "construct_ms": 0.873,
+        "dump_ms": 0.602,
+        "load_ms": 4.271
+      },
+      {
+        "samples": 32,
+        "observations": 32,
+        "canonical_bytes": 100982,
+        "construct_ms": 14.528,
+        "dump_ms": 13.408,
+        "load_ms": 114.946
+      },
+      {
+        "samples": 256,
+        "observations": 256,
+        "canonical_bytes": 800174,
+        "construct_ms": 121.019,
+        "dump_ms": 113.871,
+        "load_ms": 863.874
+      }
+    ]
+  },
+  "technical_inputs": {
+    "docs/schemas/measurement-frame-v1.schema.json": "1572fe6bfbf221228295ab6ac688cac4a5bb603c00a7c80cba72b77951fa68a8",
+    "src/xplane_fdau/acquisition/__init__.py": "f8eb7b5fc1eb750bc4797e8e29fd477d67d5735b1111d146e92c36b09b1316be",
+    "src/xplane_fdau/acquisition/_frame_io.py": "63bf00922bb97f68855640047807fa1549a8707baa71b1e55685b1864e03f374",
+    "src/xplane_fdau/acquisition/_frame_validation.py": "b0304c9c1d5d3f65fc6ac6a218e88f87db73fe7873183a8ad07b279d063ced9b",
+    "src/xplane_fdau/acquisition/_frame_wire.py": "14287a7daf2776893f5fa8650475bb394872e82c658a5a5e5d32a20883ab10c2",
+    "src/xplane_fdau/acquisition/_sample_io.py": "a1e8f50d0c6d2788454473aa20fada9e1ddb721098ea91cb932463ec9ac15b5c",
+    "src/xplane_fdau/acquisition/_sample_validation.py": "0e93bfc56917e3f68c1ab154e3066acc5739ee1e9f858e86db9b3300ff1c4581",
+    "src/xplane_fdau/acquisition/io.py": "d761ac3dca69080b4756159522c441f89e6e31dd61a4f9edc77342640232fa4c",
+    "src/xplane_fdau/acquisition/models.py": "30e8868d90780d81ec743ffb6b4992e7ebab8d435af1dc6c9805609c4086063e",
+    "src/xplane_fdau/schemas/measurement-frame-v1.schema.json": "1572fe6bfbf221228295ab6ac688cac4a5bb603c00a7c80cba72b77951fa68a8",
+    "tests/measurement_frame_support.py": "092777efa0ac52a965438c40123445e936eb0ecac3432ad1161806199939135c",
+    "tests/test_installed_smoke.py": "64d231bb772534ffa7a8df4953aa1e4e65c096c2c3fee45032a75b49434b8dc3",
+    "tests/test_measurement_frame.py": "3bd52ea2f38a29e83245c2df81a2b93f8ebacc656430ebf4d5113920269a8709",
+    "tests/test_measurement_frame_io.py": "3db33ce635be9d56817799fc2262ef93ae880d85cc83807249dd9602331d82b7",
+    "tests/test_measurement_frame_schema.py": "b28478e4ce0abf141827cb0cb843e06f95de8bc17d2a45ec240f52aba265d5d6",
+    "tests/test_public_api.py": "b9730e77dbaed42987722dab7c3e32bc1bf39de5e26a3ef4a18ce3758d108037",
+    "tools/installed_smoke.py": "3c09588a59c31e7ac41878470eeeda54444e00dda0c2eebd42eb188fcf86387b"
+  }
+}

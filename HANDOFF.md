@@ -1,5 +1,33 @@
 # Project Handoff
 
+## C3.3 verified and awaiting integration decision — 2026-12-13
+
+Resume on `feature/c3-3-sample-lineage` using this worktree. Read the session
+authorities and run strict backlog `audit` and `next`. Expect no findings and
+`action=wait child=C3.3`. The selected child is verified at 4/4 gates.
+The first unresolved decision is how to integrate the branch.
+
+The sample and closure validators, executable guide, and external wheel
+check are complete. Independent review accepted the fixes for range flags,
+diagnostic ordering and identity, and the traversal and timing test gaps.
+Windows Python 3.12.16 offline hygiene passed. The external wheel passed
+lineage, installed import, and native FDR checks. The verified technical
+commit is `7392923469eb63c0af841a18b5449471bc9a5697`. The completion receipt
+and manifest bind the exact review and validation evidence.
+[Completion](.superpowers/sdd/2026-12-13-c3-3-sample-lineage-validation/completion.md)
+[Manifest](.superpowers/sdd/2026-12-13-c3-3-sample-lineage-validation/verification.json)
+
+The December 13 remote read observed `origin/main` at `5a3fd57` and the C3.3
+save point at `42a2075`. The primary checkout still has the earlier plan
+draft and review edits. Its edits require reconciliation if local integration
+is selected. The project's exact fast-forward procedure governs integration
+after that decision.
+
+The first release remains unpublished `0.1.0`. Six selected children remain
+from C3.4 through C4.4. Work-unit sizing remains a separate discussion with
+gzlite and gzkit.
+
+
 ## C3.3 implementation checkpoint — 2026-12-13
 
 **Resume point.** Open `feature/c3-3-sample-lineage` from the local worktree

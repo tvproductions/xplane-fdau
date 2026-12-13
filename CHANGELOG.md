@@ -4,6 +4,9 @@ All notable changes to this project are documented here.
 
 ## 0.1.0 (Unreleased)
 
+- Added `validate_sample` and `validate_sample_closure` to check exact catalog
+  pins, raw observation lineage, freshness, and ordered derivation graphs.
+
 - Added immutable version-1 measurement samples, binary interchange with
   embedded raw-observation hash verification, a mirrored schema, and an
   executable guide.

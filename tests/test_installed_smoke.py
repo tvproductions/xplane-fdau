@@ -20,6 +20,38 @@ from xplane_fdau.formats.xplane_fdr import FDRReader
 
 
 class InstalledSmokeTests(unittest.TestCase):
+    def test_sample_lineage_smoke_runs_and_is_called_by_installed_flow(self) -> None:
+        self.assertTrue(hasattr(installed_smoke, "smoke_sample_validation"), "sample lineage installed smoke absent")
+        installed_smoke.smoke_sample_validation()
+        with (
+            mock.patch.object(installed_smoke, "ensure_outside_checkout"),
+            mock.patch.object(installed_smoke, "smoke_sample_validation", side_effect=installed_smoke.SmokeError("sample lineage sentinel")),
+            self.assertRaisesRegex(installed_smoke.SmokeError, "sample lineage sentinel"),
+        ):
+            installed_smoke.smoke("0.1.0", checkout=Path("checkout"))
+
+    def test_sample_lineage_smoke_requires_stale_pin_and_age_rejection(self) -> None:
+        self.assertTrue(hasattr(installed_smoke, "smoke_sample_validation"), "sample lineage installed smoke absent")
+        from xplane_fdau import acquisition
+        from xplane_fdau.contracts import ContractValidationError
+
+        original = acquisition.validate_sample
+        for target in ("/observation_lineage/0/observation_ref/content_hash", "/freshness_age_ns"):
+
+            def suppress(*args: Any, target: str = target, **kwargs: Any) -> None:
+                try:
+                    original(*args, **kwargs)
+                except ContractValidationError as error:
+                    if error.path != target:
+                        raise
+
+            with (
+                self.subTest(path=target),
+                mock.patch.object(acquisition, "validate_sample", side_effect=suppress),
+                self.assertRaisesRegex(installed_smoke.SmokeError, "accepted invalid sample lineage"),
+            ):
+                installed_smoke.smoke_sample_validation()
+
     def test_measurement_sample_smoke_runs_and_is_called_by_installed_flow(self) -> None:
         self.assertTrue(hasattr(installed_smoke, "smoke_measurement_sample"), "measurement-sample installed smoke absent")
         installed_smoke.smoke_measurement_sample()

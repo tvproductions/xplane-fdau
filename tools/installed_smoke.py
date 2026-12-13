@@ -15,6 +15,8 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from xplane_fdau.acquisition import RawObservation
+    from xplane_fdau.bindings import SourceBindingCatalog
+    from xplane_fdau.measurements import MeasurementCatalog
 
 MINIMAL_V3 = (
     b"A\n3\nTIME, 18:30:00\nDATE, 08/09/2026\n"
@@ -580,11 +582,7 @@ def smoke_source_binding_definition() -> None:
         raise SmokeError("installed binding accepted an unusable flagged policy")
 
 
-def smoke_source_binding_catalog() -> None:
-    """Prove installed public catalog interchange, compatibility and schema access."""
-    import hashlib
-    import io
-    import json
+def _binding_catalog_smoke_fixture() -> tuple[MeasurementCatalog, SourceBindingCatalog]:
     from dataclasses import replace
 
     from xplane_fdau import bindings, measurements
@@ -592,9 +590,7 @@ def smoke_source_binding_catalog() -> None:
         AdapterIdentity,
         AlgorithmRef,
         Authority,
-        ContractValidationError,
         DefinitionRef,
-        FDAUContractError,
         ProvenanceSource,
         ProviderIdentity,
         RepresentationSpec,
@@ -684,6 +680,25 @@ def smoke_source_binding_catalog() -> None:
         provenance=provenance,
         definitions=[direct, transformed],
     )
+    return measurement_catalog, value
+
+
+def smoke_source_binding_catalog() -> None:
+    """Prove installed public catalog interchange, compatibility and schema access."""
+    import hashlib
+    import io
+    import json
+    from dataclasses import replace
+
+    from xplane_fdau import bindings
+    from xplane_fdau.contracts import ContractValidationError, FDAUContractError, ValueRepresentation
+
+    measurement_catalog, value = _binding_catalog_smoke_fixture()
+    direct, transformed = value.definitions
+    reference = direct.measurement_ref
+    step = transformed.transforms[0]
+    policy = direct.failure_policy
+    family = value.contract_family
     try:
         encoded = bindings.dumps_source_binding_catalog_v1(value)
         loaded = bindings.loads_source_binding_catalog_v1(encoded)
@@ -1001,6 +1016,82 @@ def smoke_measurement_sample() -> None:
         raise SmokeError("installed measurement sample schema identity or closure differs")
 
 
+def smoke_sample_validation() -> None:
+    """Verify validation of installed sample lineage and exact freshness claims."""
+    from dataclasses import replace
+
+    from xplane_fdau import acquisition
+    from xplane_fdau.contracts import AlgorithmRef, ContractValidationError, DefinitionRef, InlineValue, RecordRef
+
+    measurement_catalog, binding_catalog = _binding_catalog_smoke_fixture()
+    measurement = measurement_catalog.definitions[0]
+    binding = binding_catalog.definitions[0]
+    observation = replace(_raw_observation_smoke_fixture(), resource_id=binding.source.resource_id)
+    observation_ref = RecordRef(
+        record_id=observation.observation_id,
+        contract_family=observation.contract_family,
+        schema_version=observation.schema_version,
+        content_hash=observation.content_hash,
+    )
+    primary = acquisition.MeasurementSample(
+        contract_family="https://tvproductions.github.io/xplane-fdau/contracts/measurement-sample",
+        schema_version=1,
+        sample_id="00000000-0000-4000-8000-000000000007",
+        producer=observation.producer,
+        session_id=observation.session_id,
+        stream_id=observation.stream_id,
+        epoch_id=observation.epoch_id,
+        sequence=0,
+        measurement_ref=binding.measurement_ref,
+        binding_ref=DefinitionRef(definition_id=binding.definition_id, definition_revision=binding.definition_revision, definition_hash=binding.content_hash),
+        evaluation_clock=observation.timing.receipt_clock,
+        evaluation_reading=observation.timing.receipt_reading,
+        normalization=acquisition.Normalization(kind="succeeded", value=InlineValue(representation="boolean", value=False), unit=measurement.unit),
+        applied_transforms=(),
+        validity="unknown",
+        quality=(),
+        observation_lineage=(acquisition.ObservationLineage(kind="reference", observation_ref=observation_ref),),
+        derivation=acquisition.Derivation(kind="direct"),
+        freshness_age_ns=0,
+    )
+    parent_ref = RecordRef(
+        record_id=primary.sample_id,
+        contract_family=primary.contract_family,
+        schema_version=primary.schema_version,
+        content_hash=primary.content_hash,
+    )
+    derived = replace(
+        primary,
+        sample_id="00000000-0000-4000-8000-000000000008",
+        sequence=1,
+        derivation=acquisition.Derivation(
+            kind="algorithm",
+            algorithm=AlgorithmRef(definition_id="test.derive", definition_revision=1, definition_hash="a" * 64, parameters={}),
+            inputs=(acquisition.DerivationInput(input_id="test.parent", sample_ref=parent_ref),),
+        ),
+    )
+    catalogs = (measurement_catalog, binding_catalog)
+    observations = (observation,)
+    acquisition.validate_sample(primary, *catalogs, observations=observations)
+    acquisition.validate_sample_closure((derived, primary), observations, *catalogs)
+
+    wrong_hash = replace(observation_ref, content_hash="0" * 64)
+    stale_pin = replace(primary, observation_lineage=(acquisition.ObservationLineage(kind="reference", observation_ref=wrong_hash),))
+    wrong_age = replace(primary, freshness_age_ns=1)
+    for candidate, pointer in (
+        (stale_pin, "/observation_lineage/0/observation_ref/content_hash"),
+        (wrong_age, "/freshness_age_ns"),
+    ):
+        loaded = acquisition.loads_measurement_sample_v1(acquisition.dumps_measurement_sample_v1(candidate))
+        try:
+            acquisition.validate_sample(loaded, *catalogs, observations=observations)
+        except ContractValidationError as error:
+            if (error.path, error.identity, error.contract_family) != (pointer, loaded.sample_id, loaded.contract_family):
+                raise SmokeError("installed sample lineage rejection lost its context") from error
+        else:
+            raise SmokeError("installed validation accepted invalid sample lineage at " + pointer)
+
+
 def smoke(version: str, *, checkout: Path) -> None:
     """Exercise the installed public API, schema, FDR files, and CLI commands."""
     import xplane_fdau
@@ -1029,6 +1120,7 @@ def smoke(version: str, *, checkout: Path) -> None:
     smoke_source_binding_catalog()
     smoke_raw_observation()
     smoke_measurement_sample()
+    smoke_sample_validation()
     schema = importlib.resources.files("xplane_fdau.formats.xplane_fdr").joinpath("schemas/fdr-record-config-v1.schema.json")
     if not schema.is_file() or '"$schema"' not in schema.read_text(encoding="utf-8"):
         raise SmokeError("installed schema resource is unavailable or invalid")

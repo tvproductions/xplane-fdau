@@ -27,6 +27,9 @@ class DocumentationTests(unittest.TestCase):
         self.assertEqual(namespace["wire"], namespace["dumps_measurement_sample_v1"](namespace["restored"]))
         self.assertEqual(12_000_000, json.loads(namespace["wire"])["freshness_age_ns"])
         self.assertEqual("absent", namespace["unavailable"].normalization.kind)
+        self.assertEqual(namespace["restored"].sample_id, namespace["validation_identity"])
+        self.assertEqual("/freshness_age_ns", namespace["validation_path"])
+        self.assertEqual(namespace["restored"].sample_id, namespace["derived"].derivation.inputs[0].sample_ref.record_id)
         self.assertIn("../schemas/measurement-sample-v1.schema.json", text)
         self.assertIn("reference/measurement-samples.md", (ROOT / "mkdocs.yml").read_text(encoding="utf-8"))
 

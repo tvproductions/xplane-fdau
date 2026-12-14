@@ -9,9 +9,9 @@ description: Use when changing xplane-fdau code or tooling, checking lint, forma
 project adapter supplies xplane-fdau's exact aggregate and focused commands so
 local validation has the same order and scope as CI.
 
-During an edit, run focused `unittest`, Ruff, and ty checks for the affected
-work. Installed pre-commit runs the four routine checks, including the full
-suite; ty and unittest run even when no Python file is staged. Repair a focused failure before continuing:
+Batch related edits and check the affected behavior with focused `unittest`.
+Use Ruff and ty where they help during implementation. Installed pre-commit
+runs Ruff lint and format checks on staged Python files. Example commands follow.
 
 ```powershell
 uv run --locked --all-groups python -m unittest tests.test_fdr_reader -q
@@ -20,7 +20,8 @@ uv run --locked --all-groups ruff format --check src/xplane_fdau tests tools .co
 uv run --locked --all-groups ty check
 ```
 
-At stable closeout, run the complete active-Python gate exactly once:
+At stable closeout for source or executable tooling changes, run the complete
+gate once on the reviewed Python 3.12 candidate:
 
 ```powershell
 uv run --locked --all-groups python tools/quality.py check
@@ -28,9 +29,8 @@ uv run --locked --all-groups python tools/quality.py check
 
 Edits to existing source files use the standalone command at stable closeout.
 When package layout, shipped resources, metadata, lockfiles, build rules, or
-artifact validation changes, full offline hygiene supplies the four checks
-through all-files pre-commit once; do not also run the standalone aggregate on
-the same unchanged candidate.
+artifact validation changes, full offline hygiene invokes this same aggregate
+once. Use the applicable focused checks for documentation or governance alone.
 Use the smallest relevant standalone gate when diagnosing a failure:
 
 ```powershell
@@ -56,10 +56,9 @@ blocks STRICT acceptance. Preserve native Lizard discovery errors and actual
 findings; neither missing scores nor configured tools establish PASS.
 
 After an exact fast-forward of a reviewed branch with a passing complete gate,
-use the focused main checks in the hygiene adapter after confirming identical
-HEADs. A differing tree, stale branch gate, or failed focused check requires
-the complete gate on main. This narrow local path does not change CI, remote
-sync, or release authority. Metrics and history inspection stay explicit and
+verify main HEAD and its clean worktree, then reuse the recorded branch
+evidence. Run the applicable gate if the revision or validation inputs differ
+or the evidence is stale. Metrics and history inspection stay explicit and
 nonblocking:
 
 ```powershell

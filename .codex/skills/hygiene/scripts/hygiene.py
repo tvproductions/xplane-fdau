@@ -24,7 +24,7 @@ LOCAL_COMMANDS = (
     ("uv", "lock", "--check", "--offline"),
     ("uv", "run", "--offline", "--frozen", "--all-groups", "python", ".codex/skills/backlog-status/scripts/backlog_status.py", "audit"),
     ("uv", "run", "--offline", "--frozen", "--all-groups", "mkdocs", "build", "--strict"),
-    ("uv", "run", "--offline", "--frozen", "--all-groups", "python", "tools/quality.py", "pre-commit"),
+    ("uv", "run", "--offline", "--frozen", "--all-groups", "python", "tools/quality.py", "check"),
 )
 DEPENDENCY_COMMAND = ("uv", "tree", "--outdated", "--depth", "1", "--locked", "--format", "json")
 
@@ -176,8 +176,10 @@ def run_local_hygiene(
     runner: Runner = subprocess.run,
     create_directory: Callable[[], ArtifactDirectory] = create_artifact_dir,
     cleanup: Callable[[Path], None] = shutil.rmtree,
+    *,
+    keep_artifacts: bool = False,
 ) -> int:
-    """Run offline checks, inspect one fresh artifact pair, then remove it safely."""
+    """Run offline checks and validate one fresh artifact pair."""
     for command in LOCAL_COMMANDS:
         code = run_command(command, runner)
         if code != 0:
@@ -196,6 +198,9 @@ def run_local_hygiene(
         if code != 0:
             print(f"preserved artifact directory: {owned.path}", file=sys.stderr)
             return code
+    if keep_artifacts:
+        print(f"retained validated artifact directory: {owned.path}", flush=True)
+        return 0
     try:
         target = verified_cleanup_target(owned)
         cleanup(target)
@@ -234,6 +239,7 @@ def parse_args(argv: Sequence[str]) -> argparse.Namespace:
     """Parse the requested hygiene mode."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--dependencies", action="store_true", help="Query package metadata before local hygiene.")
+    parser.add_argument("--keep-artifacts", action="store_true", help="Retain the validated wheel and sdist for installed checks.")
     return parser.parse_args(argv)
 
 
@@ -244,7 +250,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         dependency_result = audit_dependencies()
         if dependency_result != 0:
             return dependency_result
-    return run_local_hygiene()
+    return run_local_hygiene(keep_artifacts=args.keep_artifacts)
 
 
 if __name__ == "__main__":

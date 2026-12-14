@@ -24,7 +24,7 @@ EXPECTED_PREFIX = [
     ("uv", "lock", "--check", "--offline"),
     ("uv", "run", "--offline", "--frozen", "--all-groups", "python", ".codex/skills/backlog-status/scripts/backlog_status.py", "audit"),
     ("uv", "run", "--offline", "--frozen", "--all-groups", "mkdocs", "build", "--strict"),
-    ("uv", "run", "--offline", "--frozen", "--all-groups", "python", "tools/quality.py", "pre-commit"),
+    ("uv", "run", "--offline", "--frozen", "--all-groups", "python", "tools/quality.py", "check"),
 ]
 
 
@@ -66,7 +66,7 @@ class HygieneCommandTests(unittest.TestCase):
                 if command[:2] == ("uv", "run"):
                     self.assertIn("--all-groups", command)
         self.assertEqual(1, [command for command, _ in calls].count(EXPECTED_PREFIX[5]))
-        self.assertNotIn(("uv", "run", "--offline", "--frozen", "--all-groups", "python", "tools/quality.py", "check"), [command for command, _ in calls])
+        self.assertNotIn(("uv", "run", "--offline", "--frozen", "--all-groups", "python", "tools/quality.py", "pre-commit"), [command for command, _ in calls])
         for command, _ in calls:
             self.assertNotIn(command[:2], [("uv", "tree"), ("git", "add"), ("git", "commit")])
 
@@ -99,18 +99,6 @@ class HygieneCommandTests(unittest.TestCase):
 
         self.assertEqual(9, module.run_local_hygiene(runner))
         self.assertEqual(EXPECTED_PREFIX, commands)
-
-    def test_hook_failure_stops_before_quality_and_artifacts(self) -> None:
-        module = load_hygiene()
-        commands: list[tuple[str, ...]] = []
-        hook = EXPECTED_PREFIX[5]
-
-        def runner(command: tuple[str, ...], **kwargs: object) -> subprocess.CompletedProcess[str]:
-            commands.append(command)
-            return subprocess.CompletedProcess(command, 7 if command == hook else 0)
-
-        self.assertEqual(7, module.run_local_hygiene(runner))
-        self.assertEqual(EXPECTED_PREFIX[:6], commands)
 
 
 class OwnedDirectory(Protocol):
@@ -172,6 +160,27 @@ class HygieneArtifactTests(unittest.TestCase):
                 self.assertEqual(("cleanup", directory), events[-1])
                 self.assertFalse(directory.exists())
         self.assertEqual(2, len(set(owned_paths)))
+
+    def test_keep_artifacts_retains_the_single_validated_pair_for_smoke(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="hygiene-test-parent-") as temporary:
+            owned = self.owned_fixture(Path(temporary))
+            calls: list[tuple[str, ...]] = []
+
+            def runner(command: tuple[str, ...], **kwargs: object) -> subprocess.CompletedProcess[str]:
+                calls.append(command)
+                return subprocess.CompletedProcess(command, 0)
+
+            run_hygiene = self.module.run_local_hygiene
+            with patch.object(
+                self.module,
+                "run_local_hygiene",
+                side_effect=lambda **kwargs: run_hygiene(runner, create_directory=lambda: owned, **kwargs),
+            ):
+                self.assertEqual(0, self.module.main(["--keep-artifacts"]))
+
+            self.assertTrue(owned.path.is_dir())
+            artifact_checks = list(self.module.artifact_commands(owned.path, self.version))
+            self.assertEqual(EXPECTED_PREFIX + artifact_checks + EXPECTED_PREFIX[:2], calls)
 
     def test_artifact_and_final_status_failures_preserve_exact_directory(self) -> None:
         for phase in ("build", "twine", "release", "final-normal", "final-ignored"):

@@ -41,34 +41,28 @@
 - **NO pytest. EVER.** Do not add, suggest, or assume pytest as a testing
   framework.
 - Use Python's `unittest` framework.
-- During implementation, use focused `unittest`, Ruff lint/format, and ty
-  checks for the affected work. Installed pre-commit runs Ruff check,
-  Ruff format --check, ty, and the full unittest suite. Do not bypass hooks.
-- Run the complete project gate on the active supported Python version once at
-  stable closeout for ordinary changes. Edits to existing source files use the
-  standalone quality gate. Run full offline hygiene when package layout,
-  shipped resources, distribution metadata, lockfiles, build rules, or artifact
-  validation changes; hygiene supplies that full gate, so do not run it
-  separately on the same unchanged candidate. For documentation or governance
-  edits, run their focused checks. Python 3.12 is the sole supported minor
-  version for now; use it for source and installed-wheel verification. Reserve
-  the local external wheel check for version-sensitive changes and release
-  readiness. Do not add unsupported Python minors to routine feature closeout.
+- During implementation, use focused `unittest` for affected behavior. Batch
+  related edits and run focused Ruff or ty when useful. Keep commit hooks
+  enabled. They run Ruff lint and format checks on staged Python files.
+- Run one complete local gate on the reviewed candidate before integration for
+  source and executable tooling changes. Use the standalone quality gate for
+  ordinary changes. Use offline hygiene when package layout, shipped resources,
+  distribution metadata, lockfiles, build rules, or artifact validation changes.
+  Hygiene includes the complete quality gate. Reuse results on the unchanged
+  candidate. For documentation or governance only, run the applicable focused
+  checks. Use Python 3.12 for source and installed-wheel verification. When
+  installed-wheel proof is required, use the wheel already validated by hygiene.
 
 ### Exact local fast-forward verification
 
-After a reviewed branch passes its complete gate and the user selects local
-integration, record its HEAD and passing gate. Check both worktrees are clean,
-use `git merge --ff-only` on main without pulling, and confirm main HEAD
-equals the recorded branch HEAD. Run the focused offline main checks in the
-hygiene skill: frozen sync, lock check, backlog audit, live-state tests, and a
-fresh external artifact pair with strict metadata and inventory validation.
-For package or installed-import changes, also run external installed-wheel
-smoke. This user-approved exact fast-forward path replaces a second complete
-gate on an identical merged tree. If HEAD differs, the branch gate is stale,
-the tree changed beyond the focused checks, or any check fails, investigate
-and run the complete gate on main. Keep the worktree and branch until main
-verification passes. This does not authorize remote sync, a tag, or release.
+Record the reviewed branch HEAD and passing evidence before local integration.
+Once the user selects integration, check both worktrees are clean, use
+`git merge --ff-only` on main without pulling, and confirm that main HEAD
+equals the verified branch HEAD and main remains clean. For an exact fast-forward,
+reuse the branch's gate and any required artifact and installed-wheel evidence.
+If the revision or validation inputs differ, or the evidence is stale, run
+the applicable complete gate on the integrated candidate after investigating.
+Keep the worktree and branch until main verification passes.
 
 ## Runtime Boundary
 

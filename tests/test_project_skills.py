@@ -125,7 +125,7 @@ class ProjectSkillTests(unittest.TestCase):
                 ("uv", "lock", "--check", "--offline"),
                 ("uv", "run", "--offline", "--frozen", "--all-groups", "python", ".codex/skills/backlog-status/scripts/backlog_status.py", "audit"),
                 ("uv", "run", "--offline", "--frozen", "--all-groups", "mkdocs", "build", "--strict"),
-                ("uv", "run", "--offline", "--frozen", "--all-groups", "python", "tools/quality.py", "pre-commit"),
+                ("uv", "run", "--offline", "--frozen", "--all-groups", "python", "tools/quality.py", "check"),
             ],
             executed[:6],
         )
@@ -182,32 +182,25 @@ class ProjectSkillTests(unittest.TestCase):
         self.assertEqual(3, module.run_local_hygiene(runner))
         self.assertEqual(3, len(executed))
 
-    def test_exact_fast_forward_uses_focused_main_checks(self) -> None:
+    def test_exact_fast_forward_reuses_verified_branch_evidence(self) -> None:
         agents = Path("AGENTS.md").read_text(encoding="utf-8")
         quality = Path(".codex/skills/code-quality/SKILL.md").read_text(encoding="utf-8")
         hygiene = Path(".codex/skills/hygiene/SKILL.md").read_text(encoding="utf-8")
         for document in (agents, quality, hygiene):
             with self.subTest(document=document[:32]):
-                self.assertIn("exact fast-forward", document)
-                self.assertIn("focused", document)
+                self.assertIn("exact fast-forward", document.lower())
+                self.assertIn("reuse", document)
                 self.assertIn("complete gate", document)
-        self.assertIn("uv sync --offline --frozen", hygiene)
-        self.assertIn("uv lock --check --offline", hygiene)
-        self.assertIn("backlog_status.py audit", hygiene)
-        self.assertIn("test_current_repository_status_reports_human_and_json", hygiene)
-        self.assertIn("test_runtime_package_uses_only_installed_src_layout", hygiene)
-        self.assertIn("uv build --offline --no-sources", hygiene)
-        self.assertIn("twine check --strict", hygiene)
-        self.assertIn("tools/release.py check-dist", hygiene)
-        self.assertIn("installed_smoke.py", hygiene)
-        self.assertIn("git merge --ff-only", hygiene)
-        self.assertIn("main HEAD", hygiene)
+        integration = hygiene.split("## Exact fast-forward", 1)[1].split("\n## ", 1)[0]
+        self.assertIn("git merge --ff-only", integration)
+        self.assertIn("main HEAD", integration)
+        self.assertNotIn("uv ", integration)
 
-    def test_pre_commit_enforces_four_locked_routine_checks(self) -> None:
+    def test_pre_commit_checks_only_staged_python_files_with_ruff(self) -> None:
         config = load_config(".pre-commit-config.yaml")
         hooks = [hook for repo in config["repos"] for hook in repo["hooks"]]
         self.assertEqual(
-            {"ruff-check", "ruff-format-check", "ty-check", "unittest"},
+            {"ruff-check", "ruff-format-check"},
             {hook["id"] for hook in hooks},
         )
         by_id = {hook["id"]: hook for hook in hooks}
@@ -215,15 +208,10 @@ class ProjectSkillTests(unittest.TestCase):
         self.assertEqual("uv run --locked --all-groups ruff format --check", by_id["ruff-format-check"]["entry"])
         self.assertEqual(["python"], by_id["ruff-check"]["types"])
         self.assertEqual(["python"], by_id["ruff-format-check"]["types"])
-        for identity in ("ty-check", "unittest"):
-            self.assertFalse(by_id[identity]["pass_filenames"])
-            self.assertTrue(by_id[identity]["always_run"])
-        self.assertEqual("uv run --locked --all-groups ty check", by_id["ty-check"]["entry"])
-        self.assertEqual("uv run --locked --all-groups python -m unittest discover -q", by_id["unittest"]["entry"])
-        self.assertNotIn("tools/quality.py check", " ".join(hook["entry"] for hook in hooks))
         raw_config = yaml.safe_load(Path(".pre-commit-config.yaml").read_text(encoding="utf-8"))
         raw_repos = raw_config["repos"]
         raw_hooks = [hook for repo in raw_repos for hook in repo["hooks"]]
         self.assertTrue(all(repo["repo"] == "local" for repo in raw_repos))
         self.assertTrue(all(hook["language"] == "system" for hook in raw_hooks))
         self.assertTrue(all(hook["entry"].startswith("uv run ") for hook in raw_hooks))
+        self.assertTrue(all(hook.get("pass_filenames", True) and not hook.get("always_run", False) for hook in raw_hooks))

@@ -18,48 +18,29 @@ uv run --offline --frozen --all-groups python .codex/skills/hygiene/scripts/hygi
 
 The outer uv invocation and every routine child command run offline. The script
 checks normal and ignored Git status, `uv lock --check --offline`, and the strict
-backlog audit. It runs `mkdocs build --strict` and all-files pre-commit
-hooks supplying Ruff check, Ruff format --check, ty and unittest exactly once.
-There is no second direct aggregate. Required deeper acceptance is explicit;
-see `docs/engineering/python.md`. Network audit and isolated mutation are not
-routine offline hygiene.
+backlog audit. It runs `mkdocs build --strict` and calls `tools/quality.py check`
+once for Ruff check, Ruff format --check, ty and unittest. See
+`docs/engineering/python.md` for adoption and release acceptance.
 Use full hygiene at stable closeout when package layout, shipped resource or
 schema inventory, distribution metadata, lockfiles, build rules, or artifact
-validation changes. It supplies the complete active-Python quality gate, so
-do not run that gate separately on the same unchanged candidate. Edits to
-existing source files use the standalone quality gate once at closeout.
+validation changes. It supplies the complete active-Python quality gate.
+Ordinary source edits use the standalone quality gate once at closeout.
 Documentation changes use a strict MkDocs build; governance changes use the
 strict backlog audit as focused checks.
 
-## Focused main verification after an exact fast-forward
+## Exact fast-forward verification
 
 Use this only after the user selects local integration and the clean, reviewed
 branch has passed its complete gate. Record branch HEAD and the passing result.
 On clean main, run `git merge --ff-only <temporary-branch>` without pulling;
-confirm main HEAD equals the recorded branch HEAD. Then run these existing
-checks on main:
+confirm main HEAD equals the recorded branch HEAD and main is still clean.
+Then reuse the branch's complete gate and any required artifact and installed-wheel
+evidence for that revision. Keep the worktree and branch until these Git
+checks pass. If the revision or validation inputs differ, or the evidence is
+stale, investigate and run the applicable complete gate on the integrated
+candidate.
 
-```powershell
-uv sync --offline --frozen
-uv lock --check --offline
-uv run --offline --frozen python .codex/skills/backlog-status/scripts/backlog_status.py audit
-uv run --offline --frozen python -m unittest tests.test_backlog_status_cli.BacklogStatusCliTests.test_current_repository_status_reports_human_and_json tests.test_project_metadata.ProjectMetadataTests.test_runtime_package_uses_only_installed_src_layout -q
-$artifactDir = Join-Path ([System.IO.Path]::GetTempPath()) ("xplane-fdau-merge-" + [guid]::NewGuid().ToString("N"))
-New-Item -ItemType Directory -Path $artifactDir | Out-Null
-uv build --offline --no-sources --out-dir $artifactDir
-uv run --offline --frozen twine check --strict (Join-Path $artifactDir "xplane_fdau-0.1.0-py3-none-any.whl") (Join-Path $artifactDir "xplane_fdau-0.1.0.tar.gz")
-uv run --offline --frozen python tools/release.py check-dist $artifactDir
-```
-
-Use the version in `pyproject.toml` for the two artifact names. Record the
-temporary artifact path and command results. For package or installed-import
-changes, use the existing external environment procedure in the release skill
-to run `tools/installed_smoke.py` on the newly built wheel. Keep the worktree
-and branch until every focused main check passes. If main HEAD differs from
-the reviewed branch, the branch gate is stale, the merged tree changed beyond
-these focused checks, or a check fails, investigate and run the complete gate
-on main. This exact fast-forward exception avoids a duplicate complete suite;
-it grants no Git push, tag, publication, or release authority.
+## Artifact verification
 
 The artifact phase creates one fresh external temporary directory. It builds
 one wheel and sdist with `uv build --offline --no-sources`, checks both with
@@ -67,14 +48,15 @@ one wheel and sdist with `uv build --offline --no-sources`, checks both with
 `tools/release.py check-dist`. Normal and ignored Git status run again before
 cleanup. Successful cleanup checks the created directory and parent identities
 immediately before deleting that exact directory. On any artifact or final
-status failure, the directory is preserved and its path is reported. The gate
-does not format, update, stage, commit, or remove user-authored files.
+status failure, the directory is preserved and its path is reported.
 
-The Python 3.12 source and installed-wheel check is reserved for
-version-sensitive changes and release readiness, outside routine hygiene.
-CI verifies the supported minor version. Use the `code-quality`,
-`documentation`, and `release` project skills for their focused commands.
+If installed-wheel proof is required by the change, the acceptance criteria,
+or release scope, pass `--keep-artifacts` to the same hygiene command. Record
+the artifact hashes from `tools/release.py check-dist` and use the retained
+wheel with the `release` skill's isolated Python 3.12 smoke procedure.
 Use `unittest` only.
+
+## Dependency inquiry
 
 For a specifically requested dependency freshness inquiry, run the explicit
 network probe:

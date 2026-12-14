@@ -23,8 +23,15 @@ runtime as part of this project refresh. The
 [coordinated refresh review](../reviews/2026-11-01-coordinated-refresh.md)
 records verification and remaining acceptance gaps.
 
-Run focused unittest, Ruff and ty while editing. The routine gate is exactly
-Ruff check, Ruff format --check, ty and unittest, in that order:
+## Local verification cadence
+
+Batch related edits and run focused `unittest` for affected behavior. Use Ruff
+and ty during editing where they help diagnose a change. Installed pre-commit
+runs Ruff lint and format checks on staged Python files.
+
+Before integration, run the complete routine gate once on the reviewed source
+or tooling candidate. It runs Ruff check, Ruff format --check, ty and unittest
+in that order. Routine CI uses the same command.
 
 ```powershell
 uv sync --locked --all-groups
@@ -32,12 +39,21 @@ uv run --locked --all-groups python tools/quality.py check
 ```
 
 Ruff selects E4/E7/E9/F/I/UP/B/SIM/RUF over runtime, tests, tools and project
-adapters. Installed pre-commit uses these same four checks; ty and unittest also
-run when no Python file is staged. Routine CI invokes the aggregate once.
-For metadata/build/artifact changes, run the offline hygiene adapter at stable
-closeout: it supplies all-files hooks and their single routine suite, alongside
-lock, backlog, docs and fresh artifact validation. Do not additionally repeat
-the standalone aggregate on an unchanged candidate.
+adapters. For packaging inputs or artifact-validation changes, use offline
+hygiene as the complete gate. It runs the same routine command and checks the
+lock, backlog, docs and one fresh artifact pair. Use `--keep-artifacts` when
+installed-wheel proof is needed so smoke tests can use the validated wheel.
+For docs or governance edits alone, use the affected focused checks. On an
+exact local fast-forward, confirm the verified revision and clean tree and
+reuse the evidence.
+
+The staged-file hook is an FDAU exception to the starter's four-check hook
+cadence. C3.4 ran the full suite on three implementation commits and again
+in offline hygiene. The complete suite now runs at candidate closeout and in
+CI. The FDAU maintainer owns the exception and revisits it at the next starter
+adoption review or if the candidate gate stops covering all four checks.
+
+## Adoption and release acceptance
 
 Deeper acceptance is required at adoption/release and on demand. Keep it outside
 routine hooks and routine CI:

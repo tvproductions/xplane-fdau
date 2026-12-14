@@ -1,5 +1,37 @@
 # Project Handoff
 
+## Local QC cadence simplified — 2026-12-13
+
+**Resume point.** Start on `main` and run the session-entry backlog audit and
+next action. Expect no findings and `action=wait child=C3.4`. C3.4 is verified
+at 4/4. When Jeff authorizes C3.5, preview `select none --expect-current C3.4`
+and apply the reviewed backlog digest. Expect `action=write_plan child=C3.5`.
+Use the [C3.5 gates](BACKLOG.md#c35--frame-closure-canonical-ordering-and-validation)
+for the plan and obtain approval before implementation.
+
+**QC decision.** Jeff requested a simpler cadence after C3.4 ran the full
+suite on three implementation commits and again in hygiene. Commits now run
+staged Python Ruff lint and format checks. Run focused tests during edits and
+one complete gate before integration. Offline hygiene calls that gate once
+and validates one artifact pair. Use `--keep-artifacts` if installed smoke
+needs that wheel. An exact local fast-forward reuses the recorded gate and
+artifact evidence. Follow the [current policy](docs/engineering/python.md#local-verification-cadence)
+when planning C3.5. The earlier entries record historical verification.
+
+**Verification.** The QC changes passed one offline hygiene run on Windows
+Python 3.12.16 with 1,007 unittests, strict docs and backlog checks, and a
+validated wheel and sdist. The real hook skipped a docs-only input and ran
+both Ruff checks for a Python input. The artifact pair is local-only under
+`%TEMP%/xplane-fdau-hygiene-6jacq8h_`. The shell default uv is `0.13.15`.
+Verification used the cached executable for the repository pin `0.13.6` via a
+process-local PATH adjustment.
+
+**Save point.** At 01:08 UTC on December 14, pre-commit `main` and freshly
+fetched `origin/main` both pointed to `7d353f7`. Jeff authorized this handoff
+and ordinary Git sync. The first release remains unpublished `0.1.0` and
+five children remain through `C4.4`. The dependency-refresh worktree remains
+at `f81c4c2`.
+
 ## C3.4 integrated into main — 2026-12-13
 
 **Resume point.** Start on `main`, read the session-entry authorities, and run

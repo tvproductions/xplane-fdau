@@ -13,7 +13,9 @@ GitHub-release authority.
 
 ## Local Readiness
 
-Run these from the repository root:
+Reuse passing routine quality, docs, and artifact validation from hygiene on
+the exact release candidate. Run whichever of these checks still need evidence
+from the repository root:
 
 ```powershell
 uv sync --locked --all-groups

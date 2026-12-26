@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = ROOT / ".codex/skills/backlog-status/scripts"
 sys.path.insert(0, str(SCRIPTS))
 
-from backlog.model import (  # noqa: E402  # ty: ignore[unresolved-import]
+from backlog.model import (  # noqa: E402  # ty: ignore[import-not-found]
     CHILD_STATUSES,
     GATE_STATES,
     NODE_KINDS,

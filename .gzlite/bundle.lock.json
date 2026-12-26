@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "starter": {
+    "repository": "https://github.com/tvproductions/gzlite.git",
+    "version": "0.31.1",
+    "revision": "6c3109f1c37d4c7b87ddb792013d8d6f042a122d"
+  },
+  "components": [
+    {
+      "name": "superpowers",
+      "repository": "https://github.com/obra/superpowers",
+      "release": "v7.1.0",
+      "revision": "522986dabe61efd8bee711a6ffe30df679cf6195",
+      "status": "released; selected independently of deferred Backplane",
+      "enabled_by_default": true
+    },
+    {
+      "name": "superpowers-backplane",
+      "repository": "https://github.com/tvproductions/superpowers-backplane",
+      "release": "v0.4.0",
+      "revision": "0963ecd460cce3219bbb7100bab9c068025871b6",
+      "status": "released; deferred, adoption and host acceptance incomplete",
+      "enabled_by_default": false
+    },
+    {
+      "name": "gz-skills",
+      "repository": "https://github.com/tvproductions/gz-skills",
+      "release": "v0.17.0",
+      "revision": "c0ea24b8c21627cdbe87d011f99d03a4a42ce698",
+      "status": "released",
+      "enabled_by_default": true
+    }
+  ],
+  "adr_policy": {
+    "mode": "link",
+    "source_path": "docs/engineering/architectural-decisions.md",
+    "source_sha256": "40ebcf3ba6a0329196ceedd6173311129d5dc884c07f4d1910f08f134d8cf31b"
+  }
+}

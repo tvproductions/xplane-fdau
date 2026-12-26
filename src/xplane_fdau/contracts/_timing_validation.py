@@ -190,9 +190,8 @@ def _semantics(fields: Mapping[str, object], stem: str, *, path: str) -> None:
         present = fields.get("tick_period", _OMITTED) is not _OMITTED
         if present != (fields["unit"] == "tick"):
             raise ContractValidationError("tick period required exactly for tick units", path=path + "/tick_period")
-    elif stem == "tick_period":
-        if gcd(cast(int, fields["numerator_ns"]), cast(int, fields["denominator"])) != 1:
-            raise ContractValidationError("tick period must be in lowest terms", path=path)
+    elif stem == "tick_period" and gcd(cast(int, fields["numerator_ns"]), cast(int, fields["denominator"])) != 1:
+        raise ContractValidationError("tick period must be in lowest terms", path=path)
 
 
 def _context_expectations(fields: Mapping[str, object], stem: str, *, path: str) -> dict[str, tuple[object, ...]]:

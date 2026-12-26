@@ -1,5 +1,47 @@
 # Project Handoff
 
+## GZ Lite migration and dependency refresh — 2026-12-26
+
+**Resume on `main`.** Read [AGENTS.md](AGENTS.md) and [the managed
+instructions](AGENTS-gzlite.MD) in a fresh Codex session. Run the session-entry
+freshness check and the [backlog audit and next action](.codex/skills/backlog-status/SKILL.md).
+The audit passed and `next` returned `action=wait child=C3.4` with all four
+gates verified. Stop there until Jeff authorizes C3.5. Then preview
+`select none --expect-current C3.4`, inspect the diff and audit, and apply
+the reviewed digest. Expect `action=write_plan child=C3.5`. Use the
+[C3.5 gates](BACKLOG.md#c35--frame-closure-canonical-ordering-and-validation)
+and obtain plan approval before implementation.
+
+**Save point.** At 13:41 UTC, local `main` and freshly fetched `origin/main`
+were both at `655942e`. Jeff requested a fresh handoff and ordinary sync of
+the migration and dependency refresh in this checkout. Find the resulting
+commit with `git log -1 -- HANDOFF.md` and recheck upstream on resume. The
+separate October dependency worktree is outside this save point. The first
+release remains unpublished `0.1.0`, gated through C4.4.
+
+**GZ Lite.** The guarded 0.8.0 → 0.31.1 migration verified Codex discovery
+at the project root and under `tools`. The [active lock](.gzlite/bundle.lock.json)
+selects Superpowers 7.1.0 and gz-skills 0.17.0. Backplane stays disabled.
+The previous lock is preserved under `.gzlite/migrated/.skills-first/`.
+Windows `status` reported configured with no pending files. The `freshen`
+preview reported current with zero writes or deletes. Use `gzlite:gzl-update`
+for future starter updates. Historical plans describe the earlier installation.
+
+**Tooling.** Python stays at 3.12.16. uv and uv_build are pinned to 0.14.0.
+Both workflows use setup-uv 10.4.2. The refresh updated 46 locked packages,
+including filelock and docutils. [Python policy](docs/engineering/python.md)
+records the four remaining transitive constraints. The guarded refresh
+reported zero blockers and zero advisory findings across 133 registry packages.
+The default PyPI pip-audit timed out twice. A separate batched pip-audit
+against OSV checked all 128 applicable Windows pins with zero findings or skips.
+
+**Verification.** The project refresh adapter passed focused tests, offline
+hygiene (strict docs, backlog, Ruff, ty, unittest, wheel and sdist validation),
+and the isolated Python 3.12.16 matrix. The source run passed 1,007 tests and
+the installed wheel passed its smoke check. All 33 reviewed paths matched the
+passing candidate before this handoff edit. Temporary builds were local only.
+Check hosted CI against the pushed SHA before relying on hosted results.
+
 ## Local QC cadence simplified — 2026-12-13
 
 **Resume point.** Start on `main` and run the session-entry backlog audit and

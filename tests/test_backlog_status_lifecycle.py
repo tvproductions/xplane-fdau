@@ -12,8 +12,8 @@ from typing import override
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / ".codex/skills/backlog-status/scripts"))
 
-from backlog.audit import load_audit  # noqa: E402  # ty: ignore[unresolved-import]
-from backlog.model import AuditLoad, AuditPolicy, HistoricalAdmission  # noqa: E402  # ty: ignore[unresolved-import]
+from backlog.audit import load_audit  # noqa: E402  # ty: ignore[import-not-found]
+from backlog.model import AuditLoad, AuditPolicy, HistoricalAdmission  # noqa: E402  # ty: ignore[import-not-found]
 
 from tests.backlog_audit_support import evidence_fixture, initialize_git, replace_text, run_git, write_evidence  # noqa: E402
 

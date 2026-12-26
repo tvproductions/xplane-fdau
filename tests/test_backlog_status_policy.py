@@ -14,7 +14,7 @@ SCRIPTS = ROOT / ".codex/skills/backlog-status/scripts"
 POLICY_PATH = "docs/superpowers/specs/2026-09-05-t1-3-audit-policy-supplement-design.md"
 sys.path.insert(0, str(SCRIPTS))
 
-from backlog.policy import PolicyError, allowed_kinds, load_policy  # noqa: E402  # ty: ignore[unresolved-import]
+from backlog.policy import PolicyError, allowed_kinds, load_policy  # noqa: E402  # ty: ignore[import-not-found]
 
 from tests.backlog_audit_support import initialize_git, run_git  # noqa: E402
 

@@ -25,9 +25,9 @@ from tests.backlog_audit_support import (
 SCRIPTS = Path(__file__).resolve().parents[1] / ".codex" / "skills" / "backlog-status" / "scripts"
 sys.path.insert(0, str(SCRIPTS))
 
-from backlog import edit  # noqa: E402  # ty: ignore[unresolved-import]
-from backlog.audit import audit_repository  # noqa: E402  # ty: ignore[unresolved-import]
-from backlog.edit import (  # noqa: E402  # ty: ignore[unresolved-import]
+from backlog import edit  # noqa: E402  # ty: ignore[import-not-found]
+from backlog.audit import audit_repository  # noqa: E402  # ty: ignore[import-not-found]
+from backlog.edit import (  # noqa: E402  # ty: ignore[import-not-found]
     _NONSUSPENDED,
     _TRANSITIONS,
     MutationPlan,
@@ -39,7 +39,7 @@ from backlog.edit import (  # noqa: E402  # ty: ignore[unresolved-import]
     plan_suspend,
     plan_transition,
 )
-from backlog.model import Finding  # noqa: E402  # ty: ignore[unresolved-import]
+from backlog.model import Finding  # noqa: E402  # ty: ignore[import-not-found]
 
 
 class PublicationTests(unittest.TestCase):

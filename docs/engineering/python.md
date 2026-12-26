@@ -12,16 +12,19 @@ families using dated official evidence. Preserve exact uv/uv_build/tool pins and
 the committed lock. Review family changes separately. Effective configuration,
 executable origins, lock contents, installed metadata and source-independent
 artifacts must agree; a locked command alone proves none of those observations.
-ty remains a beta tool family and its diagnostics are treated as errors.
+All ty diagnostics are treated as errors.
 
-The November 1, 2026 refresh retains Python 3.12.16 and selects uv/uv_build
-0.13.6, Ruff 0.17.3 and ty 0.0.95. uv 0.13.6 includes the selected Python
-patch in its built-in catalog, replacing the October 26 immutable download
-catalog override. Keep the exact Python pin aligned between `.python-version`
-and CI; do not upgrade the shared minor-version alias or an embedded XPPython3
-runtime as part of this project refresh. The
-[coordinated refresh review](../reviews/2026-11-01-coordinated-refresh.md)
-records verification and remaining acceptance gaps.
+The December 26, 2026 refresh keeps Python 3.12.16 and aligns uv and uv_build
+at 0.14.0. CI uses the same interpreter and uv pins through setup-uv 10.4.2.
+Ruff 0.17.8 retains the existing rule selection. With ty 1.5.0, the backlog
+adapter's dynamic imports use the renamed `import-not-found` diagnostic.
+Keep the exact Python pin aligned between `.python-version` and CI. Leave the
+shared minor-version alias and embedded XPPython3 runtime to their owners.
+
+Wily 1.25.0 constrains colorlog to 4.x, Plotly to 5.x and Radon to 5.1.x.
+Radon in turn requires mando below 0.7. Retain the newest compatible versions
+in the lock and recheck these bounds at the next tool refresh or sooner if
+an advisory affects them. The FDAU maintainer owns that review.
 
 ## Local verification cadence
 

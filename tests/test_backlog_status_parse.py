@@ -11,7 +11,7 @@ SCRIPTS = ROOT / ".codex/skills/backlog-status/scripts"
 FIXTURE = ROOT / "tests/fixtures/backlog_status/valid"
 sys.path.insert(0, str(SCRIPTS))
 
-from backlog.parse import (  # noqa: E402  # ty: ignore[unresolved-import]
+from backlog.parse import (  # noqa: E402  # ty: ignore[import-not-found]
     MarkdownParseError,
     parse_artifact,
     parse_artifacts,

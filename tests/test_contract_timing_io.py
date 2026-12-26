@@ -101,7 +101,10 @@ class TimingReaderTests(unittest.TestCase):
                 self.assertEqual("seeking", loaded.replay_state)
                 self.assertIs(type(loaded.replay_state), timing.ReplayState)
                 self.assertEqual(-2.0, loaded.time_speed)
-                self.assertEqual(9, loaded.receipt_anchor.uncertainty_ns)  # ty: ignore[unresolved-attribute]
+                anchor = loaded.receipt_anchor
+                if not isinstance(anchor, timing.ClockAnchor):
+                    self.fail("receipt anchor missing after round trip")
+                self.assertEqual(9, anchor.uncertainty_ns)
                 self.assertEqual(canonical_bytes(value), canonical_bytes(loaded))
 
     def test_optional_fields_never_infer_each_other(self) -> None:

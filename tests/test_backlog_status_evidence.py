@@ -11,7 +11,7 @@ from unittest.mock import patch
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / ".codex/skills/backlog-status/scripts"))
 
-from backlog.policy import allowed_kinds  # noqa: E402  # ty: ignore[unresolved-import]
+from backlog.policy import allowed_kinds  # noqa: E402  # ty: ignore[import-not-found]
 
 from tests.backlog_audit_support import initialize_git, run_git, write_evidence  # noqa: E402
 

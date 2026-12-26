@@ -72,15 +72,16 @@ Keep the worktree and branch until main verification passes.
 
 ## Canonical gz-skills Workflows
 
-- Read `AGENTS.skills-first.md`, `docs/agents/skills-first.md`, and
+- Read [AGENTS-gzlite.MD](AGENTS-gzlite.MD), `docs/agents/skills-first.md`, and
   `docs/engineering/python.md`. Their applicable starter engineering obligations
-  are mandatory. The approved baseline is recorded in `.skills-first/bundle.lock.json`;
-  the current refresh evidence is `docs/reviews/2026-11-01-coordinated-refresh.md`.
+  are mandatory. Start every session with the bounded read-only freshness check
+  in [GZ Lite's first check](AGENTS-gzlite.MD#first-check-every-session).
+  The approved baseline is recorded in `.gzlite/bundle.lock.json`.
   The outstanding STRICT adoption evidence remains in
   `docs/reviews/2026-10-25-strict-heavy-starter-adoption.md`.
-- Use the shared `skills-first-starter` marketplace at its reviewed full starter
-  revision, with `superpowers@skills-first-starter` and
-  `gz-skills@skills-first-starter`. The latter is the sole portable workflow authority.
+- Use the project marketplace `gzlite-0-31-1` at the locked starter revision.
+  Enable GZ Lite, Superpowers and gz-skills from that source only.
+  gz-skills is the sole portable workflow authority.
   Keep duplicate sources disabled in this project. Verify ID, version, enabled state,
   actual checkout revision and source with
   `codex plugin list --json` and `codex plugin marketplace list --json`.
@@ -94,14 +95,14 @@ Keep the worktree and branch until main verification passes.
   remain local. Heavy selection does not establish complete stack readiness.
 - A full `gzs-update-dependencies` run inventories the starter, Superpowers,
   Backplane and gz-skills independently alongside Python and managed tools.
-  Use the discovered `update-gz-template` skill for released template changes;
+  Use `gzlite:gzl-update` for released template changes;
   reconcile shared provenance and managed files together, without a private catalog.
   Review at adoption, scoped maintenance, quarterly on demand, and release acceptance.
   Do not create an automatic schedule. Codex owns native plugin updates.
   The T2.2 Python/uv adapter does not mutate the plugin cache. A full refresh
   cannot be reported complete while this project-managed pin is unverified.
 - Use `gzs-router` for catalog orientation. Apply the documented automatic
-  triggers for `gzs-agent-context-diet`, `gzs-cross-platform-python`,
+  triggers for `gzs-agent-context-diet`, `gzs-cross-platform`,
   `gzs-intent-audit`, `gzs-plan-audit`, `gzs-quality-gate`,
   `gzs-repository-hygiene`, `gzs-tech-debt-review`, and
   `gzs-update-dependencies`.
@@ -162,7 +163,7 @@ Keep the worktree and branch until main verification passes.
 
 PRDs guide major releases; selected work and requirements drive minor releases;
 fixes drive patch releases. Follow the canonical starter policy at
-https://github.com/tvproductions/gz-skills-first-starter/blob/main/docs/versioning.md#plan-releases-from-their-governing-work
+https://github.com/tvproductions/gzlite/blob/v0.31.1/docs/versioning.md#plan-releases-from-their-governing-work
 and this project binding. Every major, including 1.0.0, requires a newly written
 PRD defining that major's outcomes, requirements and acceptance criteria.
 
@@ -230,11 +231,12 @@ first release on the full canonical vertical slice and G1. The November 22
 decision above supersedes that first-release boundary. Child closeout remains
 an implementation increment and updates the selected bundle's progress.
 
-Reviewed source: starter base commit
+Historical source for the November decision: starter base commit
 `8d090f88bf45b9a755808a62c1445beeb005daff` plus the authorized, uncommitted
 0.8.1 clarification. This is development guidance, not a published template
 upgrade. Reviewed `docs/versioning.md` SHA-256:
 `960cc4052cb87696980be23a393553079f254ac8105240dbcbac5244a52c4460`;
 `templates/AGENTS.skills-first.md` SHA-256:
 `0383bc3330756600b2d9e0ae2393af0143836b7e6bc3b5b8d407e39f361b51b4`.
-No adoption lock, component pin, plugin activation or product version is changed.
+The November decision covered release planning. The current starter revision
+and plugin pins are in `.gzlite/bundle.lock.json`.

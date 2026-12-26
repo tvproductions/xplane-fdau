@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / ".codex/skills/backlog-status/scripts"))
-from backlog.git_environment import git_environment  # ty: ignore[unresolved-import]
+from backlog.git_environment import git_environment  # ty: ignore[import-not-found]
 
 FIXTURE = Path(__file__).resolve().parent / "fixtures" / "backlog_status" / "valid"
 

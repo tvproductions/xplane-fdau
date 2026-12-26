@@ -1,21 +1,22 @@
 # Mandatory starter alignment
 
-FDAU adopts the released skills-first starter's heavy lane. The selected starter
+FDAU uses GZ Lite's heavy lane. The selected starter
 version, full revision and independent component pins live in
-`.skills-first/bundle.lock.json`; `.codex/config.toml` selects that one shared
-marketplace. `AGENTS.skills-first.md` is its generated routing and policy fragment.
+`.gzlite/bundle.lock.json`. The project binds Codex to the matching versioned
+marketplace in `.codex/config.toml`. Read `AGENTS-gzlite.MD` at session entry
+and perform its bounded read-only freshness check.
 Project domain authorities and the approved scope amendment remain binding.
 
-The November 1 coordinated refresh selects starter 0.8.0 with Superpowers 7.0.1
-and gz-skills 0.8.3. Its
-[review](../reviews/2026-11-01-coordinated-refresh.md) records the exact source
-revisions and observed native state; the October 25 adoption record remains
-historical acceptance evidence. Reconcile project-only activation through the
+The December 24, 2026 migration selected GZ Lite 0.31.1, Superpowers 7.1.0 and
+gz-skills 0.17.0. Backplane 0.4.0 stays disabled pending host acceptance.
+The managed migration saved the previous lock under
+`.gzlite/migrated/.skills-first/`. The [November review](../reviews/2026-11-01-coordinated-refresh.md)
+records the former 0.8.0 installation. Reconcile project-only activation through the
 released helper, preserving user defaults. Do not use Codex `plugin add` as a
 project update command because it enables plugins user-wide.
 
-Heavy is an explicit selection in `.gz-skills/settings.json`. Backplane remains
-disabled because readiness is pending. No requirements or delivery state moves
+Heavy is an explicit selection in `.gz-skills/settings.json`. No requirements or
+delivery state moves
 out of BACKLOG/ROADMAP, and this adoption introduces no gzkit lifecycle.
 Configuration, installation, actual discovery, Python engineering acceptance and
 whole-stack readiness are distinct observations. The
@@ -25,12 +26,12 @@ STRICT acceptance. A profile choice or a passing routine suite cannot close it.
 
 Use the native manager to inspect marketplace/plugin identities and actual source
 revisions. A fresh project session must discover the selected Superpowers and
-gz-skills entry skills and the project-owned `update-gz-template` skill. Keep old
+gz-skills entry skills and the native `gzlite:gzl-update` skill. Keep old
 sources disabled only in FDAU; preserve unrelated installations and user defaults.
 The main checkout's old junction is rollback state until integration reconciles
 it. Never recursively remove a junction target or edit a managed plugin cache.
 
-Invoke `update-gz-template` for template review or an authorized migration. Its
+Invoke `gzlite:gzl-update` for template review or an authorized migration. Its
 mode follows the request: checking for updates does not authorize applying them.
 Use canonical `gzs-update-dependencies` for tool maintenance and its project
 adapter for the Python/uv surface. Independently inventory starter, Superpowers,

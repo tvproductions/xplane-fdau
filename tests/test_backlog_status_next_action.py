@@ -11,10 +11,10 @@ SCRIPTS = ROOT / ".codex/skills/backlog-status/scripts"
 FIXTURE = ROOT / "tests/fixtures/backlog_status/valid"
 sys.path.insert(0, str(SCRIPTS))
 
-from backlog.model import ChildStatus, Finding  # noqa: E402  # ty: ignore[unresolved-import]
-from backlog.next_action import recommend_next  # noqa: E402  # ty: ignore[unresolved-import]
-from backlog.parse import parse_repository  # noqa: E402  # ty: ignore[unresolved-import]
-from backlog.report import with_dependency_readiness  # noqa: E402  # ty: ignore[unresolved-import]
+from backlog.model import ChildStatus, Finding  # noqa: E402  # ty: ignore[import-not-found]
+from backlog.next_action import recommend_next  # noqa: E402  # ty: ignore[import-not-found]
+from backlog.parse import parse_repository  # noqa: E402  # ty: ignore[import-not-found]
+from backlog.report import with_dependency_readiness  # noqa: E402  # ty: ignore[import-not-found]
 
 
 class NextActionTests(unittest.TestCase):

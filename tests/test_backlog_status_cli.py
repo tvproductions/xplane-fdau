@@ -20,8 +20,8 @@ SCRIPTS = ROOT / ".codex/skills/backlog-status/scripts"
 FIXTURE = ROOT / "tests/fixtures/backlog_status/valid"
 sys.path.insert(0, str(SCRIPTS))
 
-from backlog.audit import audit_repository, load_audit  # noqa: E402  # ty: ignore[unresolved-import]
-from backlog.model import Finding, GitState  # noqa: E402  # ty: ignore[unresolved-import]
+from backlog.audit import audit_repository, load_audit  # noqa: E402  # ty: ignore[import-not-found]
+from backlog.model import Finding, GitState  # noqa: E402  # ty: ignore[import-not-found]
 
 from tests.backlog_audit_support import audit_fixture, replace_text, reviewed_gate_fixture, run_git, write_active_plan, write_evidence  # noqa: E402
 

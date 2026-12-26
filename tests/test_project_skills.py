@@ -56,10 +56,11 @@ class ProjectSkillTests(unittest.TestCase):
 
     def test_plugin_only_gz_skills_authority(self) -> None:
         config = tomllib.loads(Path(".codex/config.toml").read_text(encoding="utf-8"))
-        lock = json.loads(Path(".skills-first/bundle.lock.json").read_text(encoding="utf-8"))
-        marketplace = config["marketplaces"]["skills-first-starter"]
+        lock = json.loads(Path(".gzlite/bundle.lock.json").read_text(encoding="utf-8"))
+        catalog = "gzlite-" + lock["starter"]["version"].replace(".", "-")
+        marketplace = config["marketplaces"][catalog]
         self.assertEqual("git", marketplace["source_type"])
-        self.assertEqual("https://github.com/tvproductions/gz-skills-first-starter.git", marketplace["source"])
+        self.assertEqual("https://github.com/tvproductions/gzlite.git", marketplace["source"])
         self.assertEqual(lock["starter"]["repository"], marketplace["source"])
         self.assertRegex(marketplace["ref"], r"^[a-f0-9]{40}$")
         self.assertEqual(lock["starter"]["revision"], marketplace["ref"])
@@ -67,11 +68,16 @@ class ProjectSkillTests(unittest.TestCase):
             1,
             sum(entry.get("source") == marketplace["source"] for entry in config["marketplaces"].values()),
         )
+        expected = {"gzlite": True}
         for component in lock["components"]:
             self.assertRegex(component["revision"], r"^[a-f0-9]{40}$")
-            self.assertEqual({"enabled": component["enabled_by_default"]}, config["plugins"][f"{component['name']}@skills-first-starter"])
-            enabled = [name for name, value in config["plugins"].items() if name.startswith(component["name"] + "@") and value["enabled"]]
-            self.assertEqual([f"{component['name']}@skills-first-starter"] if component["enabled_by_default"] else [], enabled)
+            expected[component["name"]] = component["enabled_by_default"]
+        for name, active in expected.items():
+            plugin = f"{name}@{catalog}"
+            self.assertEqual({"enabled": active}, config["plugins"][plugin])
+            enabled = [key for key, value in config["plugins"].items() if key.startswith(name + "@") and value["enabled"]]
+            self.assertEqual([plugin] if active else [], enabled)
+        self.assertEqual({"gzlite", "gz-skills", "superpowers"}, {name for name, active in expected.items() if active})
         self.assertFalse(Path("gz-skills.lock.json").exists())
         for root in (Path(".agents/skills"), Path(".codex/skills")):
             with self.subTest(root=root):

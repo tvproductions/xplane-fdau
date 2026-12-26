@@ -34,32 +34,32 @@ dev = [
     "packaging>=25",
     "pre-commit==4.7.0",
     "pyyaml>=6.0.3",
-    "ruff==0.17.3",
+    "ruff==0.17.8",
     "twine>=7.0.0",
-    "ty==0.0.95",
+    "ty==1.5.0",
     "wily>=1.12.2",
     "xenon>=0.9.3",
 ]
 hygiene = [
     "bandit==1.9.4",
     "cohesion==1.2.0",
-    "cosmic-ray==8.7.0",
-    "coverage==7.17.0",
+    "cosmic-ray==8.9.0",
+    "coverage==7.18.0",
     "deptry==0.25.1",
     "detect-secrets==1.5.0",
-    "import-linter==2.15",
+    "import-linter==2.18",
     "interrogate==1.7.0",
-    "lizard==1.24.3",
+    "lizard==1.26.2",
     "pip-audit==2.10.1",
     "vulture==2.16",
 ]
 
 [build-system]
-requires = ["uv_build==0.13.6"]
+requires = ["uv_build==0.14.0"]
 build-backend = "uv_build"
 
 [tool.uv]
-required-version = "==0.13.6"
+required-version = "==0.14.0"
 python-preference = "only-managed"
 
 [tool.uv.build-backend]
@@ -68,12 +68,14 @@ source-exclude = [
     ".agents/**",
     ".codex/**",
     ".gz-skills/**",
+    ".gzlite/**",
     ".git/**",
     ".skills-first/**",
     ".superpowers/**",
     ".ruff_cache/**",
     ".import_linter_cache/**",
     "AGENTS.skills-first.md",
+    "AGENTS-gzlite.MD",
     "docs/superpowers/**",
     "tests/fixtures/fdr/*official*",
 ]

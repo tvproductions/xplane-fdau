@@ -201,6 +201,8 @@ class ReleaseToolTests(unittest.TestCase):
     def test_check_dist_rejects_every_repository_governance_family(self) -> None:
         root = "xplane_fdau-0.1.0"
         wheel_cases = {
+            "gzlite-lock": {".gzlite/bundle.lock.json": b"{}\n"},
+            "gzlite-instructions": {"AGENTS-gzlite.MD": b"governance\n"},
             "skill": {".codex/skills/backlog-status/SKILL.md": b"governance\n"},
             "portable-skill": {".agents/skills/gzs-router/SKILL.md": b"governance\n"},
             "starter-lock": {".skills-first/bundle.lock.json": b"{}\n"},
@@ -213,6 +215,8 @@ class ReleaseToolTests(unittest.TestCase):
             "handoff": {"HANDOFF.md": b"governance\n"},
         }
         sdist_cases = {
+            "gzlite-lock": {f"{root}/.gzlite/bundle.lock.json": b"{}\n"},
+            "gzlite-instructions": {f"{root}/AGENTS-gzlite.MD": b"governance\n"},
             "skill": {f"{root}/.codex/skills/backlog-status/SKILL.md": b"governance\n"},
             "portable-skill": {f"{root}/.agents/skills/gzs-router/SKILL.md": b"governance\n"},
             "starter-lock": {f"{root}/.skills-first/bundle.lock.json": b"{}\n"},

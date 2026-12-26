@@ -12,8 +12,8 @@ ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = ROOT / ".codex/skills/backlog-status/scripts"
 sys.path.insert(0, str(SCRIPTS))
 
-from backlog.audit import load_audit  # noqa: E402  # ty: ignore[unresolved-import]
-from backlog.rules import structural_findings  # noqa: E402  # ty: ignore[unresolved-import]
+from backlog.audit import load_audit  # noqa: E402  # ty: ignore[import-not-found]
+from backlog.rules import structural_findings  # noqa: E402  # ty: ignore[import-not-found]
 
 T11 = "| `T1.1` | Markdown authority contract and explicit inventory normalization |"
 T12 = "| `T1.2` | Typed parser, status report, and versioned JSON |"

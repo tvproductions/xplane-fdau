@@ -1,5 +1,43 @@
 # Project Handoff
 
+## C3.5 verified, awaiting integration — 2026-12-26
+
+**Resume on `feature/c3-5-frame-closure-validation`.** Read [AGENTS.md](AGENTS.md)
+and [the managed instructions](AGENTS-gzlite.MD), run the freshness check,
+then run the [backlog audit and next action](.codex/skills/backlog-status/SKILL.md).
+Expect zero findings and `action=wait child=C3.5` with [four verified gates](BACKLOG.md#c35--frame-closure-canonical-ordering-and-validation).
+Stop on drift or an audit finding. The next decision is local integration.
+
+**Checkpoint at 16:03 UTC.** The clean feature worktree started this
+save point at `65377de80c111f4eb8ae9eb4c183e3de859fa48e`, eight commits
+ahead of freshly fetched `origin/main` at `914845a`. Local `main` was clean at
+that base. Jeff approved the [revised plan](docs/superpowers/plans/2026-12-26-c3-5-frame-closure-validation.md)
+and requested this handoff and ordinary Git sync. Find the handoff revision
+with `git log -1 -- HANDOFF.md`. Fetch and compare the feature tip with its
+upstream before continuing. The October dependency worktree is separate.
+
+**Delivered.** [C3.5](.superpowers/sdd/2026-12-26-c3-5-frame-closure-validation/completion.md) adds
+`acquisition.validate_frame`. It checks scope, exact evidence and parent pins,
+canonical sample order and timing across clock domains. An earlier sample's
+stale reference takes precedence over later member errors. Observation arrival
+order is preserved, including unused evidence.
+
+**Verification.** [Independent review](.superpowers/sdd/2026-12-26-c3-5-frame-closure-validation/review.md) was accepted.
+[Offline hygiene and installed proof](.superpowers/sdd/2026-12-26-c3-5-frame-closure-validation/verification.json)
+cover candidate `6fb63a3`. All 1,022 tests passed, and the retained wheel passed
+external Python 3.12.16 smoke. Subsequent changes through `65377de` cover evidence,
+the plan and release accounting. The retained builds and temporary environments
+are local. Recheck applicable CI on the exact pushed SHA.
+
+**After Jeff selects integration**, verify clean worktrees and the reviewed
+revision, follow the [exact fast-forward procedure](AGENTS.md#exact-local-fast-forward-verification)
+and confirm `main` matches the verified tip before cleanup. Keep C3.5 selected
+until Jeff authorizes the next child. Then preview `select none --expect-current C3.5`,
+review its diff and audit, and apply the guarded digest. Expect
+`action=write_plan child=C4.1`. Use the [C4.1 gates](BACKLOG.md#c41--schema-resource-parity-and-version-inventory)
+and obtain plan approval. The first release remains unpublished at `0.1.0`
+with C4.1 through C4.4 remaining.
+
 ## GZ Lite migration and dependency refresh — 2026-12-26
 
 **Resume on `main`.** Read [AGENTS.md](AGENTS.md) and [the managed

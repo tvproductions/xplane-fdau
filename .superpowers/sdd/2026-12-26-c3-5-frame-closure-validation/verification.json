@@ -1,0 +1,55 @@
+{
+  "child": "C3.5",
+  "date": "2026-12-26",
+  "revision": "6fb63a33d1bfef14f4283fcd2343cd316f64c3b6",
+  "tree": "2905abdd34281dd9bf5c33274ad33c51a1a1e513",
+  "environment": {
+    "platform": "Windows",
+    "python": "3.12.16",
+    "uv": "0.14.0",
+    "pending_release": "0.1.0"
+  },
+  "review": {
+    "base": "914845ac4aeb2b7efa7e4b2458d2715fc9823c72",
+    "head": "28e7f53b71efefdd2daaf30ec6a009a8a6569969",
+    "result": "accepted",
+    "focused_cases": 61,
+    "additional_probes": 154
+  },
+  "hygiene": {
+    "command": "uv run --offline --frozen --all-groups python .codex/skills/hygiene/scripts/hygiene.py --keep-artifacts",
+    "exit_code": 0,
+    "unittest_cases": 1022,
+    "strict_docs": true,
+    "backlog_findings": 0
+  },
+  "external_proof": {
+    "artifacts": [
+      {
+        "artifact": "xplane_fdau-0.1.0-py3-none-any.whl",
+        "size": 155865,
+        "sha256": "21970bc3f2bbd0c7e080d68716ed9c49d30ed95998e6f87d94f7e326366be060"
+      },
+      {
+        "artifact": "xplane_fdau-0.1.0.tar.gz",
+        "size": 115805,
+        "sha256": "def2e43c33aa8a7437993d747e9ff1f62bd526daa82916e0dc6a86dfee15f0f0"
+      }
+    ],
+    "installed_smoke_exit": 0,
+    "runtime_dependencies": []
+  },
+  "technical_inputs": {
+    "CHANGELOG.md": "bce8ec682da2aa18920fe4cd58181954754986b21c986710c4e1adcf0df63fd5",
+    "src/xplane_fdau/acquisition/__init__.py": "6fad3457d5c7a6e7b759e5c3fa40beff81f057da90bb98f66804c4d5ae6cfb05",
+    "src/xplane_fdau/acquisition/_frame_closure.py": "65fc826cc25a610d62e0e638cdc81d2141338eb415c9d338dc86bbe8b58015d1",
+    "src/xplane_fdau/acquisition/_frame_timing.py": "cade4070844a421383973a5e87195fffd0f800eb44123a0968a8efd62c6a61ff",
+    "src/xplane_fdau/acquisition/validation.py": "6660f64a03a468f3b6bcb4fb970c0fe67f105e2a673f0e34f3d418caa4163767",
+    "tests/frame_validation_support.py": "f33b017fdbac6a7ff91f48cbaf59e2fa22eea777dba2aec611f180a980ec698e",
+    "tests/test_frame_timing.py": "1690f4d2a5d86f8dcca82f916d2a6c6cc5c469385da3b5fac25068662777c466",
+    "tests/test_frame_validation.py": "189466586a1d3b378ee5e62a920e9a55733778ceb42a7ef0ff6335ca13da5de7",
+    "tests/test_installed_smoke.py": "fb33244058a9489b343f521936bec20e81b568278888d3887ca699c810bed6a1",
+    "tests/test_public_api.py": "710302c227f7dc86b3602017458603036fa0e50f1135c23ad789e9253d43b399",
+    "tools/installed_smoke.py": "9b8f398fd7ded88956af1ea04e4456fbaa80a137f10b262305f86c9dcbfd4b56"
+  }
+}

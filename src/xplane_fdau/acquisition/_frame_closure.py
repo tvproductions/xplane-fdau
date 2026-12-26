@@ -2,6 +2,7 @@
 
 from ..contracts.errors import ContractValidationError
 from ..contracts.identity import DefinitionRef
+from ._frame_timing import _validate_receipt
 from .models import MeasurementFrame, MeasurementSample, RawObservation
 
 
@@ -45,3 +46,7 @@ def _validate_frame_observations(frame: MeasurementFrame) -> None:
             raise _frame_error(frame, path + "/observation_id", "duplicate observation UUID")
         seen.add(raw.observation_id)
         _check_scope(frame, raw, path)
+        try:
+            _validate_receipt(frame, raw, index)
+        except ContractValidationError as error:
+            raise _frame_error(frame, error.path, str(error)) from error

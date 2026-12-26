@@ -509,6 +509,7 @@ class InstalledSmokeTests(unittest.TestCase):
             "xplane_fdau.acquisition.models",
             "xplane_fdau.acquisition._frame_closure",
             "xplane_fdau.acquisition._frame_io",
+            "xplane_fdau.acquisition._frame_timing",
             "xplane_fdau.acquisition._frame_validation",
             "xplane_fdau.acquisition._frame_wire",
             "xplane_fdau.acquisition._raw_validation",

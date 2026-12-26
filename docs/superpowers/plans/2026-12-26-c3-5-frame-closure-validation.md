@@ -16,7 +16,7 @@
 
 **Tech stack:** Managed Python 3.12.16, uv 0.14.0, standard library, `unittest`, Ruff and ty.
 
-**Spec:** [Approved frame design](../specs/2026-08-09-xplane-fdau-canonical-measurement-contracts-design.md#measurement-frame), [API and errors](../specs/2026-08-09-xplane-fdau-canonical-measurement-contracts-design.md#public-api-and-errors), [C3.5 gates](../../../BACKLOG.md#c35--frame-closure-canonical-ordering-and-validation) and [scope amendment](../../architecture/xplane_fdau_core_scope_amendment.md).
+**Spec:** [Approved frame design](../specs/2026-08-09-xplane-fdau-canonical-measurement-contracts-design.md#measurement-frame), [API and errors](../specs/2026-08-09-xplane-fdau-canonical-measurement-contracts-design.md#public-api-and-errors), [C3.5 gates](https://github.com/tvproductions/xplane-fdau/blob/914845ac4aeb2b7efa7e4b2458d2715fc9823c72/BACKLOG.md#c35--frame-closure-canonical-ordering-and-validation) and [scope amendment](../../architecture/xplane_fdau_core_scope_amendment.md).
 
 ## Global constraints
 
@@ -27,7 +27,7 @@
 
 ## Release scope and starting state
 
-At `914845a` on December 26 the remote has no tags or GitHub releases. The [selected bundle](../../../BACKLOG.md#selected-first-release-scope-and-version-decision--2026-11-22) takes the unpublished baseline to **0.1.0**. M0, B1.1 and C1.1–C3.4 are verified. Five children remain through C4.4. This additive validator fits the existing wire contract. Metadata, runtime, lock and unreleased changelog agree on `0.1.0`.
+At `914845a` on December 26 the remote has no tags or GitHub releases. The [selected bundle](https://github.com/tvproductions/xplane-fdau/blob/914845ac4aeb2b7efa7e4b2458d2715fc9823c72/BACKLOG.md#selected-first-release-scope-and-version-decision--2026-11-22) takes the unpublished baseline to **0.1.0**. M0, B1.1 and C1.1–C3.4 are verified. Five children remain through C4.4. This additive validator fits the existing wire contract. Metadata, runtime, lock and unreleased changelog agree on `0.1.0`.
 
 After verification reconcile C3.5 and the four remaining C4 children in that record. Acquisition, recording/replay and projection with G1 belong to later bundles. C4.4, independent review, Python 3.12 source and installed evidence, applicable STRICT acceptance and separate publication approval govern the first release.
 
@@ -131,7 +131,7 @@ def validate_frame(
 
 ## Plan audit
 
-Line references below use the approved [design](../specs/2026-08-09-xplane-fdau-canonical-measurement-contracts-design.md) and [backlog](../../../BACKLOG.md). The task and test names identify the planned evidence.
+Line references below use the approved [design](../specs/2026-08-09-xplane-fdau-canonical-measurement-contracts-design.md) and [backlog](https://github.com/tvproductions/xplane-fdau/blob/914845ac4aeb2b7efa7e4b2458d2715fc9823c72/BACKLOG.md). The task and test names identify the planned evidence.
 
 | Intent | Scoped requirement | Assessment |
 | --- | --- | --- |
@@ -151,8 +151,8 @@ Line references below use the approved [design](../specs/2026-08-09-xplane-fdau-
 
 | Finding | Correction and regression evidence |
 | --- | --- |
-| A later member could mask a stale pin in the first sample | Task 1 interleaves member checks with [per-sample validation](../../../src/xplane_fdau/acquisition/validation.py#L78). Tasks 1 and 2 pair a stale pin with later scope, identity and timing faults and check the reported error again after repair. |
-| The derivation fixture could reuse the parent's UUID or sequence | Task 1 gives the child `uid(70)` and sequence 0 and the parent `uid(71)` and sequence 1. The [derivation helper](../../../tests/test_sample_closure_validation.py#L24) pins the final parent. |
-| Direct ordering alone misses fractional age on pinned evidence | Task 2 compares the same observation with and without a reference. [Age validation](../../../src/xplane_fdau/acquisition/_sample_evidence.py#L19) uses the [reference pointer](../../../src/xplane_fdau/acquisition/_sample_lineage.py#L15). |
+| A later member could mask a stale pin in the first sample | Task 1 interleaves member checks with [per-sample validation](https://github.com/tvproductions/xplane-fdau/blob/914845ac4aeb2b7efa7e4b2458d2715fc9823c72/src/xplane_fdau/acquisition/validation.py#L78). Tasks 1 and 2 pair a stale pin with later scope, identity and timing faults and check the reported error again after repair. |
+| The derivation fixture could reuse the parent's UUID or sequence | Task 1 gives the child `uid(70)` and sequence 0 and the parent `uid(71)` and sequence 1. The [derivation helper](https://github.com/tvproductions/xplane-fdau/blob/914845ac4aeb2b7efa7e4b2458d2715fc9823c72/tests/test_sample_closure_validation.py#L24) pins the final parent. |
+| Direct ordering alone misses fractional age on pinned evidence | Task 2 compares the same observation with and without a reference. [Age validation](https://github.com/tvproductions/xplane-fdau/blob/914845ac4aeb2b7efa7e4b2458d2715fc9823c72/src/xplane_fdau/acquisition/_sample_evidence.py#L19) uses the [reference pointer](https://github.com/tvproductions/xplane-fdau/blob/914845ac4aeb2b7efa7e4b2458d2715fc9823c72/src/xplane_fdau/acquisition/_sample_lineage.py#L15). |
 
 **Planning verdict:** PASS after revision. The three review findings have specific implementation steps and regression cases. The revised plan was approved on December 26. The completion record links the delivery evidence.

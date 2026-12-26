@@ -28,7 +28,7 @@ from .models import (
     RawObservation,
     RawValueEvidence,
 )
-from .validation import validate_sample, validate_sample_closure
+from .validation import validate_frame, validate_sample, validate_sample_closure
 
 __all__ = [  # noqa: RUF022 -- canonical specification ownership order
     "RawAbsentReason",
@@ -57,4 +57,5 @@ __all__ = [  # noqa: RUF022 -- canonical specification ownership order
     "dumps_measurement_frame_v1",
     "validate_sample",
     "validate_sample_closure",
+    "validate_frame",
 ]

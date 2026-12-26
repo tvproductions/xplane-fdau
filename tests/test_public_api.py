@@ -91,7 +91,7 @@ class PublicAPITests(unittest.TestCase):
         ]
         self.assertEqual(expected, models.__all__)
         self.assertEqual(expected_io, io.__all__)
-        expected_validation = ["validate_sample", "validate_sample_closure"]
+        expected_validation = ["validate_sample", "validate_sample_closure", "validate_frame"]
         self.assertEqual(expected_validation, validation.__all__)
         self.assertEqual(expected + expected_io + expected_validation, acquisition.__all__)
         for name in expected_validation:

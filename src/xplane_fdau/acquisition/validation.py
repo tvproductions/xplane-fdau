@@ -9,20 +9,22 @@ from ..bindings.models import SourceBindingCatalog, SourceBindingDefinition
 from ..contracts.errors import ContractShapeError, ContractValidationError
 from ..contracts.identity import DefinitionRef
 from ..measurements.models import MeasurementCatalog, MeasurementDefinition
+from ._frame_closure import _frame_error, _validate_frame_observations, _validate_frame_sample
+from ._frame_validation import _FAMILY as _FRAME_FAMILY
 from ._sample_catalog import _sample_error, _validate_sample_catalog
 from ._sample_evidence import _validate_sample_evidence
 from ._sample_lineage import _resolve_observation_lineage, _resolve_record
 from ._sample_validation import _FAMILY
-from .models import DerivationInput, MeasurementSample, RawObservation
+from .models import DerivationInput, MeasurementFrame, MeasurementSample, RawObservation
 
-__all__ = ["validate_sample", "validate_sample_closure"]
+__all__ = ["validate_sample", "validate_sample_closure", "validate_frame"]  # noqa: RUF022 -- canonical specification ownership order
 
 type _DefinitionIndex[Definition] = Mapping[tuple[str, int], Definition]
 
 
-def _check_argument(value: object, expected: type, path: str, *, identity: str | None = None) -> None:
+def _check_argument(value: object, expected: type, path: str, *, identity: str | None = None, family: str = _FAMILY) -> None:
     if type(value) is not expected:
-        raise ContractShapeError(f"expected {expected.__name__}", path=path, contract_family=_FAMILY, identity=identity)
+        raise ContractShapeError(f"expected {expected.__name__}", path=path, contract_family=family, identity=identity)
 
 
 def _record_index[Record: (RawObservation, MeasurementSample)](
@@ -163,3 +165,33 @@ def validate_sample_closure(
         for sample_id, (ordinal, sample) in nodes.items()
     }
     _check_derivation_cycles(nodes, edges)
+
+
+def validate_frame(frame: MeasurementFrame, measurement_catalog: MeasurementCatalog, binding_catalog: SourceBindingCatalog) -> None:
+    """Validate a frame's acquisition instant, membership and complete pinned evidence."""
+    _check_argument(frame, MeasurementFrame, "/frame", family=_FRAME_FAMILY)
+    _check_argument(measurement_catalog, MeasurementCatalog, "/measurement_catalog", identity=frame.frame_id, family=_FRAME_FAMILY)
+    _check_argument(binding_catalog, SourceBindingCatalog, "/binding_catalog", identity=frame.frame_id, family=_FRAME_FAMILY)
+
+    # Resolve forward pins without raising a later member's error ahead of an earlier sample.
+    parents: dict[str, MeasurementSample] = {}
+    observations: dict[str, RawObservation] = {}
+    for sample in frame.samples:
+        parents.setdefault(sample.sample_id, sample)
+    for raw in frame.observations:
+        observations.setdefault(raw.observation_id, raw)
+    measurements = _definition_index(measurement_catalog.definitions)
+    bindings = _definition_index(binding_catalog.definitions)
+    seen_ids: set[str] = set()
+    seen_keys: set[tuple[DefinitionRef, DefinitionRef, int]] = set()
+    nodes: dict[str, tuple[int, MeasurementSample]] = {}
+    edges: dict[str, tuple[str, ...]] = {}
+    for index, sample in enumerate(frame.samples):
+        _validate_frame_sample(frame, sample, index, seen_ids, seen_keys)
+        entry = (index, sample)
+        if index and _sample_order(entry) < _sample_order((index - 1, frame.samples[index - 1])):
+            raise _frame_error(frame, f"/samples/{index}", "frame samples must be in canonical semantic order")
+        nodes[sample.sample_id] = entry
+        edges[sample.sample_id] = _validate_one(sample, measurements, bindings, observations, parents, path=f"/samples/{index}")
+    _check_derivation_cycles(nodes, edges)
+    _validate_frame_observations(frame)

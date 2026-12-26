@@ -1105,6 +1105,35 @@ def smoke_sample_validation() -> None:
         else:
             raise SmokeError("installed validation accepted invalid sample lineage at " + pointer)
 
+    frame = acquisition.MeasurementFrame(
+        contract_family="https://tvproductions.github.io/xplane-fdau/contracts/measurement-frame",
+        schema_version=1,
+        frame_id="00000000-0000-4000-8000-000000000012",
+        producer=observation.producer,
+        session_id=primary.session_id,
+        stream_id=primary.stream_id,
+        epoch_id=primary.epoch_id,
+        sequence=0,
+        acquisition_clock=primary.evaluation_clock,
+        acquisition_reading=primary.evaluation_reading,
+        samples=(primary, derived),
+        observations=observations,
+    )
+    loaded_frame = acquisition.loads_measurement_frame_v1(acquisition.dumps_measurement_frame_v1(frame))
+    if acquisition.validate_frame(loaded_frame, *catalogs) is not None:
+        raise SmokeError("installed frame validation returned an unexpected result")
+
+    invalid = replace(frame, samples=(stale_pin,))
+    loaded_frame = acquisition.loads_measurement_frame_v1(acquisition.dumps_measurement_frame_v1(invalid))
+    try:
+        acquisition.validate_frame(loaded_frame, *catalogs)
+    except ContractValidationError as error:
+        path = "/samples/0/observation_lineage/0/observation_ref/content_hash"
+        if (error.path, error.identity, error.contract_family) != (path, stale_pin.sample_id, stale_pin.contract_family):
+            raise SmokeError("installed frame rejection lost its context") from error
+    else:
+        raise SmokeError("installed validation accepted a stale frame pin")
+
 
 def smoke_measurement_frame() -> None:
     """Verify the installed frame interchange and closed schema resource."""

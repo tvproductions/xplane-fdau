@@ -4,6 +4,9 @@ All notable changes to this project are documented here.
 
 ## 0.1.0 (Unreleased)
 
+- Added `validate_frame` to check frame membership, catalog and record pins,
+  derivation inputs and timing across clock domains.
+
 - Added immutable version-1 measurement frames, versioned binary interchange,
   and a mirrored schema. Frames preserve canonical sample order and complete
   observations in arrival order.

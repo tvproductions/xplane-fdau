@@ -66,6 +66,37 @@ class InstalledSmokeTests(unittest.TestCase):
         ):
             installed_smoke.smoke_measurement_frame()
 
+    def test_installed_frame_validation(self) -> None:
+        from xplane_fdau import acquisition
+        from xplane_fdau.contracts import ContractValidationError
+
+        original = acquisition.validate_frame
+        with mock.patch.object(acquisition, "validate_frame", wraps=original) as check:
+            installed_smoke.smoke_sample_validation()
+            self.assertEqual(2, check.call_count)
+            valid, invalid = (call.args[0] for call in check.call_args_list)
+            self.assertEqual((2, 1), (len(valid.samples), len(invalid.samples)))
+            self.assertEqual(valid.observations, invalid.observations)
+        with (
+            mock.patch.object(acquisition, "validate_frame", return_value=None),
+            self.assertRaisesRegex(installed_smoke.SmokeError, "accepted a stale frame pin"),
+        ):
+            installed_smoke.smoke_sample_validation()
+        for change in ({"path": "/wrong"}, {"identity": valid.frame_id}, {"contract_family": valid.contract_family}):
+            fields = dict(
+                path="/samples/0/observation_lineage/0/observation_ref/content_hash",
+                identity=invalid.samples[0].sample_id,
+                contract_family=invalid.samples[0].contract_family,
+            )
+            fields.update(change)
+            failure = ContractValidationError("bad pin", path=fields["path"], identity=fields["identity"], contract_family=fields["contract_family"])
+            with (
+                self.subTest(change=change),
+                mock.patch.object(acquisition, "validate_frame", side_effect=(None, failure)),
+                self.assertRaisesRegex(installed_smoke.SmokeError, "frame rejection lost its context"),
+            ):
+                installed_smoke.smoke_sample_validation()
+
     def test_sample_lineage_smoke_runs_and_is_called_by_installed_flow(self) -> None:
         self.assertTrue(hasattr(installed_smoke, "smoke_sample_validation"), "sample lineage installed smoke absent")
         installed_smoke.smoke_sample_validation()

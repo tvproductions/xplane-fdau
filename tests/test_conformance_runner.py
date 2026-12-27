@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import subprocess
 import sys
 import tempfile
@@ -25,6 +26,48 @@ from .test_measurement_sample_schema import sample_wire
 
 def result(*items: dict[str, str]) -> bytes:
     return document({"implementation_id": "xplane_fdau.python", "implementation_version": xplane_fdau.__version__, "protocol_version": 1, "results": items})
+
+
+def matches_protocol(data: bytes, ids: list[str]) -> bool:
+    """Check a parsed report against a separate inventory of result variants."""
+    report = json.loads(data)
+    rows = report.get("results")
+    if not isinstance(rows, list) or not rows or data != document(report):
+        return False
+    if set(report) != {"protocol_version", "implementation_id", "implementation_version", "results"} or type(report["protocol_version"]) is not int:
+        return False
+    if (report["protocol_version"], report["implementation_id"], report["implementation_version"]) != (1, "xplane_fdau.python", xplane_fdau.__version__):
+        return False
+    if len(rows) != len(ids) or len(set(ids)) != len(ids):
+        return False
+    return all(_valid_result(row, key) for row, key in zip(rows, ids, strict=True))
+
+
+def _valid_result(row: object, identifier: str) -> bool:
+    if not isinstance(row, dict) or row.get("case_id") != identifier:
+        return False
+    extra = set(row) - {"case_id", "result"}
+    if row.get("result") == "passed":
+        return not extra
+    if row.get("result") != "failed":
+        return False
+    if "diagnostic" in extra:
+        message = row["diagnostic"]
+        if not isinstance(message, str) or not 1 <= len(message) <= 1024:
+            return False
+        extra.remove("diagnostic")
+    if extra == {"actual_sha256"}:
+        return isinstance(row["actual_sha256"], str) and re.fullmatch("[0-9a-f]{64}", row["actual_sha256"]) is not None
+    if extra != {"actual_error_class", "actual_path"}:
+        return False
+    path = row["actual_path"]
+    return (
+        row["actual_error_class"]
+        in ["ContractParseError", "ContractShapeError", "ContractValidationError", "CanonicalJSONError", "UnsupportedContractVersionError", "ContractHashError"]
+        and isinstance(path, str)
+        and (path == "" or path.startswith("/"))
+        and not re.search(r"~(?![01])", path)
+    )
 
 
 class RunnerTests(unittest.TestCase):
@@ -102,8 +145,55 @@ class RunnerTests(unittest.TestCase):
         (self.folder / entries[1]["input_resource"]).write_bytes(MEASUREMENTS)
         (self.folder / entries[2]["input_resource"]).write_bytes(b"{")
         expected = result(self.passed, dict(self.failed, case_id="test.second", actual_sha256=self.pin), dict(self.passed, case_id="test.third"))
-        self.assertEqual((1, expected), self.invoke(str(self.path)))
+        status, payload = self.invoke(str(self.path))
+        self.assertTrue(matches_protocol(payload, [entry["case_id"] for entry in entries]))
+        self.assertEqual((1, expected), (status, payload))
         self.golden.write_bytes(b"")
         code, output = run_manifest(self.path)
         self.assertEqual(1, code)
         self.assertEqual(dict(self.failed, actual_error_class="ContractParseError", actual_path=""), json.loads(output)["results"][0])
+
+    def test_unencodable_pointer_preserves_following_results(self) -> None:
+        later = case("test.later", "rejected")
+        corpus(self.folder, [self.entry, later])
+        (self.folder / later["input_resource"]).write_bytes(b"!")
+        tail = dict(self.passed, case_id="test.later")
+        for spelling in (rb"e\u0301", rb"\ud800"):
+            self.golden.write_bytes(b'{"' + spelling + b'":1,"' + spelling + b'":2}')
+            with self.subTest(spelling=spelling):
+                status, raw = run_manifest(self.path)
+                self.assertEqual(1, status)
+                self.assertTrue(matches_protocol(raw, ["test.alpha", "test.later"]))
+                report = json.loads(raw)
+                self.assertEqual(2, len(report["results"]))
+                failure, success = report["results"]
+                self.assertEqual(tail, success)
+                self.assertEqual(
+                    dict(self.failed, actual_error_class="ContractParseError", actual_path="", diagnostic=f"Noncanonical pointer: /{spelling.decode('ascii')}"),
+                    failure,
+                )
+                self.assertEqual(document(report), raw)
+
+    def test_result_document_mutations(self) -> None:
+        accepted = self.passed
+        wrong = dict(self.failed, case_id="test.omega", actual_error_class="ContractParseError", actual_path="/x")
+        ids = ["test.alpha", "test.omega"]
+        valid = result(accepted, wrong)
+        self.assertTrue(matches_protocol(valid, ids))
+        self.assertTrue(matches_protocol(result(accepted, dict(self.failed, case_id="test.omega", actual_sha256=self.pin)), ids))
+        for rows in (
+            (),
+            (wrong,),
+            (accepted, accepted),
+            (wrong, accepted),
+            (accepted, wrong, accepted),
+            (dict(accepted, unknown="x"), wrong),
+            (dict(accepted, actual_path="/a"), wrong),
+            (accepted, dict(wrong, actual_sha256=self.pin)),
+            (accepted, dict(wrong, actual_path="/~9")),
+            (accepted, dict(self.failed, case_id="test.omega", actual_sha256="x")),
+        ):
+            with self.subTest(rows=rows):
+                self.assertFalse(matches_protocol(result(*rows), ids))
+        self.assertFalse(matches_protocol(document(dict(json.loads(valid), unknown=1)), ids))
+        self.assertFalse(matches_protocol(valid + b"\n", ids))

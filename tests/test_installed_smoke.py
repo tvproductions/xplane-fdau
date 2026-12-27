@@ -72,6 +72,32 @@ class InstalledSmokeTests(unittest.TestCase):
         with mock.patch.object(installed_smoke, "_CORPUS_SHA256", "0" * 64), self.assertRaisesRegex(installed_smoke.SmokeError, "manifest"):
             installed_smoke.smoke_schema_inventory(package)
 
+    def test_rejects_corpus_junction_before_import(self) -> None:
+        package = Path(xplane_fdau.__file__).parent
+        with tempfile.TemporaryDirectory() as raw:
+            copy = shutil.copytree(package, Path(raw) / "xplane_fdau", ignore=shutil.ignore_patterns("__pycache__"))
+            target = copy / "conformance/v1"
+            with (
+                mock.patch.object(Path, "is_junction", autospec=True, side_effect=lambda path: path == target),
+                self.assertRaisesRegex(installed_smoke.SmokeError, "link"),
+            ):
+                installed_smoke.smoke_schema_inventory(copy)
+            if sys.platform == "win32":
+                moved = target.rename(copy.parent / "displaced")
+                self.assertTrue(moved.is_dir())
+                subprocess.run(
+                    ["cmd.exe", "/d", "/c", "mklink", "/J", "v1", str((package / "conformance/v1").resolve())],
+                    cwd=target.parent,
+                    capture_output=True,
+                    check=True,
+                    timeout=30,
+                )
+                self.assertTrue(target.is_junction())
+                with self.assertRaisesRegex(installed_smoke.SmokeError, "link"):
+                    installed_smoke.smoke_schema_inventory(copy)
+            with self.assertRaisesRegex(installed_smoke.SmokeError, "origin|link"):
+                installed_smoke.smoke_conformance(copy)
+
     def test_inventory_precedes_subpackage_imports(self) -> None:
         checkout = Path(__file__).resolve().parents[1]
         for subpackage in ("contracts", "formats.xplane_fdr", "schemas", "conformance"):

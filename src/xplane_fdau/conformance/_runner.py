@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import unicodedata
 from collections.abc import Callable
 from hashlib import sha256
 from pathlib import Path
@@ -55,6 +56,22 @@ def _matches_bytes(case: Success, data: bytes, digest: str) -> bool:
     return data == case.canonical_bytes and digest == case.canonical_sha256
 
 
+def _error_result(result: dict[str, str], name: str, path: str) -> dict[str, str]:
+    """Keep the exact pointer unless a malformed property is outside canonical text."""
+    failure = dict(result, result="failed", actual_error_class=name, actual_path=path)
+    # No valid v1 golden pointer can equal this token. Report its containing
+    # object and preserve the escaped spelling without silently normalizing it.
+    if path.isascii():
+        return failure
+    tokens = path.split("/")
+    for index, token in enumerate(tokens):
+        if not unicodedata.is_normalized("NFC", token) or any(0xD800 <= ord(c) <= 0xDFFF for c in token):
+            failure["actual_path"] = "/".join(tokens[:index])
+            failure["diagnostic"] = "Noncanonical pointer: " + path.encode("ascii", "backslashreplace").decode("ascii")[:990]
+            break
+    return failure
+
+
 def _observe(case: Case) -> dict[str, str]:
     result = {"case_id": case.case_id, "result": "passed"}
     try:
@@ -63,7 +80,7 @@ def _observe(case: Case) -> dict[str, str]:
         name = type(error).__name__
         if isinstance(case, Rejection) and (name, error.path) == (case.expected_error_class, case.expected_path):
             return result
-        return dict(result, result="failed", actual_error_class=name, actual_path=error.path)
+        return _error_result(result, name, error.path)
     digest = sha256(emitted).hexdigest()
     if isinstance(case, Success) and _matches_bytes(case, emitted, digest):
         return result

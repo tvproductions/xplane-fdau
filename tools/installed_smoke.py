@@ -243,7 +243,7 @@ def smoke_conformance(package_root: Path) -> None:
 
     resources = importlib.resources.files("xplane_fdau.conformance").joinpath("v1")
     manifest = resources.joinpath("manifest.json")
-    if not isinstance(manifest, Path) or manifest.resolve() != (package_root / "conformance/v1/manifest.json").resolve():
+    if not isinstance(manifest, Path) or manifest.resolve() != package_root.resolve() / "conformance/v1/manifest.json":
         raise SmokeError("conformance resource has a different import origin")
     data = manifest.read_bytes()
     _verify_manifest(data)
@@ -281,7 +281,7 @@ def smoke_schema_inventory(package_root: Path) -> None:
     actual: set[str] = set()
     for path in package_root.rglob("*"):
         relative = path.relative_to(package_root)
-        if path.is_symlink():
+        if path.is_symlink() or path.is_junction():
             raise SmokeError(f"unexpected package link: {relative.as_posix()}")
         if not path.is_file():
             continue
@@ -1490,6 +1490,7 @@ def smoke(version: str, *, checkout: Path) -> None:
     if xplane_fdau.__version__ != version:
         raise SmokeError(f"installed version is {xplane_fdau.__version__}, expected {version}")
     ensure_legacy_package_absent()
+    ensure_outside_checkout(location.parent / "conformance/v1/manifest.json", checkout)
     smoke_conformance(location.parent)
     import_all_modules(xplane_fdau)
     for name in xplane_fdau.__all__:

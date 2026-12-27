@@ -17,7 +17,7 @@ slice receives one focused plan and one independently reviewable outcome.
   onboarding is approved crosscutting maintenance, with
   [plan](docs/superpowers/plans/2026-10-25-strict-heavy-starter-onboarding.md) and
   [evidence](docs/reviews/2026-10-25-strict-heavy-starter-adoption.md).
-- Active child: `C3.5`.
+- Active child: `C4.1`.
 - `D1.1`, `D1.2`, and `D1.3` are verified. The statusless external `I1.0`
   handoff condition is eligible for q4xpcc Phase 24A planning reconciliation;
   `T1.3` is verified with 4/4 gates under its approved audit policy
@@ -172,7 +172,7 @@ recalculate its version from the published baseline and the selected scope.
 | `C3.3` | Raw/sample lineage and cross-contract validation | `verified` | `C3.2` | [design](docs/superpowers/specs/2026-08-09-xplane-fdau-canonical-measurement-contracts-design.md) | [plan](docs/superpowers/plans/2026-12-13-c3-3-sample-lineage-validation.md) | 4/4 | [review](.superpowers/sdd/2026-12-13-c3-3-sample-lineage-validation/review.md) | — | — |
 | `C3.4` | Measurement-frame record and schema | `verified` | `C3.3` | [design](docs/superpowers/specs/2026-08-09-xplane-fdau-canonical-measurement-contracts-design.md) | [plan](docs/superpowers/plans/2026-12-13-c3-4-measurement-frame.md) | 4/4 | [review](.superpowers/sdd/2026-12-13-c3-4-measurement-frame/review.md) | — | — |
 | `C3.5` | Frame closure, canonical ordering, and validation | `verified` | `C3.4` | [design](docs/superpowers/specs/2026-08-09-xplane-fdau-canonical-measurement-contracts-design.md) | [plan](docs/superpowers/plans/2026-12-26-c3-5-frame-closure-validation.md) | 4/4 | [review](.superpowers/sdd/2026-12-26-c3-5-frame-closure-validation/review.md) | — | — |
-| `C4.1` | Schema resource parity and version inventory | `specified` | `C3.5` | [design](docs/superpowers/specs/2026-08-09-xplane-fdau-canonical-measurement-contracts-design.md) | — | 0/4 | — | — | — |
+| `C4.1` | Schema resource parity and version inventory | `in_progress` | `C3.5` | [design](docs/superpowers/specs/2026-08-09-xplane-fdau-canonical-measurement-contracts-design.md) | [plan](docs/superpowers/plans/2026-12-26-c4-1-schema-resource-parity.md) | 0/4 | — | — | — |
 | `C4.2` | Accepted, rejected, and canonical conformance corpus | `specified` | `C4.1` | [design](docs/superpowers/specs/2026-08-09-xplane-fdau-canonical-measurement-contracts-design.md) | — | 0/4 | — | — | — |
 | `C4.3` | Public API and contract documentation closure | `specified` | `C4.2` | [design](docs/superpowers/specs/2026-08-09-xplane-fdau-canonical-measurement-contracts-design.md) | — | 0/4 | — | — | — |
 | `C4.4` | Built/installed artifact matrix and independent review | `specified` | `C4.3` | [design](docs/superpowers/specs/2026-08-09-xplane-fdau-canonical-measurement-contracts-design.md) | — | 0/5 | — | — | — |

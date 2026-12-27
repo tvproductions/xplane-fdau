@@ -1,5 +1,43 @@
 # Project Handoff
 
+## C4.1 verified and integrated on main — 2026-12-27
+
+**Resume on `main`.** Read [AGENTS.md](AGENTS.md) and the [managed instructions](AGENTS-gzlite.MD).
+Run the read-only freshness check and the [backlog audit and next action](.codex/skills/backlog-status/SKILL.md).
+Expect zero findings, `action=wait child=C4.1` and [four verified gates](BACKLOG.md#c41--schema-resource-parity-and-version-inventory).
+Stop on drift or an audit finding. Keep C4.1 selected until Jeff authorizes C4.2.
+
+**Checkpoint at 14:41 UTC.** Jeff selected local integration. Clean `main`
+fast-forwarded from `206259c` to `f04d792290892bdeaa75521945c675d7faefc875`.
+The C3.5 and C4.1 feature worktrees and local branches were removed after
+verification. The October dependency worktree remains separate. A fresh fetch
+put `origin/main` at `914845a`, 16 commits behind local `main` with zero unique
+upstream commits. The outgoing range covers [C3.5](.superpowers/sdd/2026-12-26-c3-5-frame-closure-validation/completion.md)
+and [C4.1](.superpowers/sdd/2026-12-26-c4-1-schema-resource-parity/completion.md).
+
+**Installed proof.** The [approved plan](docs/superpowers/plans/2026-12-26-c4-1-schema-resource-parity.md)
+and [independent review](.superpowers/sdd/2026-12-26-c4-1-schema-resource-parity/review.md)
+cover the five exact schema IDs, family mappings, mandatory fields, integer
+versions and rejection of unexpected files before subpackage imports.
+[Offline hygiene](.superpowers/sdd/2026-12-26-c4-1-schema-resource-parity/verification.json)
+passed 1,027 tests on `dbf1de0`. All five installed schemas matched the
+source and documentation copies byte for byte. Subsequent commits changed
+delivery records only. On integrated `main`, the technical inputs and both
+archive hashes matched, isolated Python 3.12.16 wheel smoke passed again,
+and both backlog checks returned zero findings. Retained builds and temporary
+environments are local to the verification host.
+
+**Sync and next decision.** Jeff requested this handoff and ordinary Git sync.
+Identify the checkpoint with `git log -1 -- HANDOFF.md`, fetch `origin` and compare
+the tips. Check `ci` for that exact pushed SHA. Once Jeff authorizes the
+[C4.2 conformance corpus](BACKLOG.md#c42--accepted-rejected-and-canonical-conformance-corpus),
+preview `select none --expect-current C4.1` with the backlog adapter. Inspect
+the diff and audit, then apply with the original SHA-256 and `--apply`. Expect
+`action=write_plan child=C4.2`. Use the [approved design](docs/superpowers/specs/2026-08-09-xplane-fdau-canonical-measurement-contracts-design.md#c42--accepted-rejected-and-canonical-conformance-corpus)
+and all four C4.2 gates. Obtain plan approval before implementation. The
+unpublished first release remains `0.1.0` with C4.2 through C4.4 remaining.
+Publication requires separate authorization.
+
 ## C3.5 verified, awaiting integration — 2026-12-26
 
 **Resume on `feature/c3-5-frame-closure-validation`.** Read [AGENTS.md](AGENTS.md)

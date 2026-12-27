@@ -1,12 +1,12 @@
 # C4.2 Version 1 conformance corpus implementation plan
 
 - **Governance:** active
-- **Status:** in_progress
+- **Status:** completed
 - **Date:** 2026-12-27
 - **Roadmap child:** `C4.2`
 - **Source specification:** `docs/superpowers/specs/2026-08-09-xplane-fdau-canonical-measurement-contracts-design.md`
 - **Approval:** 2026-12-27 — Jeff approved the revised plan in chat. Direct execution with independent review.
-- **Completion evidence:** —
+- **Completion evidence:** `.superpowers/sdd/2026-12-27-c4-2-conformance-corpus/completion.md`
 
 > **For agentic workers:** After approval, use `superpowers:executing-plans` or `superpowers:subagent-driven-development` as selected. Track steps with checkboxes.
 
@@ -162,7 +162,7 @@ C4.3 owns public API and documentation closure. C4.4 owns the full artifact matr
 
 Use `.superpowers/sdd/2026-12-27-c4-2-conformance-corpus/` for the evidence paths below. Follow the C4.1 evidence headers, using C4.2 and the actual decision dates.
 
-- [ ] After focused green, write and explicitly stage `completion.md` as passed verification. Mark this plan completed and link its completion evidence. Apply `transition C4.2 implemented --expect in_progress`.
+- [x] After focused green, write and explicitly stage `completion.md` as passed verification. Mark this plan completed and link its completion evidence. Apply `transition C4.2 implemented --expect in_progress`.
 - [ ] Obtain independent review of the entire change and all four gates. Review fixture derivation, the six errors, pointer escaping, status variants, mirror drift and the installed boundary. Fix findings test-first. Stage the accepted `review.md` and apply `transition C4.2 reviewed --expect implemented --review .superpowers/sdd/2026-12-27-c4-2-conformance-corpus/review.md`.
 - [ ] Record the reviewed HEAD. Run `uv run --offline --frozen --all-groups python .codex/skills/hygiene/scripts/hygiene.py --keep-artifacts` once on the settled candidate. Record the quality, docs, audit and exact wheel and sdist results. Record the manifest, companion and both archive digests externally. Verify `site/contracts/conformance/v1-context.json` and each published v1 file against the reviewed bytes after the strict docs build. Use the documented site output directory when overriding `site_dir`.
 - [ ] Outside the repository create a disposable environment with `uv venv --offline --python 3.12.16 <venv>` then `uv pip install --offline --no-deps --python <external-python> <retained-wheel>`. Run `<external-python> <absolute-worktree>/tools/installed_smoke.py 0.1.0` from there with the environment's scripts directory first on PATH. Obtain the installed manifest path via importlib.resources and run `<external-python> -I -m xplane_fdau.conformance <installed-manifest>`. Compare IDs, case counts, all results, resource bytes and digests against the recorded source run. Require status 0 and no checkout imports.

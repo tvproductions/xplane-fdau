@@ -1,0 +1,48 @@
+{
+  "child": "C4.1",
+  "date": "2026-12-26",
+  "revision": "dbf1de0dcde3a3e6299e410a3b6c1985b2959f83",
+  "tree": "152336002030831b2dbdfcd0587ec8b4ef72f860",
+  "review": {
+    "base": "206259c76375fceab6f06b469d000d8d5ac874f5",
+    "head": "758d158080e938e06b29e4d08c5c0911b52a41dd",
+    "result": "accepted",
+    "focused_tests": 74,
+    "additional_rejections": 125
+  },
+  "hygiene": {
+    "command": "uv run --offline --frozen --all-groups python .codex/skills/hygiene/scripts/hygiene.py --keep-artifacts",
+    "exit_code": 0,
+    "unittest_cases": 1027,
+    "strict_docs": true,
+    "backlog_findings": 0,
+    "lock_check": true,
+    "ruff": true,
+    "ty": true,
+    "archive_members_and_payloads": true
+  },
+  "proof": {
+    "wheel": "xplane_fdau-0.1.0-py3-none-any.whl",
+    "wheel_sha256": "21970bc3f2bbd0c7e080d68716ed9c49d30ed95998e6f87d94f7e326366be060",
+    "sdist": "xplane_fdau-0.1.0.tar.gz",
+    "sdist_sha256": "def2e43c33aa8a7437993d747e9ff1f62bd526daa82916e0dc6a86dfee15f0f0",
+    "python": "3.12.16",
+    "version": "0.1.0",
+    "smoke_exit": 0,
+    "isolated": true,
+    "runtime_dependencies": [],
+    "schema_hashes": {
+      "measurement-catalog-v1.schema.json": "818b231980b48d7a2d3f553c124fe50748b21e34d3e152314a74464d0f7c0226",
+      "source-binding-catalog-v1.schema.json": "ba4a056dd9896c58c0ed521d892a5eb804b5625a3771f1483ee9a45559053f8f",
+      "raw-observation-v1.schema.json": "bba3e0c0a6f63892e47a8221de329b490806f5de012a34802d0fd7d76c641025",
+      "measurement-sample-v1.schema.json": "514cd59a18230dfe267a420c0647b3411a3cf86c69306bc5392016d010c08c72",
+      "measurement-frame-v1.schema.json": "1572fe6bfbf221228295ab6ac688cac4a5bb603c00a7c80cba72b77951fa68a8"
+    }
+  },
+  "technical_inputs": {
+    "tools/installed_smoke.py": "ac05174738b7479fd490eb4c00805f154af07b6e3b346bed409499314eea19b0",
+    "tests/test_schema_inventory.py": "12843a0a44f9979030a861e89f3870351483529e5cf84debb27024463c37dac5",
+    "tests/test_installed_smoke.py": "ee857289d72d53fbf8074b580f8b7cea1cb2e83986599414a577bb9cba03dd82",
+    "tests/test_release_tool.py": "9bed5e147f089074b5ad49ad27d8433b8e74765b22c687a3f56ea77104a6c66a"
+  }
+}

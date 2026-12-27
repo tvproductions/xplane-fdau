@@ -430,54 +430,33 @@ class ReleaseToolTests(unittest.TestCase):
         self.assertEqual(2, raised.exception.code)
         self.assertIn("invalid choice", errors.getvalue())
 
-    def test_measurement_schema_missing_changed_or_provider_content_fails_artifacts(self) -> None:
-        schema = "xplane_fdau/schemas/measurement-catalog-v1.schema.json"
-        self.assertIn(schema, set(self._package_files()))
-        for wheel_remove, wheel_updates, tar_remove, tar_updates in (
-            ({schema}, {}, set(), {}),
-            (set(), {schema: b"{}\n"}, set(), {}),
-            (set(), {}, {"xplane_fdau-0.1.0/src/" + schema}, {}),
-            (set(), {}, set(), {"xplane_fdau-0.1.0/src/" + schema: b"{}\n"}),
-            (set(), {"xplane_fdau/catalogs/stock-xplane.json": b"{}\n"}, set(), {}),
-            (set(), {"xplane_fdau/providers/resource.json": b"{}\n"}, set(), {}),
-            (set(), {}, set(), {"xplane_fdau-0.1.0/src/xplane_fdau/providers/resource.json": b"{}\n"}),
-        ):
-            with self.subTest(remove=wheel_remove or tar_remove, changed=list(wheel_updates or tar_updates)), tempfile.TemporaryDirectory() as raw:
-                self._make_dist(Path(raw), wheel_remove=wheel_remove, wheel_updates=wheel_updates, tar_remove=tar_remove, tar_updates=tar_updates)
-                with self.assertRaises(release.ReleaseError):
-                    release.check_dist(Path(raw))
+    def test_canonical_schema_payloads_in_both_artifacts(self) -> None:
+        resources = (
+            "xplane_fdau/schemas/measurement-catalog-v1.schema.json",
+            "xplane_fdau/schemas/source-binding-catalog-v1.schema.json",
+            "xplane_fdau/schemas/raw-observation-v1.schema.json",
+            "xplane_fdau/schemas/measurement-sample-v1.schema.json",
+            "xplane_fdau/schemas/measurement-frame-v1.schema.json",
+        )
+        for schema in resources:
+            with self.subTest(resource=schema):
+                self.assertIn(schema, self._package_files())
+                self.assert_artifact_rejected(schema, remove=True)
+                self.assert_artifact_rejected(schema, remove=False)
+        for extra in ("providers/resource.json", "standards/decoder.py", "catalogs/stock-xplane.json"):
+            self.assert_artifact_rejected("xplane_fdau/" + extra, remove=False)
 
-    def test_source_binding_schema_missing_changed_or_provider_content_fails_artifacts(self) -> None:
-        schema = "xplane_fdau/schemas/source-binding-catalog-v1.schema.json"
-        self.assertIn(schema, set(self._package_files()))
-        for wheel_remove, wheel_updates, tar_remove, tar_updates in (
-            ({schema}, {}, set(), {}),
-            (set(), {schema: b"{}\n"}, set(), {}),
-            (set(), {}, {"xplane_fdau-0.1.0/src/" + schema}, {}),
-            (set(), {}, set(), {"xplane_fdau-0.1.0/src/" + schema: b"{}\n"}),
-            (set(), {"xplane_fdau/catalogs/stock-xplane.json": b"{}\n"}, set(), {}),
-            (set(), {"xplane_fdau/providers/resource.json": b"{}\n"}, set(), {}),
-            (set(), {}, set(), {"xplane_fdau-0.1.0/src/xplane_fdau/providers/resource.json": b"{}\n"}),
-        ):
-            with self.subTest(remove=wheel_remove or tar_remove, changed=list(wheel_updates or tar_updates)), tempfile.TemporaryDirectory() as raw:
-                self._make_dist(Path(raw), wheel_remove=wheel_remove, wheel_updates=wheel_updates, tar_remove=tar_remove, tar_updates=tar_updates)
-                with self.assertRaises(release.ReleaseError):
-                    release.check_dist(Path(raw))
-
-    def test_raw_observation_schema_is_required_exactly_in_both_artifacts(self) -> None:
-        schema = "xplane_fdau/schemas/raw-observation-v1.schema.json"
-        archived = "xplane_fdau-0.1.0/src/" + schema
-        self.assertIn(schema, set(self._package_files()))
-        for wheel_remove, wheel_updates, tar_remove, tar_updates in (
-            ({schema}, {}, set(), {}),
-            (set(), {schema: b"{}\n"}, set(), {}),
-            (set(), {}, {archived}, {}),
-            (set(), {}, set(), {archived: b"{}\n"}),
-        ):
-            with self.subTest(remove=wheel_remove or tar_remove, changed=list(wheel_updates or tar_updates)), tempfile.TemporaryDirectory() as raw:
-                self._make_dist(Path(raw), wheel_remove=wheel_remove, wheel_updates=wheel_updates, tar_remove=tar_remove, tar_updates=tar_updates)
-                with self.assertRaises(release.ReleaseError):
-                    release.check_dist(Path(raw))
+    def assert_artifact_rejected(self, resource: str, *, remove: bool) -> None:
+        archived = "xplane_fdau-0.1.0/src/" + resource
+        for wheel in (True, False):
+            with self.subTest(resource=resource, remove=remove, wheel=wheel), tempfile.TemporaryDirectory() as raw:
+                directory = Path(raw)
+                if wheel:
+                    self._make_dist(directory, wheel_remove={resource} if remove else None, wheel_updates=None if remove else {resource: b"{}\n"})
+                else:
+                    self._make_dist(directory, tar_remove={archived} if remove else None, tar_updates=None if remove else {archived: b"{}\n"})
+                with self.assertRaisesRegex(release.ReleaseError, "members differ|member bytes differ"):
+                    release.check_dist(directory)
 
 
 if __name__ == "__main__":

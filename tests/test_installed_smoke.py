@@ -6,6 +6,7 @@ import importlib.util
 import io
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -20,6 +21,74 @@ from xplane_fdau.formats.xplane_fdr import FDRReader
 
 
 class InstalledSmokeTests(unittest.TestCase):
+    def test_installed_schema_inventory(self) -> None:
+        root = Path(xplane_fdau.__file__).parent
+        installed_smoke.smoke_schema_inventory(root)
+        with (
+            mock.patch.object(installed_smoke, "ensure_outside_checkout"),
+            mock.patch.object(installed_smoke, "smoke_schema_inventory", side_effect=installed_smoke.SmokeError("inventory sentinel")) as check,
+            mock.patch.object(installed_smoke, "import_all_modules") as discover,
+            self.assertRaisesRegex(installed_smoke.SmokeError, "inventory sentinel"),
+        ):
+            installed_smoke.smoke("0.1.0", checkout=Path("checkout"))
+        check.assert_called_once_with(root)
+        discover.assert_not_called()
+
+    def test_rejects_unexpected_installed_content(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            root = shutil.copytree(Path(xplane_fdau.__file__).parent, Path(raw) / "xplane_fdau", ignore=shutil.ignore_patterns("__pycache__"))
+            for extra in ("schemas/extra.json", "providers/nested/lookup.dat", "standards.py", "__pycache__/payload.json", "contracts/provider.pyc"):
+                with self.subTest(extra=extra):
+                    path = root / extra
+                    path.parent.mkdir(parents=True, exist_ok=True)
+                    path.write_bytes(b"this is not importable")
+                    with self.assertRaises(installed_smoke.SmokeError) as caught:
+                        installed_smoke.smoke_schema_inventory(root)
+                    self.assertIn(extra, str(caught.exception))
+                    path.unlink()
+            schema = root / "schemas/measurement-catalog-v1.schema.json"
+            data = schema.read_bytes()
+            schema.unlink()
+            with self.assertRaisesRegex(installed_smoke.SmokeError, schema.name):
+                installed_smoke.smoke_schema_inventory(root)
+            schema.write_bytes(data.replace(b"contracts/measurement-catalog", b"contracts/unrecognized"))
+            with self.assertRaisesRegex(installed_smoke.SmokeError, "contract_family"):
+                installed_smoke.smoke_schema_inventory(root)
+
+    def test_inventory_precedes_subpackage_imports(self) -> None:
+        checkout = Path(__file__).resolve().parents[1]
+        for subpackage in ("contracts", "formats.xplane_fdr", "schemas"):
+            with self.subTest(subpackage=subpackage), tempfile.TemporaryDirectory() as raw:
+                folder = Path(raw)
+                root = shutil.copytree(Path(xplane_fdau.__file__).parent, folder / "xplane_fdau", ignore=shutil.ignore_patterns("__pycache__"))
+                initializer = root.joinpath(*subpackage.split("."), "__init__.py")
+                with initializer.open("a", encoding="utf-8") as stream:
+                    stream.write("\nfrom pathlib import Path\nPath('ran').touch()\n")
+                (root / "unexpected_provider.py").write_text("raise RuntimeError('provider imported')", encoding="utf-8")
+                marker = folder / "ran"
+                prefix = [sys.executable, "-I", "-B", "-c"]
+                setup = "import sys; sys.path.insert(0, sys.argv[1])\n"
+                probe = (
+                    setup
+                    + """\
+from pathlib import Path
+sys.path.append(str(Path(sys.argv[2]) / 'tools'))
+import installed_smoke
+try:
+    installed_smoke.smoke('0.1.0', checkout=Path(sys.argv[2]))
+except installed_smoke.SmokeError as error:
+    print(error)
+else:
+    raise AssertionError("unexpected provider accepted")
+"""
+                )
+                result = subprocess.run([*prefix, probe, raw, str(checkout)], cwd=raw, capture_output=True, text=True, check=False, timeout=30)
+                self.assertEqual(0, result.returncode, result.stderr)
+                self.assertIn("unexpected_provider.py", result.stdout)
+                self.assertFalse(marker.exists())
+                subprocess.run([*prefix, setup + f"import xplane_fdau.{subpackage}", raw], cwd=raw, check=True, timeout=30)
+                self.assertTrue(marker.exists())
+
     def test_measurement_frame_smoke_runs_and_is_called_by_installed_flow(self) -> None:
         self.assertTrue(hasattr(installed_smoke, "smoke_measurement_frame"), "measurement-frame installed smoke absent")
         installed_smoke.smoke_measurement_frame()
@@ -533,79 +602,9 @@ class InstalledSmokeTests(unittest.TestCase):
             installed_smoke._canonical_values_smoke()
 
     def test_all_installed_runtime_modules_are_discovered_and_imported(self) -> None:
-        expected = {
-            "xplane_fdau",
-            "xplane_fdau.cli",
-            "xplane_fdau.acquisition",
-            "xplane_fdau.acquisition.models",
-            "xplane_fdau.acquisition._frame_closure",
-            "xplane_fdau.acquisition._frame_io",
-            "xplane_fdau.acquisition._frame_timing",
-            "xplane_fdau.acquisition._frame_validation",
-            "xplane_fdau.acquisition._frame_wire",
-            "xplane_fdau.acquisition._raw_validation",
-            "xplane_fdau.acquisition._raw_wire",
-            "xplane_fdau.acquisition._sample_catalog",
-            "xplane_fdau.acquisition._sample_evidence",
-            "xplane_fdau.acquisition._sample_lineage",
-            "xplane_fdau.acquisition.validation",
-            "xplane_fdau.acquisition._sample_io",
-            "xplane_fdau.acquisition._sample_validation",
-            "xplane_fdau.acquisition._sample_wire",
-            "xplane_fdau.acquisition._raw_io",
-            "xplane_fdau.acquisition.io",
-            "xplane_fdau.contracts",
-            "xplane_fdau.contracts.errors",
-            "xplane_fdau.contracts._json_parse",
-            "xplane_fdau.contracts._binary64",
-            "xplane_fdau.contracts._identity_validation",
-            "xplane_fdau.contracts._content_hash",
-            "xplane_fdau.contracts.identity",
-            "xplane_fdau.contracts.provenance",
-            "xplane_fdau.contracts.canonical_json",
-            "xplane_fdau.contracts.values",
-            "xplane_fdau.contracts._value_io",
-            "xplane_fdau.contracts.timing",
-            "xplane_fdau.contracts._timing_validation",
-            "xplane_fdau.contracts._timing_io",
-            "xplane_fdau.bindings",
-            "xplane_fdau.bindings.models",
-            "xplane_fdau.bindings._model_io",
-            "xplane_fdau.bindings._source_validation",
-            "xplane_fdau.bindings._transform_validation",
-            "xplane_fdau.bindings._definition_validation",
-            "xplane_fdau.bindings._definition_io",
-            "xplane_fdau.bindings._catalog_io",
-            "xplane_fdau.bindings.io",
-            "xplane_fdau.bindings.validation",
-            "xplane_fdau.bindings._catalog_validation",
-            "xplane_fdau.measurements",
-            "xplane_fdau.measurements.models",
-            "xplane_fdau.measurements.io",
-            "xplane_fdau.schemas",
-            "xplane_fdau.measurements._quality",
-            "xplane_fdau.measurements._definition_validation",
-            "xplane_fdau.measurements._definition_io",
-            "xplane_fdau.measurements._catalog_io",
-            "xplane_fdau.measurements._catalog_validation",
-            "xplane_fdau.formats",
-            "xplane_fdau.formats.xplane_fdr",
-            "xplane_fdau.formats.xplane_fdr.config",
-            "xplane_fdau.formats.xplane_fdr.definition",
-            "xplane_fdau.formats.xplane_fdr.errors",
-            "xplane_fdau.formats.xplane_fdr.geojson",
-            "xplane_fdau.formats.xplane_fdr.models",
-            "xplane_fdau.formats.xplane_fdr.profiles",
-            "xplane_fdau.formats.xplane_fdr.reader",
-            "xplane_fdau.formats.xplane_fdr.schemas",
-            "xplane_fdau.formats.xplane_fdr.writer",
-            "xplane_fdau.sinks",
-            "xplane_fdau.sinks.xplane_fdr",
-        }
-
         imported = installed_smoke.import_all_modules(xplane_fdau)
 
-        self.assertEqual(expected, set(imported))
+        self.assertCountEqual(installed_smoke._EXPECTED_MODULES, imported)
         for name in imported:
             self.assertIn(name, sys.modules)
 

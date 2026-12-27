@@ -31,6 +31,76 @@ class SmokeError(RuntimeError):
     """Report a failure in the installed-wheel contract."""
 
 
+_EXPECTED_MODULES = (
+    "xplane_fdau",
+    "xplane_fdau.acquisition",
+    "xplane_fdau.acquisition._frame_closure",
+    "xplane_fdau.acquisition._frame_io",
+    "xplane_fdau.acquisition._frame_timing",
+    "xplane_fdau.acquisition._frame_validation",
+    "xplane_fdau.acquisition._frame_wire",
+    "xplane_fdau.acquisition._raw_io",
+    "xplane_fdau.acquisition._raw_validation",
+    "xplane_fdau.acquisition._raw_wire",
+    "xplane_fdau.acquisition._sample_catalog",
+    "xplane_fdau.acquisition._sample_evidence",
+    "xplane_fdau.acquisition._sample_io",
+    "xplane_fdau.acquisition._sample_lineage",
+    "xplane_fdau.acquisition._sample_validation",
+    "xplane_fdau.acquisition._sample_wire",
+    "xplane_fdau.acquisition.io",
+    "xplane_fdau.acquisition.models",
+    "xplane_fdau.acquisition.validation",
+    "xplane_fdau.bindings",
+    "xplane_fdau.bindings._catalog_io",
+    "xplane_fdau.bindings._catalog_validation",
+    "xplane_fdau.bindings._definition_io",
+    "xplane_fdau.bindings._definition_validation",
+    "xplane_fdau.bindings._model_io",
+    "xplane_fdau.bindings._source_validation",
+    "xplane_fdau.bindings._transform_validation",
+    "xplane_fdau.bindings.io",
+    "xplane_fdau.bindings.models",
+    "xplane_fdau.bindings.validation",
+    "xplane_fdau.cli",
+    "xplane_fdau.contracts",
+    "xplane_fdau.contracts._binary64",
+    "xplane_fdau.contracts._content_hash",
+    "xplane_fdau.contracts._identity_validation",
+    "xplane_fdau.contracts._json_parse",
+    "xplane_fdau.contracts._timing_io",
+    "xplane_fdau.contracts._timing_validation",
+    "xplane_fdau.contracts._value_io",
+    "xplane_fdau.contracts.canonical_json",
+    "xplane_fdau.contracts.errors",
+    "xplane_fdau.contracts.identity",
+    "xplane_fdau.contracts.provenance",
+    "xplane_fdau.contracts.timing",
+    "xplane_fdau.contracts.values",
+    "xplane_fdau.formats",
+    "xplane_fdau.formats.xplane_fdr",
+    "xplane_fdau.formats.xplane_fdr.config",
+    "xplane_fdau.formats.xplane_fdr.definition",
+    "xplane_fdau.formats.xplane_fdr.errors",
+    "xplane_fdau.formats.xplane_fdr.geojson",
+    "xplane_fdau.formats.xplane_fdr.models",
+    "xplane_fdau.formats.xplane_fdr.profiles",
+    "xplane_fdau.formats.xplane_fdr.reader",
+    "xplane_fdau.formats.xplane_fdr.schemas",
+    "xplane_fdau.formats.xplane_fdr.writer",
+    "xplane_fdau.measurements",
+    "xplane_fdau.measurements._catalog_io",
+    "xplane_fdau.measurements._catalog_validation",
+    "xplane_fdau.measurements._definition_io",
+    "xplane_fdau.measurements._definition_validation",
+    "xplane_fdau.measurements._quality",
+    "xplane_fdau.measurements.io",
+    "xplane_fdau.measurements.models",
+    "xplane_fdau.schemas",
+    "xplane_fdau.sinks",
+    "xplane_fdau.sinks.xplane_fdr",
+)
+
 _SCHEMA_STEMS = (
     "measurement-catalog",
     "source-binding-catalog",
@@ -85,6 +155,51 @@ def _check_schema_inventory(entries: Iterable[tuple[str, bytes]]) -> None:
     missing = _SCHEMA_FILES.keys() - seen
     if missing:
         raise SmokeError(f"missing schemas: {', '.join(sorted(missing))}")
+
+
+def _expected_package_paths() -> set[str]:
+    paths = {"py.typed", "formats/xplane_fdr/schemas/fdr-record-config-v1.schema.json"}
+    paths.update(f"schemas/{name}" for name in _SCHEMA_FILES)
+    for module in _EXPECTED_MODULES:
+        relative = module.split(".")[1:]
+        if module.endswith(".schemas") or any(other.startswith(module + ".") for other in _EXPECTED_MODULES):
+            paths.add("/".join([*relative, "__init__.py"]))
+        else:
+            paths.add("/".join(relative) + ".py")
+    return paths
+
+
+def _schema_entries(root: Path) -> Iterable[tuple[str, bytes]]:
+    for name in _SCHEMA_FILES:
+        try:
+            yield name, (root / name).read_bytes()
+        except OSError as error:
+            raise SmokeError(f"cannot read schemas/{name}") from error
+
+
+def smoke_schema_inventory(package_root: Path) -> None:
+    """Inspect the installed tree and five schema identities before importing subpackages."""
+    expected = _expected_package_paths()
+    actual: set[str] = set()
+    for path in package_root.rglob("*"):
+        relative = path.relative_to(package_root)
+        if path.is_symlink():
+            raise SmokeError(f"unexpected package link: {relative.as_posix()}")
+        if not path.is_file():
+            continue
+        if path.parent.name == "__pycache__" and path.suffix == ".pyc":
+            try:
+                source = importlib.util.source_from_cache(str(relative))
+            except ValueError as error:
+                raise SmokeError(f"invalid cached module: {relative.as_posix()}") from error
+            if Path(source).as_posix() in expected:
+                continue
+        actual.add(relative.as_posix())
+    if extra := actual - expected:
+        raise SmokeError(f"unexpected package files: {', '.join(sorted(extra))}")
+    if missing := expected - actual:
+        raise SmokeError(f"missing package files: {', '.join(sorted(missing))}")
+    _check_schema_inventory(_schema_entries(package_root / "schemas"))
 
 
 def parse_version(arguments: list[str]) -> str:
@@ -1263,13 +1378,16 @@ def smoke_measurement_frame() -> None:
 def smoke(version: str, *, checkout: Path) -> None:
     """Exercise the installed public API, schema, FDR files, and CLI commands."""
     import xplane_fdau
-    import xplane_fdau.contracts as contracts
-    import xplane_fdau.formats.xplane_fdr as native_fdr
 
     location = Path(xplane_fdau.__file__ or "")
     if not location:
         raise SmokeError("xplane_fdau has no import location")
     ensure_outside_checkout(location, checkout)
+    smoke_schema_inventory(location.parent)
+
+    import xplane_fdau.contracts as contracts
+    import xplane_fdau.formats.xplane_fdr as native_fdr
+
     if xplane_fdau.__version__ != version:
         raise SmokeError(f"installed version is {xplane_fdau.__version__}, expected {version}")
     ensure_legacy_package_absent()

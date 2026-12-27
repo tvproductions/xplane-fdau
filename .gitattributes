@@ -3,3 +3,8 @@
 
 # Preserve fixture line separators as part of their format contracts.
 tests/fixtures/fdr/*.fdr -text whitespace=cr-at-eol
+
+# Conformance answers and malformed inputs are byte vectors.
+src/xplane_fdau/conformance/v1/** -text
+tests/fixtures/contracts/v1/** -text
+docs/contracts/conformance/v1/** -text

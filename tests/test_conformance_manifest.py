@@ -6,9 +6,9 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
-from typing import Any
+from typing import Any, override
 
-from xplane_fdau.conformance._manifest import CorpusError, read_manifest
+from xplane_fdau.conformance._manifest import CorpusError, Rejection, read_manifest
 
 FAMILIES = (
     "https://tvproductions.github.io/xplane-fdau/contracts/measurement-catalog",
@@ -53,6 +53,7 @@ def corpus(root: Path, cases: list[dict[str, Any]]) -> Path:
 
 
 class ManifestTests(unittest.TestCase):
+    @override
     def setUp(self) -> None:
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
@@ -134,7 +135,9 @@ class ManifestTests(unittest.TestCase):
         for pointer in ("", "/", "//", "/a~1b~0c", "/x//"):
             ok = case(disposition="rejected")
             ok["expected_path"] = pointer
-            self.assertEqual(pointer, read_manifest(corpus(self.root, [ok]))[0].expected_path)
+            rejection = read_manifest(corpus(self.root, [ok]))[0]
+            assert isinstance(rejection, Rejection)
+            self.assertEqual(pointer, rejection.expected_path)
 
     def test_family_matrix(self) -> None:
         entries = [case(f"test.family_{i}.{d}", d, i) for i in range(5) for d in ("accepted", "canonical", "rejected")]

@@ -9,6 +9,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from typing import override
 
 import xplane_fdau
 from xplane_fdau.conformance._runner import run_manifest
@@ -27,6 +28,7 @@ def result(*items: dict[str, str]) -> bytes:
 
 
 class RunnerTests(unittest.TestCase):
+    @override
     def setUp(self) -> None:
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)

@@ -5,10 +5,12 @@ from __future__ import annotations
 import importlib
 import importlib.resources
 import importlib.util
+import json
 import pkgutil
 import subprocess
 import sys
 import tempfile
+from collections.abc import Iterable
 from pathlib import Path
 from types import ModuleType
 from typing import TYPE_CHECKING
@@ -27,6 +29,62 @@ MINIMAL_V4 = b"A\n4\nDATE, 08/09/2026\n18:30:00, -87.9048, 41.9742, 640, 270, 2,
 
 class SmokeError(RuntimeError):
     """Report a failure in the installed-wheel contract."""
+
+
+_SCHEMA_STEMS = (
+    "measurement-catalog",
+    "source-binding-catalog",
+    "raw-observation",
+    "measurement-sample",
+    "measurement-frame",
+)
+_SCHEMA_FILES = {f"{stem}-v1.schema.json": stem for stem in _SCHEMA_STEMS}
+_PROJECT_BASE = "https://tvproductions.github.io/xplane-fdau/"
+
+
+def _check_schema_identity(name: str, data: bytes) -> None:
+    try:
+        schema = json.loads(data.decode("utf-8"))
+    except (ValueError, RecursionError) as error:
+        raise SmokeError(f"{name}: invalid JSON") from error
+    if not isinstance(schema, dict):
+        raise SmokeError(f"{name}: expected a JSON object")
+    if schema.get("$id") != _PROJECT_BASE + "schemas/" + name:
+        raise SmokeError(f"{name}: incorrect $id")
+    if schema.get("$schema") != "https://json-schema.org/draft/2020-12/schema":
+        raise SmokeError(f"{name}: incorrect $schema")
+    properties = schema.get("properties")
+    if not isinstance(properties, dict):
+        raise SmokeError(f"{name}: missing or invalid properties")
+    family = properties.get("contract_family")
+    version = properties.get("schema_version")
+    if not isinstance(family, dict) or family.get("const") != _PROJECT_BASE + "contracts/" + _SCHEMA_FILES[name]:
+        raise SmokeError(f"{name}: incorrect properties.contract_family.const")
+    if not isinstance(version, dict) or type(version.get("const")) is not int or version["const"] != 1:
+        raise SmokeError(f"{name}: incorrect properties.schema_version.const")
+    required = schema.get("required")
+    if not isinstance(required, list) or not all(isinstance(field, str) for field in required):
+        raise SmokeError(f"{name}: invalid required array")
+    for field, expected in (("contract_family", "string"), ("schema_version", "integer")):
+        if field not in required:
+            raise SmokeError(f"{name}: required is missing {field}")
+        if properties[field].get("type") != expected:
+            raise SmokeError(f"{name}: incorrect properties.{field}.type")
+
+
+def _check_schema_inventory(entries: Iterable[tuple[str, bytes]]) -> None:
+    """Check each resource against its own identity before accepting the full set."""
+    seen: set[str] = set()
+    for name, data in entries:
+        if name not in _SCHEMA_FILES:
+            raise SmokeError(f"{name}: unknown schema resource")
+        if name in seen:
+            raise SmokeError(f"{name}: duplicate schema resource")
+        _check_schema_identity(name, data)
+        seen.add(name)
+    missing = _SCHEMA_FILES.keys() - seen
+    if missing:
+        raise SmokeError(f"missing schemas: {', '.join(sorted(missing))}")
 
 
 def parse_version(arguments: list[str]) -> str:

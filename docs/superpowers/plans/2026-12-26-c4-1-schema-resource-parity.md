@@ -1,12 +1,12 @@
 # C4.1 Schema resource parity and version inventory implementation plan
 
 - **Governance:** active
-- **Status:** in_progress
+- **Status:** completed
 - **Date:** 2026-12-26
 - **Roadmap child:** `C4.1`
 - **Source specification:** `docs/superpowers/specs/2026-08-09-xplane-fdau-canonical-measurement-contracts-design.md`
 - **Approval:** 2026-12-26 — Jeff approved the corrected plan in chat. Direct execution with independent review.
-- **Completion evidence:** —
+- **Completion evidence:** `.superpowers/sdd/2026-12-26-c4-1-schema-resource-parity/completion.md`
 
 > **For agentic workers:** After approval, use `superpowers:executing-plans` or `superpowers:subagent-driven-development` as selected. Track steps with checkboxes.
 
@@ -91,8 +91,8 @@ M0, B1.1 and C1.1 through C3.5 are verified. At C4.1 closeout record C4.2 throug
 
 Use `.superpowers/sdd/2026-12-26-c4-1-schema-resource-parity/` as the evidence directory. Follow the C3.5 receipt headers with child `C4.1`, the current date and each receipt’s own subject. Git ignores the directory. Stage only the listed evidence files by exact path with `git add -f -- <path>`. Check each staged diff and ensure its bytes match the worktree before linking it. Use the guarded adapter procedure above for every lifecycle and gate change.
 
-- [ ] After the three tasks pass, write `completion.md` (child-level verification, passed) with the focused results. Stage it, set the plan status to `completed` and set Completion evidence to the backtick-quoted repository-relative path. Apply `transition C4.1 implemented --expect in_progress`.
-- [ ] Require independent review of the full candidate against the design and four gates. Resolve findings test-first. Check that the five names are independent of discovery and all three initializer markers remain absent on rejection. Stage the accepted child-level `review.md` and apply `transition C4.1 reviewed --expect implemented --review .superpowers/sdd/2026-12-26-c4-1-schema-resource-parity/review.md`.
+- [x] After the three tasks pass, write `completion.md` (child-level verification, passed) with the focused results. Stage it, set the plan status to `completed` and set Completion evidence to the backtick-quoted repository-relative path. Apply `transition C4.1 implemented --expect in_progress`.
+- [x] Require independent review of the full candidate against the design and four gates. Resolve findings test-first. Check that the five names are independent of discovery and all three initializer markers remain absent on rejection. Stage the accepted child-level `review.md` and apply `transition C4.1 reviewed --expect implemented --review .superpowers/sdd/2026-12-26-c4-1-schema-resource-parity/review.md`.
 - [ ] Run `uv run --offline --frozen --all-groups python .codex/skills/hygiene/scripts/hygiene.py --keep-artifacts` once on the stable candidate. Record HEAD, quality results, strict docs, audit, wheel and sdist hashes, exact contents, byte checks and dependency-free metadata.
 - [ ] Create an external environment with `uv venv --offline --python 3.12.16 <external-venv>`. Install the retained wheel via `uv pip install --offline --no-deps --python <external-python> <retained-wheel>`. Outside the checkout, run `<external-python> <absolute-path-to-tools/installed_smoke.py> 0.1.0`. From the external interpreter, read each canonical resource with `importlib.resources.files("xplane_fdau.schemas")`. For each of the five filenames in Task 1 assert `resource.read_bytes() == (checkout / "docs" / "schemas" / name).read_bytes()` and record each SHA-256. Keep source paths off the import path.
 - [ ] While C4.1 is `reviewed`, write `gate-1.md` through `gate-4.md` with kind `verification`, result `passed`, matching gate ordinals, reviewed revision and the corresponding proof in the plan audit below. Record the retained artifact hashes and external results in `verification.json` and link it from the receipts. Explicitly stage those five files by name. For each ordinal `N` from 1 through 4, preview and apply `record-gate C4.1 N --expect-open --evidence .superpowers/sdd/2026-12-26-c4-1-schema-resource-parity/gate-N.md` separately, substituting the number in both places. Confirm 4/4.

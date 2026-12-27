@@ -70,9 +70,9 @@ M0, B1.1 and C1.1 through C3.5 are verified. At C4.1 closeout record C4.2 throug
 
 **Files:** Extend `tests/test_schema_inventory.py` only. Consume Task 1's independent expected names.
 
-- [ ] **Red.** Write `test_schema_mirrors` against a test helper `assert_schema_mirrors(package: Path, docs: Path) -> None` on the test case. Start with the real directories. Use temporary copies to append a single LF to one mirror, remove a mirror, introduce a new file on both sides and swap two documentation copies. Each subtest must name the offending resource. Run the Task 1 focused command and confirm it fails on the missing helper.
-- [ ] **Green.** Compare the full relative JSON path sets against the five names in each directory. Account separately for the single native FDR mirror `fdr-record-config-v1.schema.json` in `docs/schemas`. Read each pair using `read_bytes()` and compare before parsing. Preserve the per-family tests for canonical encoding, local references and shared definitions.
-- [ ] Run the schema discovery command again. Require both clean directories to pass and all temporary mutations to be caught. Review and, when authorized, commit as `test: verify canonical schema documentation parity`.
+- [x] **Red.** Write `test_schema_mirrors` against a test helper `assert_schema_mirrors(package: Path, docs: Path) -> None` on the test case. Start with the real directories. Use temporary copies to append a single LF to one mirror, remove a mirror, introduce a new file on both sides and swap two documentation copies. Each subtest must name the offending resource. Run the Task 1 focused command and confirm it fails on the missing helper.
+- [x] **Green.** Compare the full relative JSON path sets against the five names in each directory. Account separately for the single native FDR mirror `fdr-record-config-v1.schema.json` in `docs/schemas`. Read each pair using `read_bytes()` and compare before parsing. Preserve the per-family tests for canonical encoding, local references and shared definitions.
+- [x] Run the schema discovery command again. Require both clean directories to pass and all temporary mutations to be caught. Review and, when authorized, commit as `test: verify canonical schema documentation parity`.
 
 ## Task 3 — Verify installed resources and implementation boundaries
 

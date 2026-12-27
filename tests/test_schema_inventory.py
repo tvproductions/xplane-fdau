@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import shutil
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -94,3 +96,33 @@ class SchemaInventoryTests(unittest.TestCase):
                     schema = json.loads(payload)
                     schema["properties"][field]["type"] = wrong
                     self.assert_rejected([(name, json.dumps(schema).encode()), *others], name, field)
+
+    def assert_schema_mirrors(self, package: Path, docs: Path) -> None:
+        for root, expected in ((package, set(NAMES)), (docs, {*NAMES, "fdr-record-config-v1.schema.json"})):
+            paths = {path.relative_to(root).as_posix() for path in root.rglob("*.json") if path.is_file()}
+            self.assertSetEqual(expected, paths, str(root))
+        for name in NAMES:
+            self.assertEqual((package / name).read_bytes(), (docs / name).read_bytes(), name)
+
+    def test_schema_mirrors(self) -> None:
+        self.assert_schema_mirrors(PACKAGE, DOCS)
+        first, second = NAMES[:2]
+        with tempfile.TemporaryDirectory() as raw:
+            root = Path(raw)
+            package = shutil.copytree(PACKAGE, root / "package")
+            docs = shutil.copytree(DOCS, root / "docs")
+            original = (docs / first).read_bytes()
+            for name, change in (("newline", original + b"\n"), ("swapped", (docs / second).read_bytes()), ("removed", None)):
+                with self.subTest(case=name):
+                    if change is None:
+                        (docs / first).unlink()
+                    else:
+                        (docs / first).write_bytes(change)
+                    with self.assertRaisesRegex(AssertionError, first):
+                        self.assert_schema_mirrors(package, docs)
+                    (docs / first).write_bytes(original)
+            extra = "other-v1.schema.json"
+            for directory in (docs, package):
+                (directory / extra).write_bytes(original)
+                with self.subTest(added=directory.name), self.assertRaisesRegex(AssertionError, extra):
+                    self.assert_schema_mirrors(package, docs)

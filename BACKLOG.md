@@ -176,7 +176,7 @@ recalculate its version from the published baseline and the selected scope.
 | `C3.4` | Measurement-frame record and schema | `verified` | `C3.3` | [design](docs/superpowers/specs/2026-08-09-xplane-fdau-canonical-measurement-contracts-design.md) | [plan](docs/superpowers/plans/2026-12-13-c3-4-measurement-frame.md) | 4/4 | [review](.superpowers/sdd/2026-12-13-c3-4-measurement-frame/review.md) | — | — |
 | `C3.5` | Frame closure, canonical ordering, and validation | `verified` | `C3.4` | [design](docs/superpowers/specs/2026-08-09-xplane-fdau-canonical-measurement-contracts-design.md) | [plan](docs/superpowers/plans/2026-12-26-c3-5-frame-closure-validation.md) | 4/4 | [review](.superpowers/sdd/2026-12-26-c3-5-frame-closure-validation/review.md) | — | — |
 | `C4.1` | Schema resource parity and version inventory | `verified` | `C3.5` | [design](docs/superpowers/specs/2026-08-09-xplane-fdau-canonical-measurement-contracts-design.md) | [plan](docs/superpowers/plans/2026-12-26-c4-1-schema-resource-parity.md) | 4/4 | [review](.superpowers/sdd/2026-12-26-c4-1-schema-resource-parity/review.md) | — | — |
-| `C4.2` | Accepted, rejected, and canonical conformance corpus | `reviewed` | `C4.1` | [design](docs/superpowers/specs/2026-08-09-xplane-fdau-canonical-measurement-contracts-design.md) | [plan](docs/superpowers/plans/2026-12-27-c4-2-conformance-corpus.md) | 0/4 | [review](.superpowers/sdd/2026-12-27-c4-2-conformance-corpus/review.md) | — | — |
+| `C4.2` | Accepted, rejected, and canonical conformance corpus | `reviewed` | `C4.1` | [design](docs/superpowers/specs/2026-08-09-xplane-fdau-canonical-measurement-contracts-design.md) | [plan](docs/superpowers/plans/2026-12-27-c4-2-conformance-corpus.md) | 4/4 | [review](.superpowers/sdd/2026-12-27-c4-2-conformance-corpus/review.md) | — | — |
 | `C4.3` | Public API and contract documentation closure | `specified` | `C4.2` | [design](docs/superpowers/specs/2026-08-09-xplane-fdau-canonical-measurement-contracts-design.md) | — | 0/4 | — | — | — |
 | `C4.4` | Built/installed artifact matrix and independent review | `specified` | `C4.3` | [design](docs/superpowers/specs/2026-08-09-xplane-fdau-canonical-measurement-contracts-design.md) | — | 0/5 | — | — | — |
 | `A1.1` | Acquisition-profile contracts | `queued` | `C4.4` | — | — | — | — | — | — |
@@ -373,11 +373,11 @@ recalculate its version from the published baseline and the selected scope.
 
 ### C4.2 — Accepted, rejected, and canonical conformance corpus
 
-- [ ] Manifest covers accepted, rejected, and canonical cases for every family.
-- [ ] Rejected cases pin expected error class and JSON property path.
-- [ ] Accepted cases pin canonical bytes and SHA-256.
-- [ ] Boundary corpus covers numeric, Unicode, timing, ordering, lineage, and
-      reference semantics.
+- [x] Manifest covers accepted, rejected, and canonical cases for every family. — Evidence: [verification](.superpowers/sdd/2026-12-27-c4-2-conformance-corpus/gate-1.md)
+- [x] Rejected cases pin expected error class and JSON property path. — Evidence: [verification](.superpowers/sdd/2026-12-27-c4-2-conformance-corpus/gate-2.md)
+- [x] Accepted cases pin canonical bytes and SHA-256. — Evidence: [verification](.superpowers/sdd/2026-12-27-c4-2-conformance-corpus/gate-3.md)
+- [x] Boundary corpus covers numeric, Unicode, timing, ordering, lineage, and
+      reference semantics. — Evidence: [verification](.superpowers/sdd/2026-12-27-c4-2-conformance-corpus/gate-4.md)
 
 ### C4.3 — Public API and contract documentation closure
 

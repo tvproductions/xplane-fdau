@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import importlib
 import importlib.resources
 import importlib.util
@@ -63,6 +64,10 @@ _EXPECTED_MODULES = (
     "xplane_fdau.bindings.models",
     "xplane_fdau.bindings.validation",
     "xplane_fdau.cli",
+    "xplane_fdau.conformance",
+    "xplane_fdau.conformance.__main__",
+    "xplane_fdau.conformance._manifest",
+    "xplane_fdau.conformance._runner",
     "xplane_fdau.contracts",
     "xplane_fdau.contracts._binary64",
     "xplane_fdau.contracts._content_hash",
@@ -157,9 +162,102 @@ def _check_schema_inventory(entries: Iterable[tuple[str, bytes]]) -> None:
         raise SmokeError(f"missing schemas: {', '.join(sorted(missing))}")
 
 
+_CORPUS_SHA256 = "70e7bb86d76b1c9ad28412b8bf5447bba09e888aee7345d71a7bd2c23e21cc03"
+_CORPUS_RESOURCES = (
+    "accepted/arrival.json",
+    "accepted/clock.json",
+    "accepted/derived.json",
+    "accepted/inline.json",
+    "accepted/integer_limits.json",
+    "accepted/measurement_catalog.json",
+    "accepted/measurement_frame.json",
+    "accepted/measurement_sample.json",
+    "accepted/raw_observation.json",
+    "accepted/real_vector.json",
+    "accepted/source_binding_catalog.json",
+    "accepted/text.json",
+    "canonical/anchored.json",
+    "canonical/arrival.json",
+    "canonical/base.json",
+    "canonical/bindings.json",
+    "canonical/clock.json",
+    "canonical/clock_conflict.json",
+    "canonical/derived.json",
+    "canonical/derived_ok.json",
+    "canonical/duplicate_sequence.json",
+    "canonical/inline.json",
+    "canonical/integer_limits.json",
+    "canonical/measurement_catalog.json",
+    "canonical/measurement_frame.json",
+    "canonical/measurement_sample.json",
+    "canonical/measurements.json",
+    "canonical/missing_definition.json",
+    "canonical/missing_parent.json",
+    "canonical/raw_observation.json",
+    "canonical/real_vector.json",
+    "canonical/receipt_after.json",
+    "canonical/receipt_before.json",
+    "canonical/receipt_equal.json",
+    "canonical/source_binding_catalog.json",
+    "canonical/stale_and_late.json",
+    "canonical/stale_definition.json",
+    "canonical/stale_observation.json",
+    "canonical/stale_parent.json",
+    "canonical/text.json",
+    "canonical/unanchored.json",
+    "manifest.json",
+    "rejected/anchor_drift.json",
+    "rejected/bad_utf8.json",
+    "rejected/bool_integer.json",
+    "rejected/catalog_order.json",
+    "rejected/clock_owner.json",
+    "rejected/decomposed.json",
+    "rejected/duplicate.json",
+    "rejected/duplicate_nested.json",
+    "rejected/frame_inline.json",
+    "rejected/inline_status.json",
+    "rejected/integer_high.json",
+    "rejected/integer_low.json",
+    "rejected/measurement_catalog.json",
+    "rejected/measurement_frame.json",
+    "rejected/measurement_sample.json",
+    "rejected/missing_observation.json",
+    "rejected/nested_hash.json",
+    "rejected/nonfinite.json",
+    "rejected/raw_observation.json",
+    "rejected/real_overflow.json",
+    "rejected/real_underflow.json",
+    "rejected/source_binding_catalog.json",
+    "rejected/surrogate.json",
+)
+
+
+def _verify_manifest(data: bytes) -> None:
+    if hashlib.sha256(data).hexdigest() != _CORPUS_SHA256:
+        raise SmokeError("unexpected installed conformance manifest digest")
+
+
+def smoke_conformance(package_root: Path) -> None:
+    """Run the full published inventory from the installed package."""
+    from xplane_fdau.conformance._runner import run_manifest
+
+    resources = importlib.resources.files("xplane_fdau.conformance").joinpath("v1")
+    manifest = resources.joinpath("manifest.json")
+    if not isinstance(manifest, Path) or manifest.resolve() != (package_root / "conformance/v1/manifest.json").resolve():
+        raise SmokeError("conformance resource has a different import origin")
+    data = manifest.read_bytes()
+    _verify_manifest(data)
+    cases = json.loads(data)["cases"]
+    status, report = run_manifest(manifest)
+    expected = [{"case_id": case["case_id"], "result": "passed"} for case in cases]
+    if status or json.loads(report).get("results") != expected:
+        raise SmokeError("installed v1 conformance results differ from expected inventory")
+
+
 def _expected_package_paths() -> set[str]:
     paths = {"py.typed", "formats/xplane_fdr/schemas/fdr-record-config-v1.schema.json"}
     paths.update(f"schemas/{name}" for name in _SCHEMA_FILES)
+    paths.update("conformance/v1/" + name for name in _CORPUS_RESOURCES)
     for module in _EXPECTED_MODULES:
         relative = module.split(".")[1:]
         if module.endswith(".schemas") or any(other.startswith(module + ".") for other in _EXPECTED_MODULES):
@@ -200,6 +298,7 @@ def smoke_schema_inventory(package_root: Path) -> None:
     if missing := expected - actual:
         raise SmokeError(f"missing package files: {', '.join(sorted(missing))}")
     _check_schema_inventory(_schema_entries(package_root / "schemas"))
+    _verify_manifest((package_root / "conformance/v1/manifest.json").read_bytes())
 
 
 def parse_version(arguments: list[str]) -> str:
@@ -1391,6 +1490,7 @@ def smoke(version: str, *, checkout: Path) -> None:
     if xplane_fdau.__version__ != version:
         raise SmokeError(f"installed version is {xplane_fdau.__version__}, expected {version}")
     ensure_legacy_package_absent()
+    smoke_conformance(location.parent)
     import_all_modules(xplane_fdau)
     for name in xplane_fdau.__all__:
         getattr(xplane_fdau, name)

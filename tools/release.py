@@ -164,6 +164,46 @@ def _validated_tar_members(archive: tarfile.TarFile, root: str) -> tuple[tuple[t
     return tuple(files), tuple(directories)
 
 
+_CORPUS_PACKAGE = "xplane_fdau/conformance/v1"
+_CORPUS_MIRRORS = ("tests/fixtures/contracts/v1", "docs/contracts/conformance/v1")
+_MANIFEST_DIGEST = "70e7bb86d76b1c9ad28412b8bf5447bba09e888aee7345d71a7bd2c23e21cc03"
+
+
+def _resource_tree(folder: Path) -> dict[str, bytes]:
+    resources: dict[str, bytes] = {}
+    if folder.is_symlink() or folder.is_junction() or not folder.is_dir():
+        raise ReleaseError(f"invalid corpus tree: {folder}")
+    for resource in folder.rglob("*"):
+        if resource.is_symlink() or resource.is_junction():
+            raise ReleaseError(f"linked corpus member: {resource}")
+        if resource.is_dir():
+            continue
+        if not resource.is_file():
+            raise ReleaseError(f"unexpected corpus member: {resource}")
+        resources[resource.relative_to(folder).as_posix()] = resource.read_bytes()
+    return resources
+
+
+def _corpus_mirrors(root: Path = ROOT) -> dict[str, bytes]:
+    source = _resource_tree(root / "src" / _CORPUS_PACKAGE)
+    manifest = source.get("manifest.json", b"")
+    if hashlib.sha256(manifest).hexdigest() != _MANIFEST_DIGEST:
+        raise ReleaseError("unexpected v1 conformance manifest bytes")
+    inventory = {"manifest.json"}
+    for entry in json.loads(manifest)["cases"]:
+        inventory.add(entry["input_resource"])
+        if "canonical_resource" in entry:
+            inventory.add(entry["canonical_resource"])
+    if source.keys() != inventory:
+        raise ReleaseError("conformance corpus members differ from pinned inventory")
+    mirrors = {}
+    for mirror in _CORPUS_MIRRORS:
+        if _resource_tree(root / mirror) != source:
+            raise ReleaseError(f"corpus mirror members differ from packaged bytes: {mirror}")
+        mirrors.update({f"{mirror}/{path}": payload for path, payload in source.items()})
+    return mirrors
+
+
 def _expected_package_files() -> dict[str, bytes]:
     expected: dict[str, bytes] = {}
     for source in SOURCE_ROOT.rglob("*"):
@@ -323,6 +363,8 @@ def _check_sdist(sdist: Path, version: str) -> None:
             "LICENSE",
             "README.md",
         }
+        mirrors = _corpus_mirrors()
+        expected_relative.update(mirrors)
         if relative != expected_relative or relative_directories != _expected_directories(expected_relative):
             raise ReleaseError("sdist members differ from the exact expected artifact set")
 
@@ -332,6 +374,9 @@ def _check_sdist(sdist: Path, version: str) -> None:
                 raise ReleaseError(f"sdist cannot read required member: {relative_name}")
             return stream.read()
 
+        for name, data in mirrors.items():
+            if read(name) != data:
+                raise ReleaseError(f"sdist member bytes differ from published corpus: {name}")
         _check_metadata(read("PKG-INFO"), version, label="sdist")
         _check_sdist_pyproject(read("pyproject.toml"))
         if read("pyproject.toml.orig") != (ROOT / "pyproject.toml").read_bytes():

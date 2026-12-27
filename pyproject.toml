@@ -64,6 +64,7 @@ python-preference = "only-managed"
 
 [tool.uv.build-backend]
 module-root = "src"
+source-include = ["tests/fixtures/contracts/v1/**", "docs/contracts/conformance/v1/**"]
 source-exclude = [
     ".agents/**",
     ".codex/**",

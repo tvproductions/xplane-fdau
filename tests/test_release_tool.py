@@ -97,6 +97,11 @@ class ReleaseToolTests(unittest.TestCase):
                 "xplane_fdau/contracts/",
                 "xplane_fdau/bindings/",
                 "xplane_fdau/measurements/",
+                "xplane_fdau/conformance/",
+                "xplane_fdau/conformance/v1/",
+                "xplane_fdau/conformance/v1/accepted/",
+                "xplane_fdau/conformance/v1/canonical/",
+                "xplane_fdau/conformance/v1/rejected/",
                 "xplane_fdau/schemas/",
                 "xplane_fdau/formats/",
                 "xplane_fdau/formats/xplane_fdr/",
@@ -128,6 +133,13 @@ class ReleaseToolTests(unittest.TestCase):
                 "xplane_fdau-0.1.0/README.md": Path("README.md").read_bytes(),
             }
         )
+        mirrors = {
+            f"xplane_fdau-0.1.0/{tree}/{p.relative_to(tree).as_posix()}": p.read_bytes()
+            for tree in ("tests/fixtures/contracts/v1", "docs/contracts/conformance/v1")
+            for p in Path(tree).rglob("*")
+            if p.is_file()
+        }
+        tar_files.update(mirrors)
         if bool(tar_updates):
             tar_files.update(tar_updates)
         for name in tar_remove or ():
@@ -144,6 +156,12 @@ class ReleaseToolTests(unittest.TestCase):
                 "xplane_fdau-0.1.0/src/xplane_fdau/contracts",
                 "xplane_fdau-0.1.0/src/xplane_fdau/bindings",
                 "xplane_fdau-0.1.0/src/xplane_fdau/measurements",
+                "xplane_fdau-0.1.0/src/xplane_fdau/conformance",
+                "xplane_fdau-0.1.0/src/xplane_fdau/conformance/v1",
+                "xplane_fdau-0.1.0/src/xplane_fdau/conformance/v1/accepted",
+                "xplane_fdau-0.1.0/src/xplane_fdau/conformance/v1/canonical",
+                "xplane_fdau-0.1.0/src/xplane_fdau/conformance/v1/rejected",
+                *sorted({str(parent.as_posix()) for member_path in mirrors for parent in Path(member_path).parents if len(parent.parts) > 1}),
                 "xplane_fdau-0.1.0/src/xplane_fdau/schemas",
                 "xplane_fdau-0.1.0/src/xplane_fdau/formats",
                 "xplane_fdau-0.1.0/src/xplane_fdau/formats/xplane_fdr",
@@ -446,6 +464,20 @@ class ReleaseToolTests(unittest.TestCase):
         for extra in ("providers/resource.json", "standards/decoder.py", "catalogs/stock-xplane.json"):
             self.assert_artifact_rejected("xplane_fdau/" + extra, remove=False)
 
+    def test_conformance_payloads(self) -> None:
+        path = "conformance/v1/manifest.json"
+        for remove in (True, False):
+            self.assert_artifact_rejected("xplane_fdau/" + path, remove=remove)
+            for tree in ("tests/fixtures/contracts/v1", "docs/contracts/conformance/v1"):
+                archived = "xplane_fdau-0.1.0/" + tree + "/manifest.json"
+                with self.subTest(tree=tree, remove=remove), tempfile.TemporaryDirectory() as raw:
+                    directory = Path(raw)
+                    self._make_dist(directory, tar_remove={archived} if remove else None, tar_updates=None if remove else {archived: b"{}\n"})
+                    with self.assertRaisesRegex(release.ReleaseError, "members differ|member bytes differ|outside the package"):
+                        release.check_dist(directory)
+        for tree in ("tests/fixtures/contracts/v1", "docs/contracts/conformance/v1"):
+            self.assert_artifact_rejected(tree + "/manifest.json", remove=False)
+
     def assert_artifact_rejected(self, resource: str, *, remove: bool) -> None:
         archived = "xplane_fdau-0.1.0/src/" + resource
         for wheel in (True, False):
@@ -455,7 +487,7 @@ class ReleaseToolTests(unittest.TestCase):
                     self._make_dist(directory, wheel_remove={resource} if remove else None, wheel_updates=None if remove else {resource: b"{}\n"})
                 else:
                     self._make_dist(directory, tar_remove={archived} if remove else None, tar_updates=None if remove else {archived: b"{}\n"})
-                with self.assertRaisesRegex(release.ReleaseError, "members differ|member bytes differ"):
+                with self.assertRaisesRegex(release.ReleaseError, "members differ|member bytes differ|outside the package"):
                     release.check_dist(directory)
 
 

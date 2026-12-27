@@ -55,9 +55,26 @@ class InstalledSmokeTests(unittest.TestCase):
             with self.assertRaisesRegex(installed_smoke.SmokeError, "contract_family"):
                 installed_smoke.smoke_schema_inventory(root)
 
+    def test_installed_conformance(self) -> None:
+        package = Path(xplane_fdau.__file__).parent
+        installed_smoke.smoke_conformance(package)
+        with tempfile.TemporaryDirectory() as raw:
+            copy = shutil.copytree(package, Path(raw) / "xplane_fdau", ignore=shutil.ignore_patterns("__pycache__"))
+            expected = copy / "conformance/v1/canonical/measurement_frame.json"
+            expected.unlink()
+            with self.assertRaisesRegex(installed_smoke.SmokeError, "measurement_frame.json"):
+                installed_smoke.smoke_schema_inventory(copy)
+            expected.write_bytes((package / "conformance/v1/canonical/measurement_frame.json").read_bytes())
+            manifest = copy / "conformance/v1/manifest.json"
+            manifest.write_bytes(manifest.read_bytes().replace(b'"canonical_sha256":"', b'"canonical_sha256":"0', 1))
+            with self.assertRaisesRegex(installed_smoke.SmokeError, "manifest"):
+                installed_smoke.smoke_schema_inventory(copy)
+        with mock.patch.object(installed_smoke, "_CORPUS_SHA256", "0" * 64), self.assertRaisesRegex(installed_smoke.SmokeError, "manifest"):
+            installed_smoke.smoke_schema_inventory(package)
+
     def test_inventory_precedes_subpackage_imports(self) -> None:
         checkout = Path(__file__).resolve().parents[1]
-        for subpackage in ("contracts", "formats.xplane_fdr", "schemas"):
+        for subpackage in ("contracts", "formats.xplane_fdr", "schemas", "conformance"):
             with self.subTest(subpackage=subpackage), tempfile.TemporaryDirectory() as raw:
                 folder = Path(raw)
                 root = shutil.copytree(Path(xplane_fdau.__file__).parent, folder / "xplane_fdau", ignore=shutil.ignore_patterns("__pycache__"))

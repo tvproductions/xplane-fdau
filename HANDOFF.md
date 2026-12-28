@@ -1,5 +1,39 @@
 # Project Handoff
 
+## C4.3 on main — Linux installed-wheel check failed — 2026-12-28
+
+**Resume on `main`.** Follow [AGENTS.md](AGENTS.md) and the [managed instructions](AGENTS-gzlite.MD).
+Run the bounded freshness check, then [backlog audit and next](.codex/skills/backlog-status/SKILL.md).
+Expect zero findings, `action=wait child=C4.3` and [four verified gates](BACKLOG.md#c43-public-api-and-contract-documentation-closure).
+Keep C4.3 selected. Investigate the wheel failure before moving to C4.4.
+
+**First check.** Fetch `origin` and compare the tips. Use `git log -1 -- HANDOFF.md`
+to identify this checkpoint and inspect `ci` for that exact SHA. If the failure
+recurs, download the run's `distribution` artifact and reproduce the
+[installed-wheel job](.github/workflows/ci.yml) with Python 3.12.16 on Linux
+outside the checkout. Verify that imports and the v1 manifest come from the wheel.
+
+**Observed at 13:22 UTC.** Before this handoff, clean `main` and `origin/main` both
+pointed to `5addcf18e97c6d42d83a6e45e3ad59fd3ad9d3bc`. The
+[CI run for that commit](https://github.com/tvproductions/xplane-fdau/actions/runs/52303005451)
+passed `quality` and `artifacts`. The `installed-wheel` job installed the wheel,
+then exited 1 with `installed v1 conformance results differ from expected inventory`.
+The log omitted the failing case IDs. The [local wheel checks](.superpowers/sdd/2026-12-27-c4-3-public-api-closure/verification.json)
+passed on Windows. The cause is open.
+
+**Diagnostic step.** Inspect the status and report returned by
+`run_manifest` in [the smoke check](tools/installed_smoke.py#L318).
+For status 2, call [the manifest reader](src/xplane_fdau/conformance/_manifest.py)
+to capture the corpus error. For status 1, compare the failed case IDs and
+reported paths or digests with the manifest. For status 0, compare the ordered
+result rows with the expected inventory. The [runner](src/xplane_fdau/conformance/_runner.py)
+defines these outcomes. Preserve the failing evidence and the existing checks.
+
+**Decision point.** Jeff requested this handoff and Git sync. Both backlog
+checks returned zero findings. C4.3 remains verified in the ledger. Clear the
+CI failure and obtain Jeff's approval before selecting C4.4. The preceding
+checkpoint links the design, review and five remaining release gates.
+
 ## C4.3 verified and integrated on main — 2026-12-28
 
 **Resume on `main`.** Follow [AGENTS.md](AGENTS.md) and the [managed instructions](AGENTS-gzlite.MD).

@@ -1,5 +1,47 @@
 # Project Handoff
 
+## C4.3 verified and integrated on main — 2026-12-28
+
+**Resume on `main`.** Follow [AGENTS.md](AGENTS.md) and the [managed instructions](AGENTS-gzlite.MD).
+Run the bounded freshness check, then [backlog audit and next](.codex/skills/backlog-status/SKILL.md).
+Expect zero findings, `action=wait child=C4.3` and [four verified gates](BACKLOG.md#c43-public-api-and-contract-documentation-closure).
+Stop on drift or findings. Keep C4.3 selected until Jeff authorizes C4.4.
+
+**Local checkpoint before sync.** Jeff approved the plan and chose local
+integration. Clean `main` fast-forwarded from `5377230` to
+`3973f09b4d6a5f0ba049befc085cbd19f36076e1`. The temporary C4.3 branch and worktree
+were removed after verification. The October dependency worktree remains separate.
+The pre-handoff fetch showed 27 local commits and zero upstream-only commits
+relative to `origin/main` at `42d6e77`.
+
+**Delivered.** [C4.2](.superpowers/sdd/2026-12-27-c4-2-conformance-corpus/completion.md)
+covers 64 wire cases and 16 contextual checks.
+[C4.3](.superpowers/sdd/2026-12-27-c4-3-public-api-closure/completion.md)
+adds four public operations and executable examples. The [approved API amendment](docs/superpowers/specs/2026-12-27-c4-3-public-api-closure-design.md)
+and [ADR-0001](docs/architecture/ADR-0001-002-canonical-operations.md)
+place the helpers above the four model packages. The [review](.superpowers/sdd/2026-12-27-c4-3-public-api-closure/review.md)
+records the definition byte comparison fix, fresh imports and existing private
+validation and serialization helpers shared across bindings and measurements.
+
+**Verification.** The [completed plan](docs/superpowers/plans/2026-12-27-c4-3-public-api-closure.md)
+and [offline verification](.superpowers/sdd/2026-12-27-c4-3-public-api-closure/verification.json)
+cover 1,074 passing tests on Python 3.12.16, both archive hashes and installed smoke
+at `4994287bc2698bb0cd7ba2e867b604b549933d0a`. Five fresh import orders matched the source.
+Eight additional wheel tests used external fixtures and schema test dependencies.
+Only delivery records changed after that run. Integrated inputs matched and both
+backlog checks passed. The retained archives and isolated environment are local
+to the verification host.
+
+**Sync and next decision.** Jeff requested a fresh handoff and ordinary Git sync.
+Identify this checkpoint with `git log -1 -- HANDOFF.md`, fetch `origin`, compare the
+tips and check `ci` for the pushed SHA. Once Jeff authorizes C4.4, preview
+`select none --expect-current C4.3`. Inspect the diff and audit, then apply with
+the original SHA-256 and `--apply`. Expect `action=write_plan child=C4.4`.
+Use the [approved design](docs/superpowers/specs/2026-08-09-xplane-fdau-canonical-measurement-contracts-design.md#c44-builtinstalled-artifact-matrix-and-independent-review)
+and [all five gates](BACKLOG.md#c44-builtinstalled-artifact-matrix-and-independent-review). Obtain plan approval
+before implementation. C4.4 owns the artifact matrix and independent review
+for the unpublished `0.1.0` candidate. Publication needs separate approval.
+
 ## C4.1 verified and integrated on main — 2026-12-27
 
 **Resume on `main`.** Read [AGENTS.md](AGENTS.md) and the [managed instructions](AGENTS-gzlite.MD).

@@ -1,7 +1,7 @@
 # C4.3 Public API and contract documentation closure implementation plan
 
 - **Governance:** active
-- **Status:** approved
+- **Status:** in_progress
 - **Date:** 2026-12-27
 - **Roadmap child:** `C4.3`
 - **Source specification:** `docs/superpowers/specs/2026-08-09-xplane-fdau-canonical-measurement-contracts-design.md`
@@ -36,7 +36,7 @@
 
 ## Before implementation
 
-- [ ] After approval, record the owner's plan approval and execution method. Use the adapter's preview with `transition C4.3 planned --expect specified --plan docs/superpowers/plans/2026-12-27-c4-3-public-api-closure.md` and the approved plan status. Verify the reported active child before and after. Enter the execution state with `transition C4.3 in_progress --expect planned` only after updating the plan status to `in_progress`. Repeat the digest safeguards for both commands.
+- [x] After approval, record the owner's plan approval and execution method. Use the adapter's preview with `transition C4.3 planned --expect specified --plan docs/superpowers/plans/2026-12-27-c4-3-public-api-closure.md` and the approved plan status. Verify the reported active child before and after. Enter the execution state with `transition C4.3 in_progress --expect planned` only after updating the plan status to `in_progress`. Repeat the digest safeguards for both commands.
 
 ## Task 1 — Prove the dependency direction
 

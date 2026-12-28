@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import ast
 import unittest
+from collections import deque
 from importlib.util import resolve_name
 from pathlib import Path
 
@@ -12,25 +13,75 @@ from tools.runtime_imports import runtime_import_violations
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def _domain_edges(source: str, package: str) -> list[str]:
-    forbidden = {"measurements", "bindings", "acquisition"} if package == "contracts" else {"formats", "sinks", "cli"}
-    if package == "bindings":
-        forbidden.add("acquisition")
-    edges = []
-    for node in ast.walk(ast.parse(source)):
-        names: list[str] = []
-        if isinstance(node, ast.Import):
-            names = [alias.name for alias in node.names]
-        elif isinstance(node, ast.ImportFrom):
-            base = node.module or ""
-            if node.level:
-                base = resolve_name("." * node.level + base, "xplane_fdau." + package)
-            names = [base, *(base + "." + alias.name for alias in node.names)]
-        for name in names:
-            parts = name.split(".")
-            if len(parts) > 1 and parts[0] == "xplane_fdau" and parts[1] in forbidden:
-                edges.append(name)
-    return edges
+_ROOT_PACKAGE = "xplane_fdau"
+_ALLOWED = {
+    "__init__": set(),
+    "contracts": set(),
+    "measurements": {"contracts"},
+    "bindings": {"contracts", "measurements"},
+    "acquisition": {"contracts", "measurements", "bindings"},
+    "canonical": {"contracts", "measurements", "bindings", "acquisition"},
+}
+_ADAPTERS = {"formats", "sinks", "cli"}
+
+
+def _targets(node: ast.Import | ast.ImportFrom, package: str) -> list[str]:
+    if isinstance(node, ast.Import):
+        return [alias.name for alias in node.names]
+    base = resolve_name("." * node.level + (node.module or ""), package)
+    return [base, *(f"{base}.{alias.name}" for alias in node.names)]
+
+
+def _local_targets(node: ast.Import | ast.ImportFrom, package: str, indexed: set[str]) -> set[str]:
+    result = set()
+    for name in _targets(node, package):
+        if not name.startswith(_ROOT_PACKAGE + "."):
+            continue
+        parts = name.split(".")[1:]
+        for depth in range(1, len(parts) + 1):
+            candidate = ".".join(parts[:depth])
+            if candidate in indexed:
+                result.add(candidate)
+    return result
+
+
+def _dependency_paths(sources: dict[str, str]) -> list[str]:
+    """Follow package imports, including implicit initializer and re-export edges."""
+    modules = {path.removesuffix(".py").replace("/", ".").removesuffix(".__init__"): path for path in sources}
+    indexed = set(modules) | _ADAPTERS | set(_ALLOWED)
+    edges: dict[str, set[str]] = {module: set() for module in modules}
+    for module, path in modules.items():
+        components = module.split(".")
+        names = components if path.endswith("__init__.py") else components[:-1]
+        package = ".".join([_ROOT_PACKAGE, *names]) if module != "__init__" else _ROOT_PACKAGE
+        for length in range(1, len(components)):
+            edges[module].add(".".join(components[:length]))
+        for node in ast.walk(ast.parse(sources[path], filename=path)):
+            if isinstance(node, (ast.Import, ast.ImportFrom)):
+                edges[module].update(_local_targets(node, package, indexed))
+    return [path for origin in sorted(modules) for path in _violations_from(origin, edges)]
+
+
+def _violations_from(origin: str, edges: dict[str, set[str]]) -> list[str]:
+    layer = origin.split(".")[0]
+    if layer not in _ALLOWED:
+        return []
+    forbidden = _ADAPTERS | (_ALLOWED.keys() - _ALLOWED[layer] - {layer, "__init__"})
+    violations: list[str] = []
+    seen = {origin}
+    pending = deque([(origin, origin)])
+    while pending:
+        current, route = pending.popleft()
+        for target in sorted(edges.get(current, set())):
+            if target in seen:
+                continue
+            seen.add(target)
+            path = f"{route} -> {target}"
+            if target.split(".")[0] in forbidden:
+                violations.append(path)
+            else:
+                pending.append((target, path))
+    return violations
 
 
 class RuntimeImportBoundaryTests(unittest.TestCase):
@@ -125,11 +176,13 @@ importlib.resources.files("xplane_fdau")
                 self.assertIn("dynamic import", violations[0])
 
     def test_domain_dependency_directions(self) -> None:
-        """Contracts stay inward; bindings cannot acquire or emit samples."""
-        for package in ("contracts", "bindings", "acquisition"):
-            for path in sorted((ROOT / "src/xplane_fdau" / package).rglob("*.py")):
-                with self.subTest(path=path):
-                    self.assertEqual([], _domain_edges(path.read_text(encoding="utf-8"), package))
+        """Follow the dependency direction through every shipped package."""
+        root = ROOT / "src/xplane_fdau"
+        sources = {path.relative_to(root).as_posix(): path.read_text(encoding="utf-8") for path in root.rglob("*.py")}
+        for package in ("contracts", "measurements", "bindings", "acquisition"):
+            with self.subTest(package=package):
+                self.assertTrue(any(path.startswith(package + "/") and not path.endswith("__init__.py") for path in sources))
+        self.assertEqual([], _dependency_paths(sources))
 
     def test_domain_guard_detects_absolute_and_relative_edges(self) -> None:
         for package, source in (
@@ -145,8 +198,52 @@ importlib.resources.files("xplane_fdau")
             ("acquisition", "import xplane_fdau.cli"),
         ):
             with self.subTest(package=package, source=source):
-                self.assertTrue(_domain_edges(source, package))
-        self.assertEqual([], _domain_edges("from ..contracts import values", "bindings"))
+                self.assertTrue(_dependency_paths({f"{package}/models.py": source}))
+        self.assertEqual([], _dependency_paths({"bindings/models.py": "from ..contracts import values"}))
+
+    def test_transitive_model_edges(self) -> None:
+        """An inward origin must identify the whole route even through a cycle."""
+        sources = {
+            "measurements/models.py": "from ..acquisition import models as later",
+            "acquisition/models.py": "from .. import bindings",
+            "bindings/__init__.py": "from ..contracts.identity import DefinitionRef",
+            "contracts/identity.py": "from . import _hop",
+            "contracts/_hop.py": "from . import identity\nfrom ..measurements import models",
+        }
+        self.assertTrue(_dependency_paths(sources))
+        self.assertIn("measurements.models -> acquisition.models", _dependency_paths(sources))
+        self.assertIn("contracts.identity -> contracts._hop -> measurements.models", _dependency_paths(sources))
+        for adapter in ("formats", "sinks", "cli"):
+            with self.subTest(adapter=adapter):
+                graph = {
+                    "canonical.py": "from .bridge import alias",
+                    "bridge/__init__.py": f"from xplane_fdau.{adapter} import value as alias",
+                    f"{adapter}.py": "",
+                }
+                self.assertIn(f"canonical -> bridge -> {adapter}", _dependency_paths(graph))
+
+    def test_canonical_is_outermost(self) -> None:
+        """Importing the dispatcher is optional for its dependencies."""
+        core = {
+            "contracts/__init__.py": "",
+            "measurements/models.py": "from ..contracts import DefinitionRef",
+            "bindings/models.py": "from ..measurements import models",
+            "acquisition/models.py": "from ..bindings import models",
+            "canonical.py": "import xplane_fdau.acquisition.models as data",
+            "loop.py": "from . import loop",
+        }
+        self.assertEqual([], _dependency_paths(core))
+        for start in ("contracts", "measurements", "bindings", "acquisition"):
+            with self.subTest(start=start):
+                paths = _dependency_paths(
+                    {
+                        **core,
+                        f"{start}/__init__.py": "from ._shim import encode",
+                        f"{start}/_shim.py": "def go():\n    from ..canonical import canonical_bytes as encode",
+                    }
+                )
+                self.assertIn(f"{start} -> {start}._shim -> canonical", paths)
+        self.assertIn("__init__ -> canonical", _dependency_paths({**core, "__init__.py": "from . import canonical"}))
 
 
 if __name__ == "__main__":

@@ -121,7 +121,7 @@ root_package = "xplane_fdau"
 [[tool.importlinter.contracts]]
 name = "Canonical contracts remain independent of delivery adapters"
 type = "forbidden"
-source_modules = ["xplane_fdau.contracts"]
+source_modules = ["xplane_fdau.contracts", "xplane_fdau.measurements", "xplane_fdau.bindings", "xplane_fdau.acquisition"]
 forbidden_modules = ["xplane_fdau.formats", "xplane_fdau.sinks", "xplane_fdau.cli"]
 
 [[tool.importlinter.contracts]]

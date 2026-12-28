@@ -1,5 +1,81 @@
 # Project Handoff
 
+## Finish the 0.1.0 acceptance fixes — 2026-12-28
+
+**Resume on `main` with the open remediation in [Task 4](docs/superpowers/plans/2026-10-25-strict-heavy-starter-onboarding.md#L128).**
+Jeff wants the findings fixed and the corrections verified. The shared scorer
+is installed. Task 4 stays open until the required findings are resolved.
+Use the [Python acceptance rules](docs/engineering/python.md#adoption-and-release-acceptance).
+The [scorer integration plan](docs/superpowers/plans/2026-12-28-gz-mindload.md)
+covers measurement only. Routine hygiene and green CI can coexist with failed
+release analysis.
+
+**First check.** Read [AGENTS.md](AGENTS.md), fetch origin and compare the tips.
+Identify the handoff with `git log -1 --format=%H -- HANDOFF.md`. Verify quality,
+artifacts and installed-wheel with `gh run list --workflow ci --commit <SHA>`.
+Run the backlog audit and next action. Expect zero findings and
+`action=wait child=C4.4`. Investigate drift or failures first. C4.4 stays
+selected at 5/5. Continue the open release-acceptance work without advancing
+the child. Leave the separate dependency-refresh worktree to its owner.
+
+**Start with the two broken secrets checks.** Reproduce on Windows with the
+[analysis command](tools/quality.py#L161) below. Preserve both exit status and
+diagnostics. Use a fresh output path outside the checkout for each run.
+
+```powershell
+uv run --locked --all-groups python tools/quality.py analysis --output "$env:TEMP/fdau-analysis-$([guid]::NewGuid()).json"
+```
+
+1. [Tracked-file scan](tools/quality_analysis.py#L267) hit WinError 206 before the scanner started.
+   Cover long Windows command lines, paths with spaces, complete tracked-file
+   coverage and failure propagation with focused unittest. Bound each invocation
+   and prove every tracked path is checked even after a finding.
+2. The report step in [the security commands](tools/quality.py#L68) reads
+   a stale `.skills-first/bundle.lock.json` reference in `.secrets.baseline`.
+   Verify the moved file under `.gzlite/migrated/` and compare the individual
+   entries with their source before correcting paths. Preserve reviewed
+   findings. Avoid blanket exclusions or baseline regeneration. Rerun both
+   checks and the full analysis. Distinguish actual findings from execution
+   errors and retain evidence for each.
+
+**Resolve every violation.** At `a7b4e82`, locked gz-mindload 0.2.0 on Python
+3.12.16 scored 2,381 functions in 191 files with zero measurement errors.
+**115 functions across 57 files exceeded 15** (48 runtime, 25 tools,
+22 tests and 20 project adapters). The overall analysis exited 2.
+The local evidence is in `.superpowers/worktree-archive/gz-mindload-a7b4e82/`:
+`mindload-analysis-a7b4e82.json`, `mindload-output-a7b4e82.txt` and
+`mindload-hygiene-a7b4e82.log`. On another host reproduce the baseline
+at that revision. Compare `cognitive.violations` by path, function, line
+and score. Preserve failures, keep the ceiling at 15 and check for new
+violations as well as resolved ones.
+
+Start the runtime work with the two `_plain` projections in
+[bindings](src/xplane_fdau/bindings/_definition_io.py#L53) (54) and
+[measurements](src/xplane_fdau/measurements/_definition_io.py#L109) (49).
+Prove canonical bytes, token handling, ordering, cycle handling, depth and
+error precedence before and after each change. Follow the project design,
+approval, isolated worktree and independent review steps. Use focused
+`unittest` and repeat the measurement after each reviewed batch. Continue
+through all four scopes and investigate the other required analysis findings,
+including Lizard's 16 scores above 20 and Bandit's 22 findings. Continue until
+the checks pass or a concrete blocker or required owner decision intervenes.
+In that case identify the exact unresolved function or check.
+
+**Evidence and decisions.** At 23:12 UTC, clean local `main` at `a7b4e82`
+was one commit ahead of fetched `origin/main` at `79721a5`. All three jobs
+passed for `79721a5`. Jeff chose the local fast-forward and requested this
+handoff and ordinary sync. The integrated revision passed offline hygiene with 1,088
+tests and archive checks. All 42 local controls passed with the Python 3.12
+template-string expectation. GZ Lite review of that adaptation is pending.
+
+STRICT requires a complete passing assessment on the exact candidate.
+Rerun the applicable gate and refresh affected build and installed evidence
+when inputs change. Keep [the release gates](ROADMAP.md#version-010-release-gates)
+open until their own proof exists. Publication policy changes, selection of
+another child, local integration of future branches, tags, uploads and releases
+retain their separate decisions. The previous C4.4 checkpoint follows for
+candidate provenance and historical context.
+
 ## C4.4 verified on main — 0.1.0 release review pending — 2026-12-28
 
 **Resume on `main`.** Keep C4.4 selected at [5/5 gates](BACKLOG.md#c44-builtinstalled-artifact-matrix-and-independent-review).

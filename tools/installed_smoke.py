@@ -288,7 +288,8 @@ def smoke_canonical_operations() -> None:
             raise SmokeError(f"wrong definition reference for {stem}")
         if canonical.compute_content_hash(entry) != fields["content_hash"]:
             raise SmokeError(f"wrong definition hash for {stem}")
-        if canonical.canonical_bytes(entry).removesuffix(b"\n") not in read(stem):
+        expected_bytes = json.dumps(fields, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8") + b"\n"
+        if canonical.canonical_bytes(entry) != expected_bytes:
             raise SmokeError(f"wrong definition bytes for {stem}")
     for record, stem, id_key in (
         (raw_observation, "raw_observation", "observation_id"),

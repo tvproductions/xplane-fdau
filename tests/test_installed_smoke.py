@@ -63,6 +63,23 @@ class InstalledSmokeTests(unittest.TestCase):
         ):
             runner()
 
+    def test_smoke_rejects_missing_definition_terminator(self) -> None:
+        from xplane_fdau import bindings, canonical, measurements
+
+        encode = canonical.canonical_bytes
+
+        def omit_definition_lf(value: object) -> bytes:
+            data = encode(value)
+            if isinstance(value, (measurements.MeasurementDefinition, bindings.SourceBindingDefinition)):
+                return data.removesuffix(b"\n")
+            return data
+
+        with (
+            mock.patch.object(canonical, "canonical_bytes", side_effect=omit_definition_lf),
+            self.assertRaisesRegex(installed_smoke.SmokeError, "definition bytes"),
+        ):
+            installed_smoke.smoke_canonical_operations()
+
     def test_canonical_module_inventory(self) -> None:
         self.assertEqual(installed_smoke._EXPECTED_MODULES.count("xplane_fdau.canonical"), 1)
 

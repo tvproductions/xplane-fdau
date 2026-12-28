@@ -32,6 +32,25 @@ def _targets(node: ast.Import | ast.ImportFrom, package: str) -> list[str]:
     return [base, *(f"{base}.{alias.name}" for alias in node.names)]
 
 
+# The binding validators and readers already share these measurement helpers.
+# Keep the exception limited to the names used by the C4.2 baseline.
+_BINDING_IMPORTS = {
+    "measurements.models": {"ApplicabilitySelector", "MeasurementCatalog", "MeasurementDefinition"},
+    "measurements._definition_io": {"_domain_tree", "_duplicates", "_plain"},
+    "measurements._definition_validation": {"_definition_collection", "_fields", "_null", "_required", "_text_field", "_validate_authority_fields"},
+}
+
+
+def _binding_violations(node: ast.Import | ast.ImportFrom, package: str, module: str) -> list[str]:
+    allowed: set[str] = set()
+    targets = _targets(node, package)
+    if isinstance(node, ast.ImportFrom):
+        base = targets.pop(0).removeprefix(_ROOT_PACKAGE + ".")
+        allowed = {f"{base}.{name}" for name in _BINDING_IMPORTS.get(base, set())}
+    names = (name.removeprefix(_ROOT_PACKAGE + ".") for name in targets if name.startswith(_ROOT_PACKAGE + "."))
+    return [f"{module} -> {name}" for name in names if (name == "measurements" or name.startswith("measurements.")) and name not in allowed]
+
+
 def _local_targets(node: ast.Import | ast.ImportFrom, package: str, indexed: set[str]) -> set[str]:
     result = set()
     for name in _targets(node, package):
@@ -50,6 +69,7 @@ def _dependency_paths(sources: dict[str, str]) -> list[str]:
     modules = {path.removesuffix(".py").replace("/", ".").removesuffix(".__init__"): path for path in sources}
     indexed = set(modules) | _ADAPTERS | set(_ALLOWED)
     edges: dict[str, set[str]] = {module: set() for module in modules}
+    violations: list[str] = []
     for module, path in modules.items():
         components = module.split(".")
         names = components if path.endswith("__init__.py") else components[:-1]
@@ -59,7 +79,9 @@ def _dependency_paths(sources: dict[str, str]) -> list[str]:
         for node in ast.walk(ast.parse(sources[path], filename=path)):
             if isinstance(node, (ast.Import, ast.ImportFrom)):
                 edges[module].update(_local_targets(node, package, indexed))
-    return [path for origin in sorted(modules) for path in _violations_from(origin, edges)]
+                if components[0] == "bindings":
+                    violations.extend(_binding_violations(node, package, module))
+    return violations + [path for origin in sorted(modules) for path in _violations_from(origin, edges)]
 
 
 def _violations_from(origin: str, edges: dict[str, set[str]]) -> list[str]:
@@ -175,6 +197,17 @@ importlib.resources.files("xplane_fdau")
                 self.assertTrue(violations)
                 self.assertIn("dynamic import", violations[0])
 
+    def test_binding_measurement_imports(self) -> None:
+        """Only existing measurement references and shared wire helpers may cross this edge."""
+        self.assertEqual([], _dependency_paths({"bindings/models.py": "from ..measurements.models import ApplicabilitySelector"}))
+        for statement in (
+            "from ..measurements._definition_io import _other as hidden",
+            "from ..measurements import dumps_measurement_catalog_v1",
+            "import xplane_fdau.measurements.other",
+        ):
+            with self.subTest(statement=statement):
+                self.assertTrue(_dependency_paths({"bindings/models.py": statement}))
+
     def test_domain_dependency_directions(self) -> None:
         """Follow the dependency direction through every shipped package."""
         root = ROOT / "src/xplane_fdau"
@@ -228,7 +261,7 @@ importlib.resources.files("xplane_fdau")
         core = {
             "contracts/__init__.py": "",
             "measurements/models.py": "from ..contracts import DefinitionRef",
-            "bindings/models.py": "from ..measurements import models",
+            "bindings/models.py": "from ..measurements.models import ApplicabilitySelector",
             "acquisition/models.py": "from ..bindings import models",
             "canonical.py": "import xplane_fdau.acquisition.models as data",
             "loop.py": "from . import loop",

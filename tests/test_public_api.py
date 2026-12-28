@@ -235,8 +235,17 @@ class PublicAPITests(unittest.TestCase):
         import inspect
         from typing import get_type_hints
 
-        from xplane_fdau import canonical
+        from xplane_fdau import acquisition, bindings, canonical, measurements
 
+        definitions = measurements.MeasurementDefinition | bindings.SourceBindingDefinition
+        records = acquisition.RawObservation | acquisition.MeasurementSample | acquisition.MeasurementFrame
+        catalogs = measurements.MeasurementCatalog | bindings.SourceBindingCatalog
+        signatures = {
+            "canonical_bytes": (object, bytes),
+            "compute_content_hash": (definitions | records | catalogs, str),
+            "definition_ref": (definitions, contracts.DefinitionRef),
+            "record_ref": (records, contracts.RecordRef),
+        }
         self.assertEqual(["canonical_bytes", "compute_content_hash", "definition_ref", "record_ref"], canonical.__all__)
         rows = {
             "xplane_fdau.contracts.errors": [
@@ -476,7 +485,8 @@ class PublicAPITests(unittest.TestCase):
             self.assertEqual(["value"], list(params))
             self.assertIs(params["value"].kind, inspect.Parameter.POSITIONAL_OR_KEYWORD)
             self.assertIs(params["value"].default, inspect.Parameter.empty)
-            self.assertEqual({"value", "return"}, get_type_hints(fn).keys())
+            argument, result = signatures[name]
+            self.assertEqual({"value": argument, "return": result}, get_type_hints(fn))
             self.assertFalse(hasattr(xplane_fdau, name))
         for module in (contracts, contracts.identity, contracts.canonical_json):
             for name in ("definition_ref", "record_ref", "compute_content_hash"):

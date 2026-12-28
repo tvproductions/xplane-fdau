@@ -238,6 +238,71 @@ def _verify_manifest(data: bytes) -> None:
         raise SmokeError("unexpected installed conformance manifest digest")
 
 
+def smoke_canonical_operations() -> None:
+    """Exercise the outer operations against installed, previously audited v1 documents."""
+    import xplane_fdau
+    from xplane_fdau import acquisition, bindings, canonical, contracts, measurements
+
+    root = Path(xplane_fdau.__file__).resolve().parent
+    resources = importlib.resources.files("xplane_fdau.conformance").joinpath("v1")
+    if not isinstance(resources, Path) or resources.resolve() != root / "conformance" / "v1":
+        raise SmokeError("canonical resource origin differs from installed package")
+    if Path(canonical.__file__).resolve() != root / "canonical.py" or canonical.__all__ != [
+        "canonical_bytes",
+        "compute_content_hash",
+        "definition_ref",
+        "record_ref",
+    ]:
+        raise SmokeError("unexpected canonical API module or inventory")
+    if canonical.canonical_bytes({}) != b"{}\n" or contracts.canonical_bytes({}) != b"{}\n":
+        raise SmokeError("canonical parameter bytes mismatch")
+
+    def read(stem: str) -> bytes:
+        return (root / "conformance" / "v1" / "canonical" / (stem + ".json")).read_bytes()
+
+    measurement_catalog = measurements.loads_measurement_catalog_v1(read("measurement_catalog"))
+    source_binding_catalog = bindings.loads_source_binding_catalog_v1(read("source_binding_catalog"))
+    raw_observation = acquisition.loads_raw_observation_v1(read("raw_observation"))
+    measurement_sample = acquisition.loads_measurement_sample_v1(read("measurement_sample"))
+    measurement_frame = acquisition.loads_measurement_frame_v1(read("measurement_frame"))
+    for stem, model in (
+        ("measurement_catalog", measurement_catalog),
+        ("source_binding_catalog", source_binding_catalog),
+        ("raw_observation", raw_observation),
+        ("measurement_sample", measurement_sample),
+        ("measurement_frame", measurement_frame),
+    ):
+        golden = read(stem)
+        if canonical.canonical_bytes(model) != golden:
+            raise SmokeError(f"wrong canonical bytes for {stem}")
+        if canonical.compute_content_hash(model) != json.loads(golden)["content_hash"]:
+            raise SmokeError(f"wrong canonical hash for {stem}")
+
+    for catalog, stem in ((measurement_catalog, "measurement_catalog"), (source_binding_catalog, "source_binding_catalog")):
+        entry = catalog.definitions[0]
+        fields = json.loads(read(stem))["definitions"][0]
+        expected = contracts.DefinitionRef(
+            definition_id=fields["definition_id"], definition_revision=fields["definition_revision"], definition_hash=fields["content_hash"]
+        )
+        if canonical.definition_ref(entry) != expected:
+            raise SmokeError(f"wrong definition reference for {stem}")
+        if canonical.compute_content_hash(entry) != fields["content_hash"]:
+            raise SmokeError(f"wrong definition hash for {stem}")
+        if canonical.canonical_bytes(entry).removesuffix(b"\n") not in read(stem):
+            raise SmokeError(f"wrong definition bytes for {stem}")
+    for record, stem, id_key in (
+        (raw_observation, "raw_observation", "observation_id"),
+        (measurement_sample, "measurement_sample", "sample_id"),
+        (measurement_frame, "measurement_frame", "frame_id"),
+    ):
+        fields = json.loads(read(stem))
+        expected_record = contracts.RecordRef(
+            record_id=fields[id_key], contract_family=fields["contract_family"], schema_version=fields["schema_version"], content_hash=fields["content_hash"]
+        )
+        if canonical.record_ref(record) != expected_record:
+            raise SmokeError(f"wrong record reference for {stem}")
+
+
 def smoke_conformance(package_root: Path) -> None:
     """Run the full published inventory from the installed package."""
     from xplane_fdau.conformance._runner import run_manifest
@@ -1493,6 +1558,7 @@ def smoke(version: str, *, checkout: Path) -> None:
     ensure_legacy_package_absent()
     ensure_outside_checkout(location.parent / "conformance/v1/manifest.json", checkout)
     smoke_conformance(location.parent)
+    smoke_canonical_operations()
     import_all_modules(xplane_fdau)
     for name in xplane_fdau.__all__:
         getattr(xplane_fdau, name)

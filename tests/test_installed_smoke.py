@@ -21,6 +21,48 @@ from xplane_fdau.formats.xplane_fdr import FDRReader
 
 
 class InstalledSmokeTests(unittest.TestCase):
+    def test_installed_canonical_operations(self) -> None:
+        """Reject a missing module or mismatched bytes, digest, or pin independently."""
+        from dataclasses import replace
+
+        from xplane_fdau import canonical
+
+        runner = installed_smoke.smoke_canonical_operations
+        package = Path(xplane_fdau.__file__).resolve().parent
+        runner()
+        with (
+            mock.patch.object(installed_smoke, "ensure_outside_checkout"),
+            mock.patch.object(installed_smoke, "smoke_canonical_operations", side_effect=installed_smoke.SmokeError("operation sentinel")) as called,
+            self.assertRaisesRegex(installed_smoke.SmokeError, "operation sentinel"),
+        ):
+            installed_smoke.smoke(xplane_fdau.__version__, checkout=Path("checkout"))
+        called.assert_called_once_with()
+        with tempfile.TemporaryDirectory() as temp:
+            folder = shutil.copytree(package, Path(temp) / "xplane_fdau", ignore=shutil.ignore_patterns("__pycache__"))
+            (folder / "canonical.py").unlink()
+            with self.assertRaisesRegex(installed_smoke.SmokeError, "canonical.py"):
+                installed_smoke.smoke_schema_inventory(folder)
+        original_definition = canonical.definition_ref
+        original = canonical.record_ref
+        with (
+            mock.patch.object(canonical, "record_ref", side_effect=lambda x: replace(original(x), record_id="00000000-0000-4000-8000-000000000099")),
+            self.assertRaisesRegex(installed_smoke.SmokeError, "record reference"),
+        ):
+            runner()
+        encode = canonical.canonical_bytes
+        with (
+            mock.patch.object(canonical, "canonical_bytes", side_effect=lambda v: encode(v)[:-1] + b"!"),
+            self.assertRaisesRegex(installed_smoke.SmokeError, "bytes"),
+        ):
+            runner()
+        with mock.patch.object(canonical, "compute_content_hash", return_value="0" * 64), self.assertRaisesRegex(installed_smoke.SmokeError, "hash"):
+            runner()
+        with (
+            mock.patch.object(canonical, "definition_ref", side_effect=lambda x: replace(original_definition(x), definition_hash="c" * 64)),
+            self.assertRaisesRegex(installed_smoke.SmokeError, "definition reference"),
+        ):
+            runner()
+
     def test_canonical_module_inventory(self) -> None:
         self.assertEqual(installed_smoke._EXPECTED_MODULES.count("xplane_fdau.canonical"), 1)
 

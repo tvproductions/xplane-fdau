@@ -111,7 +111,7 @@ class _Resources:
     def __init__(self, root: Path) -> None:
         self.root = root
         self.cache: dict[str, bytes] = {}
-        self.inputs: set[tuple[int, int]] = set()
+        self.inputs: set[str] = set()
         self.digests: dict[str, str] = {}
 
     def read(self, name: str, folder: str, *, input_file: bool = False) -> bytes:
@@ -128,10 +128,9 @@ class _Resources:
         if not path.resolve(strict=True).is_relative_to(self.root) or not path.is_file():
             raise CorpusError(f"expected a regular resource: {name}")
         if input_file:
-            stat = path.stat()
-            key = (stat.st_dev, stat.st_ino)
-            _check(key not in self.inputs, "duplicate input")
-            self.inputs.add(key)
+            # Wheel installers may hard-link distinct inputs with identical bytes.
+            _check(name not in self.inputs, "duplicate input")
+            self.inputs.add(name)
         if name not in self.cache:
             self.cache[name] = path.read_bytes()
         return self.cache[name]

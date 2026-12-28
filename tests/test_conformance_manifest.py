@@ -170,12 +170,15 @@ class ManifestTests(unittest.TestCase):
         path = corpus(self.root, [ok])
         (self.root / ok["input_resource"]).write_bytes(b"\xff")
         self.assertEqual(b"\xff", read_manifest(path)[0].input_bytes)
-        candidate = self.root / "canonical" / "alias.json"
-        original = self.root / case()["input_resource"]
-        candidate.hardlink_to(original)
-        self.invalid_cases(case(), dict(case("test.beta"), input_resource="canonical/alias.json"))
         try:
             (self.root / "canonical" / "linked").symlink_to(self.root.parent, target_is_directory=True)
         except OSError:
             return
         self.invalid_cases(dict(case(), input_resource=f"canonical/linked/{self.root.name}/canonical/test.alpha.json"))
+
+    def test_distinct_input_paths_can_share_installed_bytes(self) -> None:
+        first, second = case(), case("test.beta")
+        # A wheel installer can hard-link identical fixtures under distinct names.
+        (self.root / second["input_resource"]).hardlink_to(self.root / first["input_resource"])
+        self.path.write_bytes(document({"corpus_schema_version": 1, "cases": [first, second]}))
+        self.assertEqual(["test.alpha", "test.beta"], [item.case_id for item in read_manifest(self.path)])

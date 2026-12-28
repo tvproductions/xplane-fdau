@@ -79,7 +79,7 @@ Reconsider the boundary if a family needs the outer module to construct its
 own values, or if two modules start maintaining competing projections for
 the same model. The [C4.3 specification](../superpowers/specs/2026-12-27-c4-3-public-api-closure-design.md)
 owns the import inventory, accepted inputs, compatibility rules and evidence
-for the [C4.3 gates](../superpowers/specs/2026-12-27-c4-3-public-api-closure-design.md#acceptance-evidence-for-the-four-backlog-gates).
+for the [C4.3 gates](../superpowers/specs/2026-12-27-c4-3-public-api-closure-design.md#acceptance-criteria).
 
 ## Amendment history
 

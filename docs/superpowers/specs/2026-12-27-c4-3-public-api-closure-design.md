@@ -277,7 +277,9 @@ explanations against the models. Preserve native FDR API ownership, reference
 and usage pages, CLI behavior and existing regression tests. Verify the
 native surfaces against the integrated C4.2 baseline and build MkDocs strictly.
 
-## Acceptance evidence for the four backlog gates
+## Acceptance criteria
+
+### C4.3 — Public API and contract documentation closure
 
 1. **Exports.** Exact module and package inventories, identity, signatures,
    byte vectors, hash preimages, reference fields and rejection controls pass

@@ -285,13 +285,15 @@ class ImportBoundaryTests(unittest.TestCase):
             package = fixture / "xplane_fdau"
             package.mkdir()
             (package / "__init__.py").write_text("", encoding="utf-8")
-            for name in ("contracts", "formats", "sinks", "cli", "bridge"):
+            families = ("contracts", "measurements", "bindings", "acquisition")
+            canonical = (*families, "canonical")
+            adapters = ("formats", "sinks", "cli")
+            for name in (*canonical, *adapters, "bridge"):
                 (package / f"{name}.py").write_text("", encoding="utf-8")
             environment = dict(os.environ, PYTHONPATH=str(fixture))
             for source, target in (
-                ("contracts", "formats"),
-                ("contracts", "sinks"),
-                ("contracts", "cli"),
+                *((model, adapter) for model in canonical for adapter in adapters),
+                *((family, "canonical") for family in families),
                 ("formats", "sinks"),
                 ("formats", "cli"),
                 ("sinks", "cli"),

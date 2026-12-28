@@ -1,5 +1,52 @@
 # Project Handoff
 
+## C4.4 verified on main — 0.1.0 release review pending — 2026-12-28
+
+**Resume on `main`.** Keep C4.4 selected at [5/5 gates](BACKLOG.md#c44-builtinstalled-artifact-matrix-and-independent-review).
+Follow [AGENTS.md](AGENTS.md), including the bounded freshness check, then run
+the [backlog audit and next action](.codex/skills/backlog-status/SKILL.md).
+Expect zero findings and `action=wait child=C4.4`. Stop on drift or findings.
+
+**First check.** Fetch `origin` and compare `main` with `origin/main`. Identify
+the checkpoint with `git log -1 --format=%H -- HANDOFF.md`. Check the push
+workflow for that exact revision with `gh run list --commit <SHA> --workflow ci`.
+Expect green quality, artifacts and installed-wheel jobs. Inspect any failure
+before proceeding. Confirm the archive hashes before reusing the retained files.
+
+**Checkpoint at 19:24 UTC.** Before this handoff, clean local `main` was at
+`876b137`, four commits ahead of `origin/main` with zero upstream-only commits.
+Jeff approved the Windows-first matrix and direct execution with independent
+review, then selected local fast-forward integration. The temporary C4.4
+branch and worktree were removed after verification. The separate dependency
+refresh worktree remains in place.
+
+**What passed.** The [completed plan](docs/superpowers/plans/2026-12-28-c4-4-artifact-matrix.md)
+and [five receipts](.superpowers/sdd/2026-12-28-c4-4-artifact-matrix/completion.md)
+cover the unpublished `0.1.0` candidate at `d23593e`. Offline hygiene passed
+1,075 tests on CPython 3.12.16. The direct checkout build and the external
+rebuild from the retained source archive matched the retained wheel byte for byte.
+The [installation matrix](.superpowers/sdd/2026-12-28-c4-4-artifact-matrix/gate-3.md)
+passed three Windows and two Linux checks, each with 64 ordered conformance results.
+The [independent review](.superpowers/sdd/2026-12-28-c4-4-artifact-matrix/review.md)
+accepted the code and installed results. The closeout changed only records and
+documentation. The [candidate receipt](.superpowers/sdd/2026-12-28-c4-4-artifact-matrix/gate-5.md)
+and [verification record](.superpowers/sdd/2026-12-28-c4-4-artifact-matrix/verification.json)
+identify the tested commit, tree and SHA-256 values. Archives and installation
+environments are local to the verification hosts.
+
+**Linux failure resolved.** The [input-path fix](docs/superpowers/specs/2026-12-28-conformance-input-paths-design.md)
+enforces unique manifest paths. Linux installers can hard-link equal fixture
+bytes under two names. Both Linux installs exercised this case with default uv
+linking. The prior C4.3 diagnostic checkpoint below is historical.
+
+**Next decision.** Jeff requested this handoff and ordinary Git sync. Review
+the three open [first-release gates](ROADMAP.md#version-010-release-gates)
+and the [release authorization policy](BACKLOG.md#canonical-release-boundary)
+with him. STRICT acceptance on the exact candidate, a reviewed way to record
+authorized publication, and a separate release decision remain pending.
+Obtain direction before changing policy or selecting another child. Tags,
+package uploads and GitHub releases require separate approval.
+
 ## C4.3 on main — Linux installed-wheel check failed — 2026-12-28
 
 **Resume on `main`.** Follow [AGENTS.md](AGENTS.md) and the [managed instructions](AGENTS-gzlite.MD).

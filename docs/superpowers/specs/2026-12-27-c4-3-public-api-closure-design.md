@@ -8,46 +8,120 @@
 - **Roadmap children:** `C4.3`
 - **Approval:** —
 
-## Scope of the review
+## Proposed amendment for C4.3
 
-This draft supplements the [approved contract design](./2026-08-09-xplane-fdau-canonical-measurement-contracts-design.md#public-api-and-errors)
-for C4.3. The parent owns the version 1 wire formats, signatures and export
-table. `BACKLOG.md` owns the four gates and the additional dependency
-checks for C4.3. This draft requires review before implementation.
+This draft amends the [approved contract design](./2026-08-09-xplane-fdau-canonical-measurement-contracts-design.md#public-api-and-errors).
+It proposes one change to the Python API. Put the four cross-family
+operations in `xplane_fdau.canonical` and keep the existing
+`xplane_fdau.contracts.canonical_bytes` behavior for current callers.
+[ADR-0001, edition 1](../../architecture/ADR-0001-001-canonical-operations.md)
+explains the dependency decision. Both proposals await approval.
 
-C4.3 completes the Python interface to existing values. The five families,
-their schema versions, canonical bytes, hash rules and existing validators
-stay stable. The selected first release is the unpublished `0.1.0`. C4.4
-owns the candidate matrix and independent release review.
+The parent remains authoritative until approval. If adopted, this amendment
+changes only the helper ownership rows, their package re-exports and the
+addition of one public module to the package diagram. The parent still owns
+the four signatures and the five v1 wire formats. The four backlog gates and
+the additional dependency checks in `BACKLOG.md` apply. The first release
+target remains the unpublished `0.1.0`. C4.4 owns the candidate matrix and
+independent release review.
 
 ## 1. Public names and behavior
 
-Use the parent's fourteen module rows as the independent test inventory.
-Check each module's exact names, then each package's ordered concatenation
-in row order, uniqueness and object identity. Assert the defining module and
-package return the same object for each name. Preserve existing semantic
-import paths and the version-only root. Package initialization may bind
-submodules. The export list and the absence of leaked contract symbols at the
-root are separate assertions.
+### Which import to use
 
-At the C4.2 baseline, `contracts` exports 36 of 39 names. The other package
-inventories match (19 measurements, 18 bindings, 27 acquisition). Replace
-the temporary absence checks for the three functions below in
-`tests/test_public_api.py` and update the closed inventory in
-`tests/test_canonical_json.py`. Retain the exclusions for foreign models,
-generic loaders, schemas and fixtures. Keep tests for native format and sink
-ownership. Check the same imports in fresh interpreters, starting with each of the
-four packages in turn. Repeat the public checks in the installed smoke test.
+Callers handling definitions, catalogs, records or a mix of contract families
+use one import for all four operations.
+
+```python
+from xplane_fdau.canonical import (
+    canonical_bytes,
+    compute_content_hash,
+    definition_ref,
+    record_ref,
+)
+```
+
+Existing code that encodes parameter objects or shared timing and value
+models can keep importing `canonical_bytes` from `xplane_fdau.contracts` or
+`xplane_fdau.contracts.canonical_json`. Both paths continue to refer to the
+same existing function. The new module defines a distinct function with a
+wider input range. It delegates every previously supported input to the
+existing function. It must produce identical bytes for those inputs and
+preserve the existing errors for malformed parameter objects.
+
+This example runs from the repository root on the proposed implementation.
+It uses a local C4.2 catalog and its first definition.
+
+```python
+from pathlib import Path
+
+from xplane_fdau import canonical, contracts
+from xplane_fdau.measurements import dumps_measurement_catalog_v1, loads_measurement_catalog_v1
+
+fixture = Path("tests/fixtures/contracts/v1/canonical/measurement_catalog.json")
+catalog = loads_measurement_catalog_v1(fixture.read_bytes())
+assert canonical.canonical_bytes({}) == contracts.canonical_bytes({}) == b"{}\n"
+definition = catalog.definitions[0]
+assert canonical.definition_ref(definition).definition_hash == definition.content_hash
+assert canonical.canonical_bytes(catalog) == dumps_measurement_catalog_v1(catalog)
+```
+
+The same catalog passed to `contracts.canonical_bytes` still raises
+`CanonicalJSONError` at the root. A caller who starts encoding whole models
+can switch the import to `xplane_fdau.canonical` and keep existing calls.
+The three new helpers belong exclusively to the new module.
+Retain the existing family loaders, dumpers and validators.
+
+### Compatibility tests
+
+Pin both imports against the same C4.2 expectations. Test valid and invalid
+parameter objects, the six timing and six value models supported today, and
+a complete catalog. The narrow function must continue to reject the catalog.
+The wider function must produce its published bytes. Preserve the existing
+`contracts` error type, pointer and diagnostic for invalid parameter inputs.
+Verify function identity across the two existing paths and distinct identity
+for the wider function. Prove the three new helpers are absent from
+`contracts`, `contracts.identity` and `contracts.canonical_json`.
+
+### Exact export changes
+
+Use the approved fourteen rows with these explicit changes as the test
+inventory. The first two rows below replace the parent's corresponding
+rows. The last row adds a standalone module.
+
+| Module | Exact ordered `__all__` |
+| --- | --- |
+| `xplane_fdau.contracts.identity` | `AlgorithmRef`, `DefinitionRef`, `RecordRef` |
+| `xplane_fdau.contracts.canonical_json` | `canonical_bytes` |
+| `xplane_fdau.canonical` | `canonical_bytes`, `compute_content_hash`, `definition_ref`, `record_ref` |
+
+For package re-exports, use the parent's row order and its name order within
+each row, omitting the three new helpers from `contracts`. Check uniqueness
+and object identity. Keep the C4.2 inventories of 36 contracts, 19 measurements,
+18 bindings and 27 acquisition names. The existing module-level identity
+inventory uses alphabetical order. Preserve the package's distinct order
+of `DefinitionRef`, `RecordRef`, `AlgorithmRef`. Check these independently.
+Keep the root `__all__` version-only. Importing a submodule can bind that
+module on its parent. The four functions must stay off the root.
+
+Keep the three absence checks on `contracts` in `tests/test_public_api.py`
+as permanent ownership checks and add positive checks on the new module.
+Preserve the inventory in `tests/test_canonical_json.py`, existing semantic
+imports, schema and fixture exclusions and the native format and sink tests.
+Check the defining module, exact signatures and resolved types. Test each
+of the five import locations first in a fresh interpreter. Repeat the public
+checks in the installed smoke test.
 
 | Operation and owner | Exact accepted model types | Result |
 | --- | --- | --- |
-| `contracts.identity.definition_ref` | `MeasurementDefinition`, `SourceBindingDefinition` | Build `DefinitionRef` with `definition_id` and `definition_revision` copied unchanged. Set `definition_hash` to the definition's `content_hash`. |
-| `contracts.identity.record_ref` | `RawObservation`, `MeasurementSample`, `MeasurementFrame` | Copy `observation_id`, `sample_id` or `frame_id` respectively into `record_id`. Copy `contract_family`, `schema_version` and `content_hash` exactly. |
-| `contracts.canonical_json.compute_content_hash` | Both definitions, both catalogs and the three acquisition records | Return the validated model's lowercase `content_hash`. Verify it independently against the prescribed preimage for each of the seven types. |
-| `contracts.canonical_json.canonical_bytes` | The 46 public structural models and existing data-only parameter objects | Return the canonical UTF-8 representation with exactly one final LF, as specified below. |
+| `canonical.definition_ref` | `MeasurementDefinition`, `SourceBindingDefinition` | Build `DefinitionRef` with `definition_id` and `definition_revision` copied unchanged. Set `definition_hash` to the definition's `content_hash`. |
+| `canonical.record_ref` | `RawObservation`, `MeasurementSample`, `MeasurementFrame` | Copy `observation_id`, `sample_id` or `frame_id` respectively into `record_id`. Copy `contract_family`, `schema_version` and `content_hash` exactly. |
+| `canonical.compute_content_hash` | Both definitions, both catalogs and the three acquisition records | Return the validated model's lowercase `content_hash`. Verify it independently against the prescribed preimage for each of the seven types. |
+| `canonical.canonical_bytes` | The 46 public structural models and existing data-only parameter objects | Return the canonical UTF-8 representation with exactly one final LF, as specified below. |
 
-All four functions take one argument named `value`. Retain the parent's
-exact parameter names, defaults, keyword rules and return types. Catalogs
+All four functions take one argument named `value`. Use the exact
+parent signatures, including the input unions and return types. Resolve
+annotations in the new module without adding imports to the lower packages. Catalogs
 have semantic IDs and revisions. They qualify for hashing and cannot supply
 the runtime UUID required by `record_ref`. Direct construction of a valid
 `RecordRef` retains the existing five-family vocabulary.
@@ -108,70 +182,37 @@ a reviewer locate the vectors. For all five root hashes omit the single
 root property in the golden bytes without reformatting numbers. Include
 `real_vector.json` to catch a change in binary64 spelling.
 
-## 2. Keeping dependencies inward
+## 2. Model ownership and dispatch
 
-The shared operations need the exact classes and their wire projections.
-The design forbids imports from `contracts` into the three semantic packages,
-including imports through private helpers or inside a function. An object
-that chooses its own serializer could run caller code. A runtime registry adds mutable state and
-requires registration before first use.
+Keep each model, its construction checks and its wire projection in its
+current semantic package. Keep the class's defining module, constructor,
+annotations and source location intact. The new module imports each concrete
+class and its existing projection using ordinary static imports. Only the
+new module needs to know about all four packages.
 
-**Proposed implementation.** Put the shared model definitions and the
-private code they require below the public interfaces in a private part
-of `contracts`. Keep a single definition of each class, validator and wire
-projection. Keep public loaders, stream operations and cross-document
-validation in their semantic packages. The public `models` modules and
-package initializers expose the same class objects. Preserve existing
-`__module__` assertions, constructor signatures, type hints and imports.
-For the moved classes, set the public module name explicitly after class
-creation and re-export them from the original module. Keep the public module
-globals needed to resolve annotations. Check identity through both imports,
-`typing.get_type_hints` on the models and the existing ownership tests. Avoid
-mutating the class on each import. Any approach that forces an exception to
-the inward rule or breaks a public ownership check requires a new review.
+For complete documents, call the corresponding versioned public byte dumper.
+For entries and nested models, reuse their owning projections and the
+existing document encoder. Use fixed exact-class branches. Delegate the
+remaining ordinary parameter and previously supported model cases to the
+existing contracts encoder. Preserve the parameter-only checks used by
+algorithm references and binding validation. Keep every internal user of
+the primitive encoder below the new module. Public helpers must operate
+without simulator access, registration, plugins, reflection or caller hooks.
 
-An import scan of the three model modules at C4.2 reaches 18 modules
-in those three packages, including the starting modules. Split
-mixed reader/writer modules at the projection boundary. Move only the
-definitions, construction checks and projections the shared operations
-need. A graph test must also check the direction between those private
-groups so moving a file cannot hide a forbidden edge.
-
-Two import cycles need explicit treatment. Today `_content_hash` uses
-`canonical_json._encode_document`, and `AlgorithmRef` calls `canonical_bytes`
-during construction and equality. The models also depend on those helpers.
-Extract the document encoder and the parameter-only encoder into a private
-module that knows only JSON primitives. Move the internal callers to it,
-including the binding parameter checks in `bindings/_source_validation.py`
-and `bindings/_definition_io.py`. Preserve the existing parameter encoding
-limits and paths. Keep identity types available before factory dispatch.
-The factories may use static function-local imports of private model classes.
-The public dispatcher imports the projections after the primitive layer
-is available. Use explicit exact-class branches with the existing projections.
-Exclude plugin discovery, reflection, dynamic imports, registration and
-caller hooks. In each cold interpreter, build an algorithm reference with
-parameters, a definition, a catalog and an acquisition record.
-
-For example, load a measurement catalog with the existing versioned reader
-and select its first definition. Both the public model import and the
-private encoder must see the same concrete class. On an exact class match,
-encode the existing full definition projection. The factory reads the
-three validated fields. An unrelated object with the same property names
-fails before any property is read. Test both paths in a cold interpreter.
-Verify that every existing family still constructs, validates and emits its
-original golden bytes after the internal move. Preserve private-helper
-regression tests by targeting the code that actually runs.
-
-Use that example to prove public ownership, signature and type-hint
-resolution, exact bytes, cached hash, reference fields, hostile rejection and
-cold imports together before moving the other families. Repeat the graph
-checks before expanding to bindings and acquisition.
+Use the first definition of a measurement catalog to check these boundaries.
+Verify the public class is identical to the class in `measurements.models`,
+its source is discoverable there, and its annotations resolve. Check byte
+equality, the cached hash and all three copied reference fields. Reject
+lookalikes before reading their properties. Demonstrate that the existing
+hash test intercepts a fresh construction and observes zero recomputations
+when reading an existing definition. Repeat the byte and reference checks
+across the other eligible families.
 
 ## 3. Dependency evidence
 
 Keep the existing whole-runtime static and dynamic import checks. Extend
 `tests/test_runtime_import_boundary.py` to follow direct and transitive
-package-local imports from every runtime module in all four packages,
+package-local imports from every runtime module in the four packages and the new module,
 including initializers, private modules and nested imports. Resolve module
 paths relative to the importing file's actual package. Include aliases,
 absolute imports, relative imports and re-exports. Traverse cycles once per
@@ -179,10 +220,19 @@ origin and report a concrete offending path.
 
 | Starting package | Permitted other canonical packages |
 | --- | --- |
+| canonical | contracts, measurements, bindings and acquisition |
 | contracts | none |
 | measurements | contracts |
 | bindings | contracts and measurement reference types |
 | acquisition | contracts, measurements and bindings |
+
+The four packages may never reach `canonical`, even through a helper,
+package initializer or deferred import. A type-only edge also counts.
+Keep the package root independent. In a fresh interpreter import each
+semantic package alone and verify the new module stays unloaded. Import
+`canonical` first in a separate process and exercise the same operations.
+Include a failing core-to-canonical re-export and a passing canonical-to-model
+import. Extend the import-linter coverage to the new module.
 
 Every row also excludes paths to formats, sinks and CLI. Keep host, provider,
 network and third-party prohibitions across the entire runtime. Require a
@@ -197,8 +247,9 @@ Run the repository Import Linter checks as an independent check of adapter paths
 ## 4. Documentation and compatibility evidence
 
 Give README readers a short worked example and links to the MkDocs overview
-and API reference. Add both pages to navigation. Show the import owner, exact
-call and expected output for each shared helper. Link the family-specific
+and API reference. Add both pages to navigation. Explain when to keep
+the existing import and when to switch. Show the import location, exact call
+and expected result for each helper. Link the family-specific
 I/O, validation, error and schema references. Update the catalog and definition
 guides that currently defer the helpers to C4.3. Replace the temporary
 C4.3 wording check in `tests/test_documentation.py` with a check that the
@@ -238,7 +289,7 @@ native surfaces against the integrated C4.2 baseline and build MkDocs strictly.
 3. **Native FDR.** Compare native API and documentation against the baseline
    and run the native regression suite.
 4. **Runtime boundaries.** Demonstrate the failing synthetic edges and passing
-   owned imports, including cold imports and the four-package dependency graph.
+   owned imports. Check cold starts and paths involving the new module.
 
 Use focused `unittest` checks during implementation. Changes to the shipped
 module inventory require the offline hygiene gate and Python 3.12 installed

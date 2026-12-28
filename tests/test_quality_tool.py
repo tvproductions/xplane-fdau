@@ -9,6 +9,24 @@ from tools import quality
 
 
 class QualityToolTests(unittest.TestCase):
+    def test_tracked_scan_outcomes(self) -> None:
+        paths = [str(i) * 13000 for i in range(3)]
+        for statuses, expected in (((0, 0, 0), 0), ((1, 3, 4), 3), ((7, 2, 3), 7)):
+            with self.subTest(statuses=statuses):
+                executed = []
+                codes = iter(statuses)
+
+                def runner(command, executed=executed, codes=codes, **kwargs):
+                    if command[0] == "git":
+                        return subprocess.CompletedProcess(command, 0, stdout=("\0".join(paths) + "\0").encode())
+                    executed.append(command[-1])
+                    status = 0 if command == ("report",) else next(codes)
+                    return subprocess.CompletedProcess(command, status, b"", b"")
+
+                steps = (quality.COMMANDS["security"][1], quality.Step("report", ("report",)))
+                self.assertEqual(expected, quality.run_steps(steps, runner))
+                self.assertEqual(paths + (["report"] if not expected else []), executed)
+
     def test_routine_executes_exactly_four_locked_checks(self) -> None:
         executed = []
 

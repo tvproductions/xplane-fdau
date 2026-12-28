@@ -6,15 +6,16 @@ import argparse
 import json
 import subprocess
 import sys
-from collections.abc import Callable, Sequence
+from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
 if bool(__package__):
-    from . import quality_analysis, quality_mutation
+    from . import quality_analysis, quality_mutation, quality_secrets
 else:
     import quality_analysis
     import quality_mutation
+    import quality_secrets
 
 SOURCE_PATH = "src/xplane_fdau"
 SOURCE_PATHS = (SOURCE_PATH, "tests", "tools", ".codex/skills")
@@ -115,20 +116,13 @@ COMMANDS["analysis"] = (
 )
 
 
-def run_steps(steps: Sequence[Step], runner: Callable[..., subprocess.CompletedProcess[str]] = subprocess.run) -> int:
+def run_steps(steps: Sequence[Step], runner: quality_secrets.Runner = subprocess.run) -> int:
     """Run steps in order and stop at the first failed command."""
     for step in steps:
-        command = step.command
-        if step.tracked_paths:
-            tracked = runner(("git", "ls-files", "--", *step.tracked_paths), check=False, capture_output=True, text=True)
-            if tracked.returncode != 0:
-                return tracked.returncode
-            command = (*command, *(line for line in tracked.stdout.splitlines() if line))
-
-        print(f"==> {step.name}: {' '.join(command)}", flush=True)
-        result = runner(command, check=False)
-        if result.returncode != 0:
-            return result.returncode
+        print(f"==> {step.name}: {' '.join(step.command)}", flush=True)
+        code = quality_secrets.run_scan(step.command, step.tracked_paths, runner) if step.tracked_paths else runner(step.command, check=False).returncode
+        if code:
+            return code
     return 0
 
 

@@ -20,9 +20,10 @@ from pathlib import Path
 from typing import Any, Protocol, cast
 
 if bool(__package__):
-    from . import cognitive_qualification
+    from . import cognitive_qualification, quality_secrets
 else:
     import cognitive_qualification
+    import quality_secrets
 
 Runner = Callable[..., subprocess.CompletedProcess[str]]
 _EXCLUDED_DIRECTORIES = frozenset({"__pycache__", "archives", "node_modules", "out", "output", "outputs", "plugins", "site", "venv"})
@@ -264,22 +265,13 @@ def evaluate_lizard(report: Mapping[str, object]) -> int:
     return int(failed)
 
 
-def run_analysis(steps: Sequence[AnalysisStep], runner: Runner = subprocess.run) -> int:
+def run_analysis(steps: Sequence[AnalysisStep], runner: quality_secrets.Runner = subprocess.run) -> int:
     """Run every independent check, retaining a nonzero result after failures."""
     result = 0
     for step in steps:
-        command = step.command
         try:
-            if step.tracked_paths:
-                tracked = runner(
-                    ("git", "ls-files", "-z", "--", *step.tracked_paths), capture_output=True, text=True, encoding="utf-8", errors="strict", check=False
-                )
-                if tracked.returncode:
-                    result = 2
-                    continue
-                command = (*command, *(name for name in tracked.stdout.split("\0") if name))
-            print(f"==> {step.name}: {' '.join(command)}", flush=True)
-            code = runner(command, check=False).returncode
+            print(f"==> {step.name}: {' '.join(step.command)}", flush=True)
+            code = quality_secrets.run_scan(step.command, step.tracked_paths, runner) if step.tracked_paths else runner(step.command, check=False).returncode
             result = max(result, 0 if code == 0 else 1 if code == 1 else 2)
         except (OSError, UnicodeError) as error:
             print(f"{step.name}: {error}", file=sys.stderr)

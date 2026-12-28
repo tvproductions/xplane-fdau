@@ -27,6 +27,8 @@ nav:
       - Native FDR: usage/native-fdr.md
   - Reference:
       - Native FDR API: reference/native-fdr.md
+      - Canonical contracts: reference/canonical-contracts.md
+      - Canonical Python API: reference/canonical-api.md
       - Canonical timing: reference/contracts-timing.md
       - Measurement quality: reference/measurement-quality.md
       - Measurement definitions: reference/measurement-definitions.md

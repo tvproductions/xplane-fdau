@@ -172,9 +172,11 @@ compatibility. Successful loading alone proves neither compatibility nor an
 implemented algorithm.
 
 Algorithm references and data-only parameters remain opaque. A1.4 owns the
-allow-listed registry and execution; C3 owns samples. C4.3 retains shared
-`definition_ref`, `compute_content_hash` and public `canonical_bytes` model
-dispatch closure. Use the versioned family dumper for these canonical bytes.
+allow-listed registry and execution; C3 owns samples.
+
+Use [the canonical API](canonical-api.md) for `definition_ref`, `record_ref`,
+`compute_content_hash` and `canonical_bytes`. The family-specific v1 dumper
+produces the same bytes for a complete catalog.
 
 See [binding definitions](source-binding-definitions.md) and
 [measurement catalogs](measurement-catalogs.md).

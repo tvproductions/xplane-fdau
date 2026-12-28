@@ -137,7 +137,7 @@ JSON duplicate properties after parsing. Schema validation alone does not
 establish acceptance by the loader. The runtime does not import a schema
 validator or retrieve external resources.
 
-Shared `definition_ref`, `record_ref`, `compute_content_hash` and common
-`canonical_bytes` model dispatch remain pending C4.3 work. Use the explicit
-catalog APIs and model hash properties delivered here. See
+Use [the canonical API](canonical-api.md) for `definition_ref`, `record_ref`,
+`compute_content_hash` and `canonical_bytes`. The family-specific v1 dumper
+produces the same bytes for a complete catalog. See
 [measurement definitions](measurement-definitions.md) for entry invariants.

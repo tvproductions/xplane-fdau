@@ -29,6 +29,53 @@ management. Native X-Plane textual FDR v3/v4 is one deliberately lossy replay
 format and recording sink; it is neither the canonical FDAU archive nor an
 ARINC recorder format.
 
+## Pin a definition and a runtime record
+
+A catalog can change between collection and replay. Save its exact definition
+revision and digest, along with a reference to the original observation. This
+example uses two independent synthetic documents in the installed v1 corpus.
+They illustrate the two reference shapes. Each document has its own identity.
+
+```python
+from importlib.resources import files
+
+from xplane_fdau import canonical, contracts
+from xplane_fdau.measurements import dumps_measurement_catalog_v1, loads_measurement_catalog_v1
+from xplane_fdau.acquisition import loads_raw_observation_v1
+
+resources = files("xplane_fdau.conformance").joinpath("v1").joinpath("canonical")
+catalog = loads_measurement_catalog_v1(resources.joinpath("measurement_catalog.json").read_bytes())
+observation = loads_raw_observation_v1(resources.joinpath("raw_observation.json").read_bytes())
+definition = catalog.definitions[0]
+pin = canonical.definition_ref(definition)
+record = canonical.record_ref(observation)
+digest = canonical.compute_content_hash(definition)
+encoded = canonical.canonical_bytes(catalog)
+assert encoded == dumps_measurement_catalog_v1(catalog)
+assert canonical.canonical_bytes({}) == contracts.canonical_bytes({}) == b"{}\n"
+assert digest == pin.definition_hash
+print(pin.definition_id, pin.definition_revision, digest[:12])
+print(record.record_id, record.schema_version)
+print(encoded == dumps_measurement_catalog_v1(catalog))
+```
+
+Expected output
+
+```text
+test.boolean 1 f54509db50da
+00000000-0000-4000-8000-000000000001 1
+True
+```
+
+The first line identifies one catalog entry and shows its digest prefix.
+The second gives the raw record's UUID and schema version. The last confirms
+byte equality with the versioned serializer. Keep the full digest when
+comparing evidence.
+
+Read the [contract overview](docs/reference/canonical-contracts.md) and the
+[canonical API reference](docs/reference/canonical-api.md) for the model boundaries
+and advice on which encoder to import.
+
 ## Project roadmap
 
 Development toward the canonical FDAU architecture is tracked in the

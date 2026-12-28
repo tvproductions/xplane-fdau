@@ -11,6 +11,45 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class DocumentationTests(unittest.TestCase):
+    def test_canonical_walkthrough(self) -> None:
+        """The published example pins real evidence without checkout-only helpers."""
+        import io
+        import re
+        from contextlib import redirect_stdout
+
+        for path in ["README.md", "docs/reference/canonical-api.md"]:
+            with self.subTest(path=path):
+                page = ROOT / path
+                content = page.read_text(encoding="utf-8")
+                blocks = re.findall(r"```python\n(.*?)```", content, re.DOTALL)
+                self.assertEqual(len(blocks), 1)
+                expected = re.findall(r"```text\n(.*?)```", content, re.DOTALL)
+                self.assertEqual(len(expected), 1)
+                namespace: dict[str, Any] = {}
+                output = io.StringIO()
+                with redirect_stdout(output):
+                    exec(compile(blocks[0], str(page), "exec"), namespace)
+                self.assertEqual(output.getvalue(), expected[0])
+                self.assertEqual(namespace["digest"], "f54509db50da50bd1c72c59ed3b4ce736d97ff31c16cdc07e5790ccd55a745b9")
+                self.assertEqual(namespace["pin"].definition_id, "test.boolean")
+                self.assertEqual(namespace["record"].record_id, "00000000-0000-4000-8000-000000000001")
+                self.assertEqual(namespace["record"].content_hash, "64903f6b6d62750e6fb562eacb240b1efef76336f0b4ca44f41b1f3ab5941f83")
+                self.assertEqual(namespace["record"].schema_version, 1)
+                self.assertEqual(namespace["encoded"], (ROOT / "tests/fixtures/contracts/v1/canonical/measurement_catalog.json").read_bytes())
+
+    def test_canonical_reference(self) -> None:
+        """The recommendation and both encoder paths are discoverable."""
+        navigation = (ROOT / "mkdocs.yml").read_text(encoding="utf-8")
+        for location in ("reference/canonical-contracts.md", "reference/canonical-api.md"):
+            self.assertIn(location, navigation)
+            self.assertIn(location, (ROOT / "docs/index.md").read_text(encoding="utf-8"))
+            self.assertIn("docs/" + location, (ROOT / "README.md").read_text(encoding="utf-8"))
+        reference = (ROOT / "docs/reference/canonical-api.md").read_text(encoding="utf-8")
+        for label in ("definition_ref", "record_ref", "compute_content_hash", "canonical_bytes"):
+            self.assertIn("canonical." + label + "(", reference)
+        for page in ["docs/reference/measurement-catalogs.md", "docs/reference/source-binding-definitions.md", "docs/reference/source-binding-catalogs.md"]:
+            self.assertIn("canonical-api.md", (ROOT / page).read_text(encoding="utf-8"))
+
     def test_measurement_sample_guide_round_trips_and_links_schema(self) -> None:
         import json
         import re
@@ -82,8 +121,9 @@ class DocumentationTests(unittest.TestCase):
         for example in examples:
             exec(compile(example, str(page), "exec"), namespace)
         self.assertEqual(1, len(cast(Any, namespace["converted"]).transforms))
-        for phrase in ("declared", "observed", "C2.4", "C4.3", "constructor", "semantic", "accept_flagged", "synthetic"):
+        for phrase in ("declared", "observed", "C2.4", "constructor", "semantic", "accept_flagged", "synthetic"):
             self.assertIn(phrase, text)
+        self.assertIn("canonical-api.md", text)
         self.assertIn("reference/source-binding-definitions.md", (ROOT / "mkdocs.yml").read_text(encoding="utf-8"))
         for target in re.findall(r"\]\(([^)#]+)(?:#[^)]*)?\)", text):
             if "://" not in target:

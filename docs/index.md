@@ -14,6 +14,13 @@ The first release will deliver the canonical contract kernel through `C4.4`.
 Acquisition, canonical recording and replay, and the end-to-end native FDR
 projection are planned for successive minor releases.
 
+## Trace a value
+
+Start with the [contract overview](reference/canonical-contracts.md) to
+follow an observation into a sample and a frame. The
+[canonical API](reference/canonical-api.md) shows how to pin an exact
+definition, preserve a record's identity and check its bytes offline.
+
 ## Core boundary
 
 The core owns canonical FDAU semantics and artifacts, recording, recovery,

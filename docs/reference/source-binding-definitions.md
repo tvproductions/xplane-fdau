@@ -132,9 +132,11 @@ C2.4 provides the [binding catalog, schema and public family I/O](source-binding
 and separately resolves measurement existence/hash, direct/final compatibility,
 applicability narrowing and measurement-authorized failure outcomes. C3 retains
 sample evaluation; A1.4 retains algorithm execution. The private entry reader is not a
-public interchange API. C4.3 retains the shared convenience API closure:
-`definition_ref`, `record_ref`, `compute_content_hash` and structural-model
-dispatch in public `canonical_bytes` are not introduced here.
+public interchange API.
+
+Use [the canonical API](canonical-api.md) for `definition_ref`, `record_ref`,
+`compute_content_hash` and `canonical_bytes`. The family-specific v1 dumper
+produces the same bytes for a complete catalog.
 
 See [measurement definitions](measurement-definitions.md),
 [measurement catalogs](measurement-catalogs.md), and the

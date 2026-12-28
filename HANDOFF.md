@@ -13,7 +13,13 @@ workflow for that exact revision with `gh run list --commit <SHA> --workflow ci`
 Expect green quality, artifacts and installed-wheel jobs. Inspect any failure
 before proceeding. Confirm the archive hashes before reusing the retained files.
 
-**Checkpoint at 19:24 UTC.** Before this handoff, clean local `main` was at
+**CI follow-up at 19:30 UTC.** The [first handoff run](https://github.com/tvproductions/xplane-fdau/actions/runs/52368467589)
+for `ac5d6b5` failed one documentation assertion. The release summary had
+dropped the sentence identifying C4.4 as the release readiness milestone.
+This checkpoint restores it in [BACKLOG.md](BACKLOG.md#canonical-release-boundary).
+Use the first check above to confirm the new run.
+
+**Checkpoint at 19:24 UTC.** Before the first handoff push, clean local `main` was at
 `876b137`, four commits ahead of `origin/main` with zero upstream-only commits.
 Jeff approved the Windows-first matrix and direct execution with independent
 review, then selected local fast-forward integration. The temporary C4.4

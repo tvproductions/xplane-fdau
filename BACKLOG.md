@@ -134,7 +134,9 @@ recalculate its version from the published baseline and the selected scope.
   C4.3 adds [four canonical operations](.superpowers/sdd/2026-12-27-c4-3-public-api-closure/completion.md)
   above the existing models. Its [four gates](#c43-public-api-and-contract-documentation-closure)
   cover exports, executable examples, native compatibility and import boundaries.
-  C4.4 verifies the [artifact matrix](.superpowers/sdd/2026-12-28-c4-4-artifact-matrix/completion.md).
+  C4.4 is the release readiness milestone for the first bundle.
+  The [artifact matrix](.superpowers/sdd/2026-12-28-c4-4-artifact-matrix/completion.md)
+  passed all five gates after independent review.
   Three Windows installations and two Linux installations passed on Python
   3.12.16. The [candidate receipt](.superpowers/sdd/2026-12-28-c4-4-artifact-matrix/gate-5.md)
   binds the retained wheel and source distribution to their tested revision.

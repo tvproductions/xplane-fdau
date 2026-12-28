@@ -3,16 +3,20 @@
 from __future__ import annotations
 
 import copy
+import hashlib
 import importlib
+import importlib.metadata
 import importlib.util
 import json
 import os
 import subprocess
+import sys
 import tempfile
 import time
 import tomllib
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from typing import override
 from unittest.mock import patch
 
@@ -137,6 +141,95 @@ class LizardMeasurementTests(unittest.TestCase):
                 self.assertEqual(2, self.analysis.evaluate_lizard(report))
 
 
+class CognitiveMeasurementTests(unittest.TestCase):
+    @override
+    def setUp(self) -> None:
+        self.root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.path = self.root / "example.py"
+
+    def measure(self, source: str):
+        self.path.write_bytes(source.encode())
+        return quality.quality_analysis.measure_cognitive(self.root, ("example.py",))
+
+    def test_native_scores_include_zero_and_fold_nested_definitions(self) -> None:
+        source = "class Group:\n    async def method(self):\n        def inner():\n            pass\n        return inner()\n"
+        report = self.measure(source)
+        self.assertEqual("passed", report["status"])
+        self.assertEqual("0.2.0", report["version"])
+        self.assertEqual("passed", report["qualification"]["status"])
+        self.assertEqual(1, report["function_count"])
+        self.assertEqual(0, report["maximum"])
+        module = report["files"][0]
+        self.assertEqual(hashlib.sha256(source.encode()).hexdigest(), module["sha256"])
+        self.assertEqual([{"name": "Group.method", "line": 2, "score": 0}], module["functions"])
+
+    def test_ceiling_is_inclusive_and_preserves_violations(self) -> None:
+        for score, status in ((15, "passed"), (16, "failed")):
+            with self.subTest(score=score):
+                report = self.measure(function_source("large", score + 1))
+                self.assertEqual(status, report["status"])
+                self.assertEqual(score, report["maximum"])
+                expected = [] if score == 15 else [{"path": "example.py", "name": "large", "line": 1, "score": 16}]
+                self.assertEqual(expected, report["violations"])
+
+    def test_failed_qualification_prevents_scoring(self) -> None:
+        with patch.object(quality.quality_analysis.cognitive_qualification, "qualify", return_value={"status": "failed"}):
+            report = self.measure("def missing(): pass")
+        self.assertEqual("error", report["status"])
+        self.assertEqual("failed", report["qualification"]["status"])
+        self.assertEqual([], report["files"])
+
+    def test_invalid_source_keeps_other_evidence_and_fails_closed(self) -> None:
+        (self.root / "broken.py").write_text("break", encoding="utf-8")
+        self.path.write_text("pass", encoding="utf-8")
+        report = quality.quality_analysis.measure_cognitive(self.root, (".",))
+        self.assertEqual("error", report["status"])
+        self.assertIn("broken.py", report["errors"][0])
+        self.assertIsNone(report["maximum"])
+        self.assertEqual("example.py", report["files"][0]["path"])
+
+    def test_missing_extra_and_displaced_functions_are_measurement_errors(self) -> None:
+        from gz_mindload import score_cognitive
+
+        source = "if flag:\n    def first(): pass\nelse:\n    def first(): pass\n"
+        rows = score_cognitive(source)
+        for bad in (rows[:1], rows * 2, [rows[0], rows[0]], [rows[0], SimpleNamespace(name="other", line=4, score=0)]):
+
+            def engine(text: str, filename: str, scores=bad):
+                return scores if filename == "example.py" else score_cognitive(text, filename)
+
+            with self.subTest(rows=bad), patch.object(quality.quality_analysis, "_qualified_engine", return_value=engine):
+                report = self.measure(source)
+                self.assertEqual("error", report["status"])
+                self.assertIn("discovery mismatch", report["errors"][0])
+
+    def test_scorer_identity_must_match_installed_distribution(self) -> None:
+        with patch("gz_mindload.score_cognitive", lambda source, filename: []):
+            result = self.measure("pass")
+        self.assertEqual("error", result["status"])
+        self.assertIn("engine source", result["errors"][0])
+
+    def test_missing_or_unreviewed_version_blocks_measurement(self) -> None:
+        for version in (None, "", "0.1.1"):
+            with self.subTest(version=version), patch.object(importlib.metadata.Distribution, "version", version):
+                report = self.measure("pass")
+                self.assertEqual("error", report["status"])
+                self.assertIn("version", report["errors"][0])
+                self.assertEqual([], report["files"])
+
+    def test_each_requested_scope_requires_python_files(self) -> None:
+        (self.root / "empty").mkdir()
+        self.path.write_text("pass", encoding="utf-8")
+        report = quality.quality_analysis.measure_cognitive(self.root, ("example.py", "empty"))
+        self.assertEqual("error", report["status"])
+        self.assertIn("empty", report["errors"][0])
+
+    def test_missing_scope_never_reports_success(self) -> None:
+        report = quality.quality_analysis.measure_cognitive(self.root, ("missing",))
+        self.assertEqual("error", report["status"])
+        self.assertTrue(report["errors"])
+
+
 class AnalysisExecutionTests(unittest.TestCase):
     @override
     def setUp(self) -> None:
@@ -156,13 +249,22 @@ class AnalysisExecutionTests(unittest.TestCase):
         self.assertNotEqual(0, self.analysis.run_analysis(steps, runner))
         self.assertEqual([("failed",), ("missing",), ("last",)], calls)
 
-    def test_required_unknown_is_explicit_and_cannot_return_success(self) -> None:
-        result = self.analysis.cognitive_status()
-        self.assertEqual("UNKNOWN", result["status"])
-        self.assertIn("extraction", result["reason"])
-        self.assertNotIn("score", result)
+    def test_analysis_uses_cognitive_result_when_other_gates_pass(self) -> None:
+        with (
+            tempfile.TemporaryDirectory() as directory,
+            patch.object(quality, "SOURCE_PATHS", ("example.py",)),
+            patch.object(self.analysis, "evaluate_lizard", return_value=0),
+            patch.object(self.analysis, "run_analysis", return_value=0),
+        ):
+            root = Path(directory)
+            with patch.object(quality.Path, "cwd", return_value=root):
+                for score, expected in ((15, 0), (16, 1)):
+                    (root / "example.py").write_text(function_source("measure", score + 1), encoding="utf-8")
+                    output = root / f"analysis-{score}.json"
+                    self.assertEqual(expected, quality.main(["analysis", "--output", str(output)]))
+                    self.assertEqual(score, json.loads(output.read_text())["cognitive"]["maximum"])
 
-    def test_analysis_cli_records_unknown_and_runs_independent_commands_after_failure(self) -> None:
+    def test_analysis_cli_records_engine_error_and_runs_independent_commands_after_failure(self) -> None:
         directory = Path(self.enterContext(tempfile.TemporaryDirectory()))
         output = directory / "analysis.json"
         calls = []
@@ -175,6 +277,7 @@ class AnalysisExecutionTests(unittest.TestCase):
             patch.dict(quality.COMMANDS, {"analysis": (Step("failed", ("failed",)), Step("last", ("last",)))}),
             patch.object(quality.subprocess, "run", side_effect=runner),
             patch.object(self.analysis, "measure_lizard", return_value={"errors": ["discovery unavailable"]}),
+            patch.dict(sys.modules, {"gz_mindload": None}),
         ):
             try:
                 code = quality.main(["analysis", "--output", str(output)])
@@ -183,7 +286,8 @@ class AnalysisExecutionTests(unittest.TestCase):
         self.assertEqual(2, code)
         self.assertEqual([("failed",), ("last",)], calls)
         report = json.loads(output.read_text(encoding="utf-8"))
-        self.assertEqual("UNKNOWN", report["cognitive"]["status"])
+        self.assertEqual("error", report["cognitive"]["status"])
+        self.assertIn("gz_mindload", str(report["cognitive"]["errors"]))
         self.assertEqual(1, report["other_checks_exit_code"])
 
     def test_analysis_report_does_not_overwrite_an_existing_file(self) -> None:

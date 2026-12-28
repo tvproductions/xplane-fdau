@@ -51,9 +51,11 @@ adoption/release analysis is mandatory and explicit, outside routine hooks/CI.
 Read `docs/engineering/python.md` for scopes, ceilings, interpretation and
 acceptance rules. Run `analysis --output <new-path>`, `coverage`,
 `vulnerabilities`, and `mutation --output <new-path>` through `tools/quality.py`.
-The cognitive library remains an external gzkit extraction prerequisite; UNKNOWN
-blocks STRICT acceptance. Preserve native Lizard discovery errors and actual
-findings; neither missing scores nor configured tools establish PASS.
+Read the gz-mindload qualification cases, discovery errors and functions
+above 15 in the cognitive report. Keep the Python 3.12 template-string
+adjustment visible pending GZ Lite review. Findings, missing measurements
+and pending qualification review block STRICT acceptance. Preserve native
+Lizard discovery errors and actual findings.
 
 After an exact fast-forward of a reviewed branch with a passing complete gate,
 verify main HEAD and its clean worktree, then reuse the recorded branch

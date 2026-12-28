@@ -53,5 +53,5 @@ class QualityToolTests(unittest.TestCase):
 
     def test_deep_analysis_is_absent_from_routine_invocations(self) -> None:
         commands = [word for step in quality.CHECK_STEPS for word in step.command]
-        for tool in ("bandit", "detect-secrets", "interrogate", "vulture", "coverage", "xenon", "lizard", "pip-audit"):
+        for tool in ("bandit", "detect-secrets", "interrogate", "vulture", "coverage", "xenon", "lizard", "gz-mindload", "pip-audit"):
             self.assertNotIn(tool, commands)

@@ -47,6 +47,7 @@ hygiene = [
     "coverage==7.18.0",
     "deptry==0.25.1",
     "detect-secrets==1.5.0",
+    "gz-mindload==0.2.0",
     "import-linter==2.18",
     "interrogate==1.7.0",
     "lizard==1.26.2",

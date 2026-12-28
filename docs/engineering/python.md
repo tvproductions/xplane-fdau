@@ -78,7 +78,7 @@ through the existing review authority.
 | --- | --- |
 | Cyclomatic complexity | Ruff C901, 20 per function, runtime/tests/tools/adapters |
 | Function/module/project complexity | Native Lizard scores on original UTF-8 source; 20/10/5 ceilings; exact hashes, AST/function-discovery reconciliation, unrounded weighted aggregates; function-free modules have null values |
-| Cognitive complexity | UNKNOWN until the shared library is extracted from gzkit and integrated into the reviewed starter; no complexipy substitute, copied code, local analyzer or invented equivalent threshold |
+| Cognitive complexity | `gz-mindload` 0.2.0, ceiling 15 per function with no enclosing function. Measure runtime, tests, tools and project adapters on CPython 3.12. |
 | Security | Bandit on runtime/tools/adapters and detect-secrets on tracked files; investigate actual findings without blanket ignores or baseline regeneration |
 | Documentation | Interrogate runtime floor 40%, plus review of usefulness and correctness |
 | Dead code | Vulture runtime/tests/tools/adapters, confidence 80%; trace consumers before deletion |
@@ -88,13 +88,27 @@ through the existing review authority.
 | Architecture | Real Import Linter forbidden direct/indirect edges: contracts cannot reach formats/sinks/CLI; formats cannot reach sinks/CLI; sinks cannot reach CLI; retained runtime import checks prohibit third-party, network and host imports |
 | Mutation | Native Cosmic Ray on values, canonical JSON and identity validation; disposable source copy, verified import origin, green focused baseline, 30-second mutant timeout; review survivors and incomplete/abnormal execution |
 
-An unsupported original definition is a measurement error, never an excluded
-denominator. Lizard currently misses inline suites in four project files; keep
-that gap visible and resolve it through the shared analyzer contract. Required
-cognitive UNKNOWN likewise prevents analysis exit 0. Do not rewrite sound source
-only to accommodate parser omissions, suppress required findings, raise limits,
-or call configured tooling executed acceptance. Xenon/Wily remain available as
-legacy diagnostic support until the replacement proof is complete.
+The locked hygiene group supplies [gz-mindload 0.2.0](https://pypi.org/project/gz-mindload/0.2.0/).
+Before scoring, the cognitive check runs the 42 GZ Lite 0.31.1 controls.
+The [fixture notice](https://github.com/tvproductions/gzlite/blob/v0.31.1/NOTICE)
+identifies their sources. FDAU expects a syntax error for the Python 3.14
+template string on 3.12. The report records this local adaptation under
+`cognitive.qualification.adaptation`. GZ Lite review is pending. Local
+qualification and scoring supply evidence for review. STRICT acceptance
+remains open pending that review and resolution of required findings.
+
+Read `cognitive.violations` for paths, names, lines and scores above 15.
+A score of 15 passes. Methods count individually. Nested definitions contribute
+to the enclosing function. The analyzer reconciles names and lines against
+the original syntax tree and records file hashes, engine identity and errors.
+The analysis command returns 1 for findings and 2 for incomplete measurements
+or tool errors. The highest exit code across independent checks wins.
+
+An unsupported original definition is a measurement error. Preserve native
+Lizard discovery gaps. Do not rewrite sound source only to accommodate parser
+omissions, suppress required findings, raise limits or call configured tooling
+executed acceptance. Xenon/Wily remain available as legacy diagnostic support
+until the replacement proof is complete.
 
 Assess relevant Python 3.12 idioms and deprecations during design, review and
 scoped maintenance using versioned official documentation. The onboarding review

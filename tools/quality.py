@@ -159,19 +159,19 @@ def main(argv: Sequence[str] | None = None) -> int:
 
 
 def run_deeper_analysis(output: Path | None) -> int:
-    """Record available static results and the explicit cognitive prerequisite."""
+    """Run independent analyzers and report the most severe result."""
     try:
         # Reserve exclusively before running tools so a prior report survives intact.
         with output.open("x", encoding="utf-8", newline="\n") if output is not None else _stdout_report() as destination:
             report = {
                 "lizard": quality_analysis.measure_lizard(Path.cwd(), SOURCE_PATHS),
-                "cognitive": quality_analysis.cognitive_status(),
+                "cognitive": quality_analysis.measure_cognitive(Path.cwd(), SOURCE_PATHS),
                 "other_checks_exit_code": quality_analysis.run_analysis(COMMANDS["analysis"], runner=subprocess.run),
             }
             json.dump(report, destination, indent=2)
             destination.write("\n")
-            # Required cognitive proof is unavailable; this command cannot pass yet.
-            return max(2, quality_analysis.evaluate_lizard(report["lizard"]), report["other_checks_exit_code"])
+            cognitive_code = {"passed": 0, "failed": 1, "error": 2}.get(report["cognitive"]["status"], 2)
+            return max(cognitive_code, quality_analysis.evaluate_lizard(report["lizard"]), report["other_checks_exit_code"])
     except (OSError, ValueError) as error:
         print(f"analysis report: {error}", file=sys.stderr)
         return 2

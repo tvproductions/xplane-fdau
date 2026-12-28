@@ -5,16 +5,24 @@ from __future__ import annotations
 import ast
 import hashlib
 import importlib.metadata
+import inspect
 import os
+import platform
 import re
 import signal
 import subprocess
 import sys
 import tempfile
-from collections.abc import Callable, Mapping, Sequence
+from collections import Counter
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from contextlib import suppress
 from pathlib import Path
 from typing import Any, Protocol, cast
+
+if bool(__package__):
+    from . import cognitive_qualification
+else:
+    import cognitive_qualification
 
 Runner = Callable[..., subprocess.CompletedProcess[str]]
 _EXCLUDED_DIRECTORIES = frozenset({"__pycache__", "archives", "node_modules", "out", "output", "outputs", "plugins", "site", "venv"})
@@ -39,46 +47,131 @@ class AnalysisStep(Protocol):
         ...
 
 
-def cognitive_status() -> dict[str, str]:
-    """Expose the user-deferred prerequisite without inventing a measurement."""
-    return {"status": "UNKNOWN", "reason": "pending shared cognitive library extraction from gzkit and reviewed starter integration"}
+COGNITIVE_LIMIT = 15
+
+
+def _units(node: ast.AST, prefix: str = "") -> Iterator[tuple[str, int]]:
+    """Inventory outer functions, including methods inside compound statements."""
+    if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+        yield prefix + node.name, node.lineno
+        return
+    if isinstance(node, ast.ClassDef):
+        prefix += node.name + "."
+    for child in ast.iter_child_nodes(node):
+        yield from _units(child, prefix)
+
+
+def _cognitive_file(root: Path, path: Path, engine: cognitive_qualification.Engine) -> dict[str, Any]:
+    data = path.read_bytes()
+    source = data.decode("utf-8-sig")
+    name = path.relative_to(root).as_posix()
+    tree = ast.parse(source, filename=name)
+    compile(tree, name, "exec", dont_inherit=True)
+    expected = Counter(_units(tree))
+    functions = cognitive_qualification.score_rows(engine(source, name))
+    actual = Counter((row["name"], row["line"]) for row in functions)
+    if actual != expected:
+        raise ValueError(f"function discovery mismatch: missing={expected - actual}, extra={actual - expected}")
+    return {"path": name, "sha256": hashlib.sha256(data).hexdigest(), "functions": functions}
+
+
+def _qualified_engine(report: dict[str, Any]) -> cognitive_qualification.Engine:
+    """Identify the installed scorer and exercise the independent controls before use."""
+    import gz_mindload
+
+    engine = gz_mindload.score_cognitive
+    distribution = importlib.metadata.distribution("gz-mindload")
+    report["version"] = distribution.version
+    if report["version"] != "0.2.0":
+        raise ValueError(f"unqualified gz-mindload version: {report['version']!r}")
+    source = inspect.getsourcefile(engine)
+    if source is None or not Path(source).samefile(str(distribution.locate_file("gz_mindload/cognitive.py"))):
+        raise ValueError("unexpected gz-mindload engine source")
+    report["engine_sha256"] = hashlib.sha256(Path(source).read_bytes()).hexdigest()
+    report["qualification"] = cognitive_qualification.qualify(engine)
+    if report["qualification"]["status"] != "passed":
+        raise ValueError("gz-mindload failed cognitive qualification")
+    return engine
+
+
+def measure_cognitive(root: Path, paths: Sequence[str]) -> dict[str, Any]:
+    """Run the installed scorer on the original sources and preserve incomplete evidence."""
+    errors: list[str] = []
+    files: list[dict[str, Any]] = []
+    report: dict[str, Any] = {
+        "schema_version": 1,
+        "tool": "gz-mindload",
+        "python": platform.python_version(),
+        "ceiling": COGNITIVE_LIMIT,
+        "scope": list(paths),
+        "files": files,
+        "errors": errors,
+    }
+    try:
+        engine = _qualified_engine(report)
+        if root.is_symlink() or root.is_junction():
+            raise ValueError("source root is a link")
+        root = root.resolve(strict=True)
+        for path in _source_files(root, paths, errors):
+            try:
+                files.append(_cognitive_file(root, path, engine))
+            except (Exception, SystemExit) as error:
+                errors.append(f"cannot measure {path}: {error}")
+    except (Exception, SystemExit) as error:
+        errors.append(f"cognitive analysis unavailable: {error}")
+
+    functions = [{"path": module["path"], **row} for module in files for row in module["functions"]]
+    violations = [row for row in functions if row["score"] > COGNITIVE_LIMIT]
+    report["function_count"] = len(functions)
+    report["maximum"] = max((row["score"] for row in functions), default=None)
+    report["violations"] = violations
+    report["status"] = "error" if errors else "failed" if violations else "passed"
+    return report
+
+
+def _visit_source(path: Path, selected: set[Path], errors: list[str]) -> None:
+    """Walk one scope without following links or descending into generated directories."""
+    try:
+        if path.is_symlink() or path.is_junction():
+            errors.append(f"source link is forbidden: {path}")
+        elif path.is_dir():
+            for child in sorted(path.iterdir()):
+                if not child.name.startswith(".") and child.name not in _EXCLUDED_DIRECTORIES:
+                    _visit_source(child, selected, errors)
+        elif path.is_file() and path.suffix == ".py":
+            selected.add(path)
+    except OSError as error:
+        errors.append(f"cannot inspect {path}: {error}")
+
+
+def _scope_files(root: Path, name: str, errors: list[str]) -> set[Path]:
+    relative = Path(name)
+    if relative.anchor or ".." in relative.parts:
+        errors.append(f"scope must be contained and relative: {name}")
+        return set()
+    candidate = root
+    for part in relative.parts:
+        candidate /= part
+        if candidate.is_symlink() or candidate.is_junction():
+            errors.append(f"source link is forbidden: {candidate}")
+            return set()
+    if not candidate.exists():
+        errors.append(f"missing source scope: {name}")
+        return set()
+    files: set[Path] = set()
+    _visit_source(candidate, files, errors)
+    if not files:
+        errors.append(f"scope contains no Python files: {name}")
+    return files
 
 
 def _source_files(root: Path, paths: Sequence[str], errors: list[str]) -> list[Path]:
-    selected: set[Path] = set()
-
-    def visit(path: Path) -> None:
-        try:
-            if path.is_symlink() or path.is_junction():
-                errors.append(f"source link is forbidden: {path}")
-            elif path.is_dir():
-                for child in sorted(path.iterdir()):
-                    if child.name.startswith(".") or child.name in _EXCLUDED_DIRECTORIES:
-                        continue
-                    visit(child)
-            elif path.is_file() and path.suffix == ".py":
-                selected.add(path)
-        except OSError as error:
-            errors.append(f"cannot inspect {path}: {error}")
-
-    for name in paths:
-        relative = Path(name)
-        if relative.is_absolute() or ".." in relative.parts:
-            errors.append(f"scope must be contained and relative: {name}")
-            continue
-        candidate = root
-        for part in relative.parts:
-            candidate /= part
-            if candidate.is_symlink() or candidate.is_junction():
-                errors.append(f"source link is forbidden: {candidate}")
-                break
-        else:
-            if not candidate.exists():
-                errors.append(f"missing source scope: {name}")
-            else:
-                visit(candidate)
-    if not selected:
+    """Require Python input in each requested scope before deduplicating overlapping scopes."""
+    if not paths:
         errors.append("scope contains no Python files")
+    selected: set[Path] = set()
+    for name in paths:
+        selected.update(_scope_files(root, name, errors))
     return sorted(selected)
 
 

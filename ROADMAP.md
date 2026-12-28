@@ -329,8 +329,8 @@ publication approval. BACKLOG records the active scope and acceptance evidence.
 - [x] Correct repository, distribution, package, CLI, documentation, schema,
       workflow, and artifact identity.
 - [x] Native X-Plane FDR isolated as a deliberately lossy format and sink.
-- [ ] `C1.1` through `C4.4` verified and independently reviewed.
-- [ ] Source and installed-wheel verification passes on supported Python 3.12.
+- [x] `C1.1` through `C4.4` verified and independently reviewed.
+- [x] Source and installed-wheel verification passes on supported Python 3.12.
 - [ ] Applicable release acceptance evidence, including STRICT, passes on the
       exact release candidate.
 - [ ] Reviewed backlog policy supports recording authorized publication and

@@ -258,7 +258,7 @@ export PATH="$envDir/bin:$PATH"
 | 5 | Task 5, revision and archive digests | Aligned |
 
 All five gates have a verification step. The plan covers the existing 0.1.0
-scope. Independent review of the actual candidate and its artifacts is pending.
+scope. The accepted review and the archive identity checks are linked in the completion record.
 
 ## Verified results
 

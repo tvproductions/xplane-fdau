@@ -113,7 +113,7 @@ recalculate its version from the published baseline and the selected scope.
   measurement and binding catalogs, raw observations, samples, frames, timing,
   quality, schemas, and conformance fixtures. The existing native FDR kernel
   remains available. ROADMAP and the approved canonical design govern the bundle.
-- **Completed.** M0, B1.1, and C1.1–C4.2 are verified. C3.1 delivers the
+- **Completed.** M0, B1.1, and C1.1–C4.3 are verified. C3.1 delivers the
   [raw-observation record and schema](.superpowers/sdd/2026-11-22-c3-1-raw-observation/completion.md).
   C3.2 delivers immutable version-1 measurement samples, versioned interchange,
   and their mirrored schema with [four verified gates](.superpowers/sdd/2026-11-22-c3-2-sample/completion.md).
@@ -131,7 +131,10 @@ recalculate its version from the published baseline and the selected scope.
   with 64 wire cases across five families and 16 catalog, timing and lineage
   checks. All four [corpus gates](#c42-accepted-rejected-and-canonical-conformance-corpus)
   passed for the reviewed implementation.
-- **Remaining.** C4.3 covers the public API and documentation. C4.4 covers the artifact matrix and independent review.
+  C4.3 adds [four canonical operations](.superpowers/sdd/2026-12-27-c4-3-public-api-closure/completion.md)
+  above the existing models. Its [four gates](#c43-public-api-and-contract-documentation-closure)
+  cover exports, executable examples, native compatibility and import boundaries.
+- **Remaining.** C4.4 covers the artifact matrix and independent review.
   C4.4 is the release readiness milestone once the required reviews and
   evidence are complete.
 - **Later bundles.** Acquisition is planned for `0.2.0`, recording and replay
@@ -181,7 +184,7 @@ recalculate its version from the published baseline and the selected scope.
 | `C3.5` | Frame closure, canonical ordering, and validation | `verified` | `C3.4` | [design](docs/superpowers/specs/2026-08-09-xplane-fdau-canonical-measurement-contracts-design.md) | [plan](docs/superpowers/plans/2026-12-26-c3-5-frame-closure-validation.md) | 4/4 | [review](.superpowers/sdd/2026-12-26-c3-5-frame-closure-validation/review.md) | — | — |
 | `C4.1` | Schema resource parity and version inventory | `verified` | `C3.5` | [design](docs/superpowers/specs/2026-08-09-xplane-fdau-canonical-measurement-contracts-design.md) | [plan](docs/superpowers/plans/2026-12-26-c4-1-schema-resource-parity.md) | 4/4 | [review](.superpowers/sdd/2026-12-26-c4-1-schema-resource-parity/review.md) | — | — |
 | `C4.2` | Accepted, rejected, and canonical conformance corpus | `verified` | `C4.1` | [design](docs/superpowers/specs/2026-08-09-xplane-fdau-canonical-measurement-contracts-design.md) | [plan](docs/superpowers/plans/2026-12-27-c4-2-conformance-corpus.md) | 4/4 | [review](.superpowers/sdd/2026-12-27-c4-2-conformance-corpus/review.md) | — | — |
-| `C4.3` | Public API and contract documentation closure | `in_progress` | `C4.2` | [design](docs/superpowers/specs/2026-08-09-xplane-fdau-canonical-measurement-contracts-design.md) | [plan](docs/superpowers/plans/2026-12-27-c4-3-public-api-closure.md) | 0/4 | — | — | — |
+| `C4.3` | Public API and contract documentation closure | `verified` | `C4.2` | [design](docs/superpowers/specs/2026-08-09-xplane-fdau-canonical-measurement-contracts-design.md) | [plan](docs/superpowers/plans/2026-12-27-c4-3-public-api-closure.md) | 4/4 | [review](.superpowers/sdd/2026-12-27-c4-3-public-api-closure/review.md) | — | — |
 | `C4.4` | Built/installed artifact matrix and independent review | `specified` | `C4.3` | [design](docs/superpowers/specs/2026-08-09-xplane-fdau-canonical-measurement-contracts-design.md) | — | 0/5 | — | — | — |
 | `A1.1` | Acquisition-profile contracts | `queued` | `C4.4` | — | — | — | — | — | — |
 | `A1.2` | Consumer demand contracts and lifecycle | `queued` | `A1.1` | — | — | — | — | — | — |
@@ -385,13 +388,13 @@ recalculate its version from the published baseline and the selected scope.
 
 ### C4.3 — Public API and contract documentation closure
 
-- [ ] Root package remains version-only; semantic packages expose exact owned
-      names.
-- [ ] Documentation distinguishes measurement/binding, observation/sample,
-      FDAU/ARINC frames, and acquisition/operational quality.
-- [ ] Native FDR APIs and documentation remain unchanged and green.
-- [ ] Runtime import-boundary tests reject providers, hosts, networks, and
-      third-party imports.
+- [x] Root package remains version-only; semantic packages expose exact owned
+      names. — Evidence: [verification](.superpowers/sdd/2026-12-27-c4-3-public-api-closure/gate-1.md)
+- [x] Documentation distinguishes measurement/binding, observation/sample,
+      FDAU/ARINC frames, and acquisition/operational quality. — Evidence: [verification](.superpowers/sdd/2026-12-27-c4-3-public-api-closure/gate-2.md)
+- [x] Native FDR APIs and documentation remain unchanged and green. — Evidence: [verification](.superpowers/sdd/2026-12-27-c4-3-public-api-closure/gate-3.md)
+- [x] Runtime import-boundary tests reject providers, hosts, networks, and
+      third-party imports. — Evidence: [verification](.superpowers/sdd/2026-12-27-c4-3-public-api-closure/gate-4.md)
 
 ### C4.4 — Built/installed artifact matrix and independent review
 

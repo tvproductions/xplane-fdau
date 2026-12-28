@@ -1,24 +1,22 @@
 # C4.3 Public API and contract documentation closure
 
 - **Governance:** active
-- **Status:** draft
+- **Status:** approved
 - **Date:** 2026-12-27
 - **Decision owner:** Jeff / tvproductions
 - **Roadmap epic:** `C4`
 - **Roadmap children:** `C4.3`
-- **Approval:** —
+- **Approval:** 2026-12-27 — Jeff / tvproductions, [approval exchange](../../reviews/2026-12-27-c4-3-api-approval.md)
 
-## Proposed amendment for C4.3
+## Approved amendment for C4.3
 
-This draft amends the [approved contract design](./2026-08-09-xplane-fdau-canonical-measurement-contracts-design.md#public-api-and-errors).
-It proposes one change to the Python API. Put the four cross-family
-operations in `xplane_fdau.canonical` and keep the existing
-`xplane_fdau.contracts.canonical_bytes` behavior for current callers.
-[ADR-0001, edition 1](../../architecture/ADR-0001-001-canonical-operations.md)
-explains the dependency decision. Both proposals await approval.
+This amendment updates the [approved contract design](./2026-08-09-xplane-fdau-canonical-measurement-contracts-design.md#public-api-and-errors).
+The four cross-family helpers belong to `xplane_fdau.canonical`.
+Preserve the existing `xplane_fdau.contracts.canonical_bytes` behavior for current callers.
+[ADR-0001](../../architecture/ADR-0001-002-canonical-operations.md)
+records the approved dependency direction.
 
-The parent remains authoritative until approval. If adopted, this amendment
-changes only the helper ownership rows, their package re-exports and the
+This amendment changes only the helper ownership rows, their package re-exports and the
 addition of one public module to the package diagram. The parent still owns
 the four signatures and the five v1 wire formats. The four backlog gates and
 the additional dependency checks in `BACKLOG.md` apply. The first release

@@ -2,17 +2,19 @@
 id: ADR-0001
 title: Keep canonical operations above the model packages
 revision: 1
-state:
-decision_date:
+state: Current
+decision_date: 2026-12-27
 revision_date: 2026-12-27
-approved_by:
-approved_revision:
-approval_ref:
+approved_by: Jeff / tvproductions
+approved_revision: 1
+approval_ref: docs/reviews/2026-12-27-c4-3-api-approval.md
 ---
 
 # Keep canonical operations above the model packages
 
-Proposal for review, edition 1.
+Edition 1, approved 2026-12-27. See [edition 2](./ADR-0001-002-canonical-operations.md)
+for the editorial clarification and [approval evidence](../reviews/2026-12-27-c4-3-api-approval.md)
+for the original proposal and the decision owner's response.
 
 ## Context
 
@@ -39,7 +41,7 @@ reference creation with both contracts-first and measurements-first imports.
   assertions and 56 focused tests passed. Source lookup and the hash mock
   worked. This experiment covered one model and three operations.
 
-## Proposed decision
+## Decision
 
 Place the public operations that span families in `xplane_fdau.canonical`.
 This module depends on the four semantic packages. Each family owns its
@@ -68,5 +70,6 @@ construction or if two owners start maintaining different wire projections.
 
 ## Amendment history
 
-Edition 1 proposes the dependency boundary for C4.3. The approved parent
-continues to govern until the owner approves the decision and API amendment.
+Edition 1 was accepted on 2026-12-27. The state and approval fields, heading
+and links record the administrative transition from the reviewed proposal.
+Edition 2 keeps this decision and clarifies its rationale.

@@ -1,12 +1,12 @@
 # C4.3 Public API and contract documentation closure implementation plan
 
 - **Governance:** active
-- **Status:** in_progress
+- **Status:** completed
 - **Date:** 2026-12-27
 - **Roadmap child:** `C4.3`
 - **Source specification:** `docs/superpowers/specs/2026-08-09-xplane-fdau-canonical-measurement-contracts-design.md`
 - **Approval:** 2026-12-27 — Jeff approved the C4.3 plan in chat with “plan approved”. Direct execution with independent final review.
-- **Completion evidence:** —
+- **Completion evidence:** `.superpowers/sdd/2026-12-27-c4-3-public-api-closure/completion.md`
 
 > **For agentic workers:** After approval use `superpowers:subagent-driven-development` or `superpowers:executing-plans` as selected. Track the steps with checkboxes.
 
@@ -104,8 +104,8 @@ Use the wheel's `importlib.resources` inventory from the existing smoke runner. 
 - [x] Write `test_installed_canonical_operations`. Require the helper smoke to run in the real smoke flow after inventory. Omit the module, change a copied reference field, flip one byte and return the wrong digest in isolated controls. Each must fail independently. Run `tests.test_installed_smoke` for red.
 - [x] Define and invoke `smoke_canonical_operations() -> None` in the existing standalone smoke tool. Read the installed v1 resources from the checked package directory and exercise the inventory, both encoder paths, all document families, two entries, reference fields and seven hashes. Require identical source and installed results. Exercise fresh imports from the installation. Keep checkout-only helpers outside the smoke tool.
 - [x] Run `tests.test_installed_smoke tests.test_release_tool tests.test_schema_inventory tests.test_conformance_corpus tests.test_public_api`. Run `uv run --locked --all-groups ruff check src/xplane_fdau/canonical.py tools/installed_smoke.py tests`, `uv run --locked --all-groups ruff format --check src/xplane_fdau/canonical.py tools/installed_smoke.py tests` and `uv run --locked --all-groups ty check`. Commit `build: exercise the canonical surface in the installed distribution`.
-- [ ] Request independent whole-candidate review. Fix findings with regression proof. Record the settled HEAD and run `uv run --offline --frozen --all-groups python .codex/skills/hygiene/scripts/hygiene.py --keep-artifacts` once there. Require green included quality, docs, audit and inventory checks. Preserve both validated archive names and digests. Outside the checkout use `uv venv --offline --python 3.12.16 <env>` then `uv pip install --offline --no-deps --python <env-python> <validated-wheel>`. With the environment first on PATH run `<env-python> <worktree>/tools/installed_smoke.py 0.1.0`. Require zero exit and wheel-only origins.
-- [ ] Compare the real dependency paths with ADR-0001. Correct any drift before gate claims. Record exports and installed behavior for gate 1, executable examples and the strict site for gate 2, native comparison and tests for gate 3, and runtime controls and import checks for gate 4. Attach committed evidence and use the guarded lifecycle in order. At verified closeout update the release record through C4.3 with C4.4 pending. Re-run audit and next. Keep release and publication decisions separate.
+- [x] Request independent whole-candidate review. Fix findings with regression proof. Record the settled HEAD and run `uv run --offline --frozen --all-groups python .codex/skills/hygiene/scripts/hygiene.py --keep-artifacts` once there. Require green included quality, docs, audit and inventory checks. Preserve both validated archive names and digests. Outside the checkout use `uv venv --offline --python 3.12.16 <env>` then `uv pip install --offline --no-deps --python <env-python> <validated-wheel>`. With the environment first on PATH run `<env-python> <worktree>/tools/installed_smoke.py 0.1.0`. Require zero exit and wheel-only origins.
+- [x] Compare the real dependency paths with ADR-0001. Correct any drift before gate claims. Record exports and installed behavior for gate 1, executable examples and the strict site for gate 2, native comparison and tests for gate 3, and runtime controls and import checks for gate 4. Attach committed evidence and use the guarded lifecycle in order. At verified closeout update the release record through C4.3 with C4.4 pending. Re-run audit and next. Keep release and publication decisions separate.
 
 ## Planning review
 

@@ -1,0 +1,109 @@
+{
+  "child": "C4.3",
+  "date": "2026-12-27",
+  "revision": "4994287bc2698bb0cd7ba2e867b604b549933d0a",
+  "tree": "594073678ac05954c59a6bd8dc66ff6f77a21d39",
+  "technical_inputs": {
+    "src": "50d3c658e444995e7f7fcfebbee9df99eea5d8b5",
+    "tests": "9a346c4e72a98b8b0a930e54bec171a699e1f82b",
+    "docs/contracts": "d88e95ebb7b510501c1cd594bff41811e0d167c6",
+    "tools": "35471123840fc1a877210fe506b522b0caeb313c",
+    "pyproject.toml": "45a5716766fbe1a4a31d83668cbf6986d86bfe39",
+    "uv.lock": "f3c30bf1cd7e8590170204cb69454c8e813c0a86",
+    "docs/schemas": "0ab6726fd9dd659644a2255c4618903963dd3a0b",
+    "docs/reference": "e5c160d7650a25c784a82a281f05a17fe03c43fe",
+    "mkdocs.yml": "95e5c40e418c6aa3bbdf8ba33ec9c7804e57ad0f",
+    "README.md": "37a5df013761b32ae62e20ef7ddf452a69a5b58d",
+    "docs/index.md": "c31b51f3038b1abebb9096efbd4953d8708bbac7"
+  },
+  "review": {
+    "base": "537723098504c583eca911fd71cb65d0ae45f6f9",
+    "candidate": "8662af70407ab8eae1ef685d2b6b18aaac35d6dd",
+    "correction": "c9f556bc5034e061b75ab6b57e8807f5eaa3b952",
+    "reviewed_independently": true,
+    "initial_result": "changes requested",
+    "resolution": "Executor verified the corrections with new controls and external imports.",
+    "focused_before": 29,
+    "focused_after": 81,
+    "review_document": "review.md",
+    "governance_and_fixture_correction": "4994287bc2698bb0cd7ba2e867b604b549933d0a",
+    "focused_integration_checks": 2
+  },
+  "hygiene": {
+    "command": "uv run --offline --frozen --all-groups python .codex/skills/hygiene/scripts/hygiene.py --keep-artifacts",
+    "exit_code": 0,
+    "unittest_cases": 1074,
+    "duration_unittest_seconds": 421.223,
+    "strict_docs": true,
+    "backlog_findings": 0,
+    "lock_check": true,
+    "ruff": true,
+    "ty": true,
+    "archive_members_and_payloads": true,
+    "twine": true,
+    "retained_pair": true
+  },
+  "proof": {
+    "python": "3.12.16",
+    "technical_scope": "Reviewed candidate. Compare technical Git objects again for exact local integration. Administrative updates after validation are outside these runtime and packaging inputs.",
+    "external_smoke_exit": 0,
+    "isolated": true,
+    "first_imports": [
+      "contracts",
+      "measurements",
+      "bindings",
+      "acquisition",
+      "canonical"
+    ],
+    "owned_model_counts": [
+      20,
+      9,
+      8,
+      9
+    ],
+    "package_export_counts": [
+      36,
+      19,
+      18,
+      27
+    ],
+    "operations": [
+      "canonical_bytes",
+      "compute_content_hash",
+      "definition_ref",
+      "record_ref"
+    ],
+    "source_digests": {
+      "measurement_catalog": "b1778b9c7eb974c8b52cf3a4d0ea18f11338f55e4e2b5c3eea9a5ff819639366",
+      "measurement_catalog.entry": "f54509db50da50bd1c72c59ed3b4ce736d97ff31c16cdc07e5790ccd55a745b9",
+      "measurement_frame": "e52b31206ef2ae8d59428b271a2fbaaee0fac9591afb54de544e9d1236608a81",
+      "measurement_sample": "c3acc8325e585867795357a593551e35616fd306be4a63603315b9edb2730786",
+      "raw_observation": "64903f6b6d62750e6fb562eacb240b1efef76336f0b4ca44f41b1f3ab5941f83",
+      "source_binding_catalog": "d5d69356a00d583535462d4aaacf65eb01a1d350984a585fbffee373d2997860",
+      "source_binding_catalog.entry": "e49b97539bfcc6653648c80be2422320ad4c9413de63ef0a5aeb81b3901be19f"
+    },
+    "native_comparison": "git diff --exit-code a56e84d -- src/xplane_fdau/formats src/xplane_fdau/sinks docs/reference/native-fdr.md docs/usage/native-fdr.md",
+    "native_tests": 154,
+    "docs_and_public_api_tests": 34,
+    "model_test_context": "After standalone smoke and five import probes, supplied the test modules, vectors and development libraries for the schema fixture builder. All runtime package origins checked against the isolated wheel prefix.",
+    "version": "0.1.0",
+    "runtime_version": "0.1.0",
+    "wheel": "xplane_fdau-0.1.0-py3-none-any.whl",
+    "wheel_sha256": "0a0c4abd347357a997ee2cad1ac8d3842244e0d0f72f74e358934c842f71ff01",
+    "sdist": "xplane_fdau-0.1.0.tar.gz",
+    "sdist_sha256": "2b5c21a8fa310b90a03c6cb5c09ef03c4c66a5f86365c779a0cb3114dca07e65",
+    "invocations": [
+      "tools/installed_smoke.py 0.1.0",
+      "python -I -B with each first import, source and external installation",
+      "python -I -B with the operations and model unittest modules supplied outside the installed package"
+    ],
+    "wheel_only_package_origins": true,
+    "source_and_wheel_match": true,
+    "installed_operation_and_model_tests": 8,
+    "offline": true,
+    "runtime_dependencies": [],
+    "native_diff_exit": 0,
+    "forbidden_import_pairs": 22,
+    "import_contracts_kept": 4
+  }
+}

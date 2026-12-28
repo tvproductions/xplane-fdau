@@ -182,6 +182,7 @@ importlib.resources.files("xplane_fdau")
         for package in ("contracts", "measurements", "bindings", "acquisition"):
             with self.subTest(package=package):
                 self.assertTrue(any(path.startswith(package + "/") and not path.endswith("__init__.py") for path in sources))
+        self.assertIn("canonical.py", sources)
         self.assertEqual([], _dependency_paths(sources))
 
     def test_domain_guard_detects_absolute_and_relative_edges(self) -> None:

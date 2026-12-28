@@ -68,6 +68,7 @@ _EXPECTED_MODULES = (
     "xplane_fdau.conformance.__main__",
     "xplane_fdau.conformance._manifest",
     "xplane_fdau.conformance._runner",
+    "xplane_fdau.canonical",
     "xplane_fdau.contracts",
     "xplane_fdau.contracts._binary64",
     "xplane_fdau.contracts._content_hash",

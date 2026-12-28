@@ -21,6 +21,9 @@ from xplane_fdau.formats.xplane_fdr import FDRReader
 
 
 class InstalledSmokeTests(unittest.TestCase):
+    def test_canonical_module_inventory(self) -> None:
+        self.assertEqual(installed_smoke._EXPECTED_MODULES.count("xplane_fdau.canonical"), 1)
+
     def test_installed_schema_inventory(self) -> None:
         root = Path(xplane_fdau.__file__).parent
         installed_smoke.smoke_schema_inventory(root)

@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import ast
+import subprocess
+import sys
 import unittest
 from pathlib import Path
 
@@ -227,11 +229,39 @@ class PublicAPITests(unittest.TestCase):
         for name in names:
             self.assertIs(getattr(values, name), getattr(contracts, name))
 
-    def test_later_contract_apis_and_resources_are_absent(self) -> None:
+    def test_cold_canonical_imports(self) -> None:
+        """Model imports stay independent of the cross-family operations."""
+        for module in ("contracts", "measurements", "bindings", "acquisition", "canonical"):
+            with self.subTest(first=module):
+                check = f"""import sys
+import xplane_fdau.{module}
+assert ('xplane_fdau.canonical' in sys.modules) == (module_first == 'canonical')
+from xplane_fdau import canonical, contracts
+from xplane_fdau.measurements import loads_measurement_catalog_v1
+from pathlib import Path
+doc = loads_measurement_catalog_v1(Path('tests/fixtures/contracts/v1/canonical/measurement_catalog.json').read_bytes())
+assert canonical.definition_ref(doc.definitions[0]).definition_hash == doc.definitions[0].content_hash
+assert canonical.compute_content_hash(doc) == doc.content_hash
+assert canonical.definition_ref.__module__ == 'xplane_fdau.canonical'
+assert contracts.canonical_bytes({{}}) == b'{{}}\\n'
+"""
+                result = subprocess.run(
+                    [sys.executable, "-B", "-c", f"module_first={module!r}\n" + check],
+                    cwd=Path(__file__).resolve().parents[1],
+                    capture_output=True,
+                    text=True,
+                    check=False,
+                )
+                self.assertEqual(0, result.returncode, result.stderr)
+
+    def test_contracts_own_only_common_names_and_resources(self) -> None:
         for name in ("definition_ref", "record_ref", "compute_content_hash", "MeasurementCatalog", "RawObservation", "MeasurementFrame", "load_record"):
             with self.subTest(name=name):
                 self.assertFalse(hasattr(contracts, name))
             self.assertFalse(hasattr(xplane_fdau, name))
+        from xplane_fdau import canonical
+
+        self.assertEqual(["compute_content_hash", "definition_ref", "record_ref"], canonical.__all__)
         root = Path(__file__).parents[1] / "src/xplane_fdau/contracts"
         self.assertFalse((root / "schemas").exists())
         self.assertFalse((root / "fixtures").exists())

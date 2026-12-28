@@ -1,11 +1,11 @@
 # C4.3 Public API and contract documentation closure implementation plan
 
 - **Governance:** active
-- **Status:** draft
+- **Status:** approved
 - **Date:** 2026-12-27
 - **Roadmap child:** `C4.3`
 - **Source specification:** `docs/superpowers/specs/2026-08-09-xplane-fdau-canonical-measurement-contracts-design.md`
-- **Approval:** —
+- **Approval:** 2026-12-27 — Jeff approved the C4.3 plan in chat with “plan approved”. Direct execution with independent final review.
 - **Completion evidence:** —
 
 > **For agentic workers:** After approval use `superpowers:subagent-driven-development` or `superpowers:executing-plans` as selected. Track the steps with checkboxes.

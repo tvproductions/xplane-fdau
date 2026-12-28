@@ -1,0 +1,222 @@
+{
+  "child": "C4.4",
+  "date": "2026-12-28",
+  "candidate": "d23593e824057f0d1a25ed22f0f7746c6f8fe90c",
+  "tree": "112f9e227f7b5b7947221b54e8f80a660fae69d9",
+  "inputs": {
+    "src": "de00f2d698262d2788e541bfb7b08f12c6c2c0b2",
+    "tools": "35471123840fc1a877210fe506b522b0caeb313c",
+    "tests": "64ea6e90ea28c354e0a1f62b9361e974091b0af0",
+    "pyproject.toml": "45a5716766fbe1a4a31d83668cbf6986d86bfe39",
+    "uv.lock": "f3c30bf1cd7e8590170204cb69454c8e813c0a86",
+    "docs/contracts": "d88e95ebb7b510501c1cd594bff41811e0d167c6",
+    "docs/schemas": "0ab6726fd9dd659644a2255c4618903963dd3a0b",
+    "LICENSE": "877a0333433c7a88e9e9b4854892b2c828e34f7b",
+    "README.md": "37a5df013761b32ae62e20ef7ddf452a69a5b58d",
+    ".python-version": "5580b3d6526d8d340e22fc245364ae465747574a",
+    ".codex/skills/hygiene/scripts/hygiene.py": "5049b140940e7c304154e28e6da93fc47f21027b",
+    ".github/workflows/ci.yml": "7c4817770587eb95e3177dc721717d04faac1cfe",
+    "docs/superpowers/plans/2026-12-28-c4-4-artifact-matrix.md": "be30fd94e99ff3dd9c5872e7181d7b61b44c0d7d"
+  },
+  "distribution": {
+    "candidate": "d23593e824057f0d1a25ed22f0f7746c6f8fe90c",
+    "tree": "112f9e227f7b5b7947221b54e8f80a660fae69d9",
+    "baseline": "dbf1385f4c81c37976628c48628ff69ef78b3820",
+    "source_tree": "de00f2d698262d2788e541bfb7b08f12c6c2c0b2",
+    "lock": "1fc362853ad68b2876e126c88e27d6e969f49896c094871fa2b551f0d9655382",
+    "version": "0.1.0",
+    "host": "Windows-11-10.0.26300-SP0",
+    "python": "3.12.16",
+    "uv": "uv 0.14.0 (5fa93ac02 2026-12-17 x86_64-pc-windows-msvc)",
+    "sdist": {
+      "sha256": "ad448aef7cef7c36e6e5cf0fb0bfde53b07c2aa3043d1320f71dea4ade083644",
+      "size": 180798,
+      "members": 279,
+      "name": "xplane_fdau-0.1.0.tar.gz"
+    },
+    "smoke_sha256": "066eb5f10e05decfa8832d4cd2ce555a01ae513187cc464560b4cbbdf2569a04",
+    "package": {
+      "files": 144,
+      "sources": 72,
+      "schemas": [
+        "xplane_fdau/formats/xplane_fdr/schemas/fdr-record-config-v1.schema.json",
+        "xplane_fdau/schemas/measurement-catalog-v1.schema.json",
+        "xplane_fdau/schemas/measurement-frame-v1.schema.json",
+        "xplane_fdau/schemas/measurement-sample-v1.schema.json",
+        "xplane_fdau/schemas/raw-observation-v1.schema.json",
+        "xplane_fdau/schemas/source-binding-catalog-v1.schema.json"
+      ],
+      "mirrored_corpus_members": 130,
+      "package_members_sha256": "0039053c5368421cc606524bf740e90c03c8c98d8b3ed5befb1010cae3129a5f"
+    },
+    "hygiene": {
+      "sha256": "4b7d2c8c8816e5a665b3b97cddcc18ba81497e4ae634f0d632f4ea1f78b6d423",
+      "size": 230999,
+      "members": 149,
+      "inventory_sha256": "3ac3e7492fa5b7456bd61581f8422965d118aff6e31d03cdde52901ccf2fcf79",
+      "name": "xplane_fdau-0.1.0-py3-none-any.whl"
+    },
+    "direct": {
+      "sha256": "4b7d2c8c8816e5a665b3b97cddcc18ba81497e4ae634f0d632f4ea1f78b6d423",
+      "size": 230999,
+      "members": 149,
+      "inventory_sha256": "3ac3e7492fa5b7456bd61581f8422965d118aff6e31d03cdde52901ccf2fcf79",
+      "name": "xplane_fdau-0.1.0-py3-none-any.whl"
+    },
+    "rebuilt": {
+      "sha256": "4b7d2c8c8816e5a665b3b97cddcc18ba81497e4ae634f0d632f4ea1f78b6d423",
+      "size": 230999,
+      "members": 149,
+      "inventory_sha256": "3ac3e7492fa5b7456bd61581f8422965d118aff6e31d03cdde52901ccf2fcf79",
+      "name": "xplane_fdau-0.1.0-py3-none-any.whl"
+    },
+    "archive_bytes_identical": true
+  },
+  "cells": {
+    "windows-hygiene": {
+      "system": "windows",
+      "route": "hygiene",
+      "interpreter": "3.12.16",
+      "arch": "AMD64",
+      "wheel_sha256": "4b7d2c8c8816e5a665b3b97cddcc18ba81497e4ae634f0d632f4ea1f78b6d423",
+      "package_files": 144,
+      "ordered_cases": 64,
+      "corpus_sha256": "70e7bb86d76b1c9ad28412b8bf5447bba09e888aee7345d71a7bd2c23e21cc03",
+      "exit": 0,
+      "cli_recheck": 0,
+      "shared_input_inodes": [],
+      "installed_origins_relative_to_cell": {
+        "package": "isolated/Lib/site-packages/xplane_fdau",
+        "interpreter": "isolated/Scripts/python.exe",
+        "command": "isolated/Scripts/xplane-fdau.EXE",
+        "manifest": "isolated/Lib/site-packages/xplane_fdau/conformance/v1/manifest.json"
+      }
+    },
+    "windows-direct": {
+      "system": "windows",
+      "route": "direct",
+      "interpreter": "3.12.16",
+      "arch": "AMD64",
+      "wheel_sha256": "4b7d2c8c8816e5a665b3b97cddcc18ba81497e4ae634f0d632f4ea1f78b6d423",
+      "package_files": 144,
+      "ordered_cases": 64,
+      "corpus_sha256": "70e7bb86d76b1c9ad28412b8bf5447bba09e888aee7345d71a7bd2c23e21cc03",
+      "exit": 0,
+      "cli_recheck": 0,
+      "shared_input_inodes": [],
+      "installed_origins_relative_to_cell": {
+        "package": "isolated/Lib/site-packages/xplane_fdau",
+        "interpreter": "isolated/Scripts/python.exe",
+        "command": "isolated/Scripts/xplane-fdau.EXE",
+        "manifest": "isolated/Lib/site-packages/xplane_fdau/conformance/v1/manifest.json"
+      }
+    },
+    "windows-rebuilt": {
+      "system": "windows",
+      "route": "rebuilt",
+      "interpreter": "3.12.16",
+      "arch": "AMD64",
+      "wheel_sha256": "4b7d2c8c8816e5a665b3b97cddcc18ba81497e4ae634f0d632f4ea1f78b6d423",
+      "package_files": 144,
+      "ordered_cases": 64,
+      "corpus_sha256": "70e7bb86d76b1c9ad28412b8bf5447bba09e888aee7345d71a7bd2c23e21cc03",
+      "exit": 0,
+      "cli_recheck": 0,
+      "shared_input_inodes": [],
+      "installed_origins_relative_to_cell": {
+        "package": "isolated/Lib/site-packages/xplane_fdau",
+        "interpreter": "isolated/Scripts/python.exe",
+        "command": "isolated/Scripts/xplane-fdau.EXE",
+        "manifest": "isolated/Lib/site-packages/xplane_fdau/conformance/v1/manifest.json"
+      }
+    },
+    "linux-direct": {
+      "system": "linux",
+      "route": "direct",
+      "interpreter": "3.12.16",
+      "arch": "x86_64",
+      "wheel_sha256": "4b7d2c8c8816e5a665b3b97cddcc18ba81497e4ae634f0d632f4ea1f78b6d423",
+      "package_files": 144,
+      "ordered_cases": 64,
+      "corpus_sha256": "70e7bb86d76b1c9ad28412b8bf5447bba09e888aee7345d71a7bd2c23e21cc03",
+      "exit": 0,
+      "cli_recheck": 0,
+      "shared_input_inodes": [
+        [
+          "canonical/clock.json",
+          "canonical/measurement_frame.json"
+        ]
+      ],
+      "installed_origins_relative_to_cell": {
+        "package": "isolated/lib/python3.12/site-packages/xplane_fdau",
+        "interpreter": "isolated/bin/python",
+        "command": "isolated/bin/xplane-fdau",
+        "manifest": "isolated/lib/python3.12/site-packages/xplane_fdau/conformance/v1/manifest.json"
+      }
+    },
+    "linux-rebuilt": {
+      "system": "linux",
+      "route": "rebuilt",
+      "interpreter": "3.12.16",
+      "arch": "x86_64",
+      "wheel_sha256": "4b7d2c8c8816e5a665b3b97cddcc18ba81497e4ae634f0d632f4ea1f78b6d423",
+      "package_files": 144,
+      "ordered_cases": 64,
+      "corpus_sha256": "70e7bb86d76b1c9ad28412b8bf5447bba09e888aee7345d71a7bd2c23e21cc03",
+      "exit": 0,
+      "cli_recheck": 0,
+      "shared_input_inodes": [
+        [
+          "canonical/clock.json",
+          "canonical/measurement_frame.json"
+        ]
+      ],
+      "installed_origins_relative_to_cell": {
+        "package": "isolated/lib/python3.12/site-packages/xplane_fdau",
+        "interpreter": "isolated/bin/python",
+        "command": "isolated/bin/xplane-fdau",
+        "manifest": "isolated/lib/python3.12/site-packages/xplane_fdau/conformance/v1/manifest.json"
+      }
+    }
+  },
+  "review_scope": [
+    "BACKLOG.md",
+    "docs/superpowers/plans/2026-12-28-c4-4-artifact-matrix.md"
+  ],
+  "checks": {
+    "python": "3.12.16",
+    "focused_unittests": 91,
+    "full_unittests": 1075,
+    "offline_hygiene_exit": 0,
+    "source_candidate": "d23593e824057f0d1a25ed22f0f7746c6f8fe90c",
+    "default_linking": true,
+    "source_comparison": "tracked inventory, mirror bytes, uncompressed wheel bytes, metadata and RECORD",
+    "backend": "uv_build==0.14.0",
+    "isolated_archive_rebuild": "retained source archive only, no index or project sources, local SHA-256 checked build backend",
+    "backend_wheel_sha256": "5a951fa19257f078f820f691d5a04309ca4dfa17b799dc12ba539a3ff7cab141"
+  },
+  "commands": [
+    "uv run --offline --frozen --all-groups python .codex/skills/hygiene/scripts/hygiene.py --keep-artifacts",
+    "uv build --offline --no-sources --wheel --out-dir DIRECT .",
+    "uv build --offline --no-sources --no-config --no-index --find-links LOCAL_BACKEND --python 3.12.16 --wheel --out-dir REBUILT SDIST",
+    "uv run --offline --frozen --all-groups twine check --strict WHEEL",
+    "uv run --offline --frozen --all-groups python tools/release.py check-dist PAIR_DIRECTORY",
+    "uv venv --offline --python 3.12.16 ENV",
+    "uv pip install --offline --no-deps --python ENV_PYTHON WHEEL",
+    "ENV_PYTHON -I -B tools/installed_smoke.py 0.1.0"
+  ],
+  "probe": "Fresh external environment per cell. Assert sys.prefix, purelib, package, manifest, console script and imported module locations. Compare installed package paths and bytes with wheel members, excluding interpreter caches. Run the installed manifest, validate exact ordered results and revalidate the rewritten native file using the environment CLI.",
+  "publication": "Separate release review pending.",
+  "external_check_digests": {
+    "matrix-final.ps1": "59fc8e17999b3f1977dfef07edd22df961ad95d73e2464e1352a3791d0befda8",
+    "linux-final.sh": "6e61a487420f07a3e7240de4d52228cb639863cfef59465282a1d6d156288134",
+    "compare.py": "2fe6505d1aa1ba70f76214d69a9ccc9125bb5683468f82512baba1720816b007",
+    "probe.py": "da21f987680b2a3b2408f5696e237972ee5f4381eb580d5c1d64060081a78477",
+    "installed_smoke.py": "066eb5f10e05decfa8832d4cd2ce555a01ae513187cc464560b4cbbdf2569a04"
+  },
+  "diagnostics": [
+    "Two offline archive build attempts needed the pinned backend wheel in a local wheelhouse. The external rebuild used verified uv_build 0.14.0 with no sources or registry access.",
+    "The first Windows scratch smoke copy placed the environment below the test checkout boundary. All five recorded smoke cells used the source smoke or an identical separate workspace copy outside the environment with isolation preserved."
+  ],
+  "secondary_host": "Ubuntu 26.04 under WSL2, x86_64, native filesystem, uv default link mode"
+}

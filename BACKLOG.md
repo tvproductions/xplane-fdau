@@ -185,7 +185,7 @@ recalculate its version from the published baseline and the selected scope.
 | `C4.1` | Schema resource parity and version inventory | `verified` | `C3.5` | [design](docs/superpowers/specs/2026-08-09-xplane-fdau-canonical-measurement-contracts-design.md) | [plan](docs/superpowers/plans/2026-12-26-c4-1-schema-resource-parity.md) | 4/4 | [review](.superpowers/sdd/2026-12-26-c4-1-schema-resource-parity/review.md) | — | — |
 | `C4.2` | Accepted, rejected, and canonical conformance corpus | `verified` | `C4.1` | [design](docs/superpowers/specs/2026-08-09-xplane-fdau-canonical-measurement-contracts-design.md) | [plan](docs/superpowers/plans/2026-12-27-c4-2-conformance-corpus.md) | 4/4 | [review](.superpowers/sdd/2026-12-27-c4-2-conformance-corpus/review.md) | — | — |
 | `C4.3` | Public API and contract documentation closure | `verified` | `C4.2` | [design](docs/superpowers/specs/2026-08-09-xplane-fdau-canonical-measurement-contracts-design.md) | [plan](docs/superpowers/plans/2026-12-27-c4-3-public-api-closure.md) | 4/4 | [review](.superpowers/sdd/2026-12-27-c4-3-public-api-closure/review.md) | — | — |
-| `C4.4` | Built/installed artifact matrix and independent review | `in_progress` | `C4.3` | [design](docs/superpowers/specs/2026-08-09-xplane-fdau-canonical-measurement-contracts-design.md) | [plan](docs/superpowers/plans/2026-12-28-c4-4-artifact-matrix.md) | 0/5 | — | — | — |
+| `C4.4` | Built/installed artifact matrix and independent review | `reviewed` | `C4.3` | [design](docs/superpowers/specs/2026-08-09-xplane-fdau-canonical-measurement-contracts-design.md) | [plan](docs/superpowers/plans/2026-12-28-c4-4-artifact-matrix.md) | 5/5 | [review](.superpowers/sdd/2026-12-28-c4-4-artifact-matrix/review.md) | — | — |
 | `A1.1` | Acquisition-profile contracts | `queued` | `C4.4` | — | — | — | — | — | — |
 | `A1.2` | Consumer demand contracts and lifecycle | `queued` | `A1.1` | — | — | — | — | — | — |
 | `A1.3` | Demand compatibility, merge, and generation resolution | `queued` | `A1.2` | — | — | — | — | — | — |
@@ -398,14 +398,14 @@ recalculate its version from the published baseline and the selected scope.
 
 ### C4.4 — Built/installed artifact matrix and independent review
 
-- [ ] Complete `unittest` and repository quality gates pass.
-- [ ] Fresh wheel/sdist contain exact schemas, fixtures/resources, and no runtime
-      dependency or provider content.
-- [ ] Installed-wheel smoke passes on supported Python 3.12 outside the
-      checkout.
-- [ ] Independent review has no unresolved load-bearing finding.
-- [ ] Record the exact `0.1.0` candidate revision and artifact hashes for the
-      separate release review and publication decision.
+- [x] Complete `unittest` and repository quality gates pass. — Evidence: [verification](.superpowers/sdd/2026-12-28-c4-4-artifact-matrix/gate-1.md)
+- [x] Fresh wheel/sdist contain exact schemas, fixtures/resources, and no runtime
+      dependency or provider content. — Evidence: [verification](.superpowers/sdd/2026-12-28-c4-4-artifact-matrix/gate-2.md)
+- [x] Installed-wheel smoke passes on supported Python 3.12 outside the
+      checkout. — Evidence: [verification](.superpowers/sdd/2026-12-28-c4-4-artifact-matrix/gate-3.md)
+- [x] Independent review has no unresolved load-bearing finding. — Evidence: [verification](.superpowers/sdd/2026-12-28-c4-4-artifact-matrix/gate-4.md)
+- [x] Record the exact `0.1.0` candidate revision and artifact hashes for the
+      separate release review and publication decision. — Evidence: [verification](.superpowers/sdd/2026-12-28-c4-4-artifact-matrix/gate-5.md)
 
 ### D1.1 — Canonical C1–C4 design approval
 

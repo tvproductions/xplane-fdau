@@ -229,6 +229,259 @@ class PublicAPITests(unittest.TestCase):
         for name in names:
             self.assertIs(getattr(values, name), getattr(contracts, name))
 
+    def test_canonical_exports(self) -> None:
+        """Verify each owning module against the reviewed export rows."""
+        import importlib
+        import inspect
+        from typing import get_type_hints
+
+        from xplane_fdau import canonical
+
+        self.assertEqual(["canonical_bytes", "compute_content_hash", "definition_ref", "record_ref"], canonical.__all__)
+        rows = {
+            "xplane_fdau.contracts.errors": [
+                "FDAUContractError",
+                "ContractParseError",
+                "ContractShapeError",
+                "ContractValidationError",
+                "CanonicalJSONError",
+                "UnsupportedContractVersionError",
+                "ContractHashError",
+            ],
+            "xplane_fdau.contracts.identity": ["AlgorithmRef", "DefinitionRef", "RecordRef"],
+            "xplane_fdau.contracts.provenance": ["Authority", "ProvenanceSource", "ProducerIdentity", "ProviderIdentity", "AdapterIdentity"],
+            "xplane_fdau.contracts.values": [
+                "ValueRepresentation",
+                "ScalarRepresentation",
+                "RetentionStatus",
+                "InlineValue",
+                "PayloadReference",
+                "PayloadSpec",
+                "RepresentationSpec",
+                "ShapeSpec",
+                "UnitSpec",
+            ],
+            "xplane_fdau.contracts.timing": [
+                "ClockKind",
+                "ClockUnit",
+                "ReplayState",
+                "ClockDomain",
+                "ClockReading",
+                "ClockAnchor",
+                "UtcInstant",
+                "ObservationTiming",
+                "SourceTiming",
+                "compare_clock_readings",
+                "difference_clock_readings_ns",
+            ],
+            "xplane_fdau.contracts.canonical_json": ["canonical_bytes"],
+            "xplane_fdau.measurements.models": [
+                "ValidityState",
+                "QualityFlag",
+                "EnumerationMemberKind",
+                "InterpolationPolicy",
+                "DiscontinuityPolicy",
+                "Sensitivity",
+                "AxisSpec",
+                "CoordinateSpec",
+                "NumericSpec",
+                "EnumerationMember",
+                "EnumerationSpec",
+                "FreshnessSpec",
+                "ApplicabilitySelector",
+                "MeasurementDefinition",
+                "MeasurementCatalog",
+            ],
+            "xplane_fdau.measurements.io": [
+                "load_measurement_catalog_v1",
+                "loads_measurement_catalog_v1",
+                "dump_measurement_catalog_v1",
+                "dumps_measurement_catalog_v1",
+            ],
+            "xplane_fdau.bindings.models": [
+                "CompanionRole",
+                "FailureCondition",
+                "FailureDisposition",
+                "AcquisitionPhase",
+                "BindingReplayPolicy",
+                "BindingInputRef",
+                "CompanionSource",
+                "TransformInput",
+                "TransformStep",
+                "FailurePolicy",
+                "SourceSpec",
+                "SourceBindingDefinition",
+                "SourceBindingCatalog",
+            ],
+            "xplane_fdau.bindings.io": [
+                "load_source_binding_catalog_v1",
+                "loads_source_binding_catalog_v1",
+                "dump_source_binding_catalog_v1",
+                "dumps_source_binding_catalog_v1",
+            ],
+            "xplane_fdau.bindings.validation": ["validate_binding_catalog"],
+            "xplane_fdau.acquisition.models": [
+                "RawAbsentReason",
+                "ObservationStatus",
+                "NormalizedAbsentReason",
+                "RawValueEvidence",
+                "RawObservation",
+                "AppliedTransform",
+                "ObservationLineage",
+                "Normalization",
+                "DerivationInput",
+                "Derivation",
+                "MeasurementSample",
+                "MeasurementFrame",
+            ],
+            "xplane_fdau.acquisition.io": [
+                "load_raw_observation_v1",
+                "loads_raw_observation_v1",
+                "dump_raw_observation_v1",
+                "dumps_raw_observation_v1",
+                "load_measurement_sample_v1",
+                "loads_measurement_sample_v1",
+                "dump_measurement_sample_v1",
+                "dumps_measurement_sample_v1",
+                "load_measurement_frame_v1",
+                "loads_measurement_frame_v1",
+                "dump_measurement_frame_v1",
+                "dumps_measurement_frame_v1",
+            ],
+            "xplane_fdau.acquisition.validation": ["validate_sample", "validate_sample_closure", "validate_frame"],
+        }
+        self.assertEqual(14, len(rows))
+        for module, names in rows.items():
+            owner = importlib.import_module(module)
+            family = importlib.import_module(module.rpartition(".")[0])
+            self.assertCountEqual(names, owner.__all__)
+            for name in names:
+                self.assertIs(getattr(owner, name), getattr(family, name))
+        inventories = {
+            "contracts": [
+                "FDAUContractError",
+                "ContractParseError",
+                "ContractShapeError",
+                "ContractValidationError",
+                "CanonicalJSONError",
+                "UnsupportedContractVersionError",
+                "ContractHashError",
+                "DefinitionRef",
+                "RecordRef",
+                "AlgorithmRef",
+                "Authority",
+                "ProvenanceSource",
+                "ProducerIdentity",
+                "ProviderIdentity",
+                "AdapterIdentity",
+                "ValueRepresentation",
+                "ScalarRepresentation",
+                "RetentionStatus",
+                "InlineValue",
+                "PayloadReference",
+                "PayloadSpec",
+                "RepresentationSpec",
+                "ShapeSpec",
+                "UnitSpec",
+                "ClockKind",
+                "ClockUnit",
+                "ReplayState",
+                "ClockDomain",
+                "ClockReading",
+                "ClockAnchor",
+                "UtcInstant",
+                "ObservationTiming",
+                "SourceTiming",
+                "compare_clock_readings",
+                "difference_clock_readings_ns",
+                "canonical_bytes",
+            ],
+            "measurements": [
+                "ValidityState",
+                "QualityFlag",
+                "EnumerationMemberKind",
+                "InterpolationPolicy",
+                "DiscontinuityPolicy",
+                "Sensitivity",
+                "AxisSpec",
+                "CoordinateSpec",
+                "NumericSpec",
+                "EnumerationMember",
+                "EnumerationSpec",
+                "FreshnessSpec",
+                "ApplicabilitySelector",
+                "MeasurementDefinition",
+                "MeasurementCatalog",
+                "load_measurement_catalog_v1",
+                "loads_measurement_catalog_v1",
+                "dump_measurement_catalog_v1",
+                "dumps_measurement_catalog_v1",
+            ],
+            "bindings": [
+                "CompanionRole",
+                "FailureCondition",
+                "FailureDisposition",
+                "AcquisitionPhase",
+                "BindingReplayPolicy",
+                "BindingInputRef",
+                "CompanionSource",
+                "TransformInput",
+                "TransformStep",
+                "FailurePolicy",
+                "SourceSpec",
+                "SourceBindingDefinition",
+                "SourceBindingCatalog",
+                "load_source_binding_catalog_v1",
+                "loads_source_binding_catalog_v1",
+                "dump_source_binding_catalog_v1",
+                "dumps_source_binding_catalog_v1",
+                "validate_binding_catalog",
+            ],
+            "acquisition": [
+                "RawAbsentReason",
+                "ObservationStatus",
+                "NormalizedAbsentReason",
+                "RawValueEvidence",
+                "RawObservation",
+                "AppliedTransform",
+                "ObservationLineage",
+                "Normalization",
+                "DerivationInput",
+                "Derivation",
+                "MeasurementSample",
+                "MeasurementFrame",
+                "load_raw_observation_v1",
+                "loads_raw_observation_v1",
+                "dump_raw_observation_v1",
+                "dumps_raw_observation_v1",
+                "load_measurement_sample_v1",
+                "loads_measurement_sample_v1",
+                "dump_measurement_sample_v1",
+                "dumps_measurement_sample_v1",
+                "load_measurement_frame_v1",
+                "loads_measurement_frame_v1",
+                "dump_measurement_frame_v1",
+                "dumps_measurement_frame_v1",
+                "validate_sample",
+                "validate_sample_closure",
+                "validate_frame",
+            ],
+        }
+        for family, names in inventories.items():
+            self.assertEqual(names, importlib.import_module(f"xplane_fdau.{family}").__all__)
+        for name in canonical.__all__:
+            fn = getattr(canonical, name)
+            self.assertEqual("xplane_fdau.canonical", fn.__module__)
+            params = inspect.signature(fn).parameters
+            self.assertEqual(["value"], list(params))
+            self.assertIs(params["value"].kind, inspect.Parameter.POSITIONAL_OR_KEYWORD)
+            self.assertIs(params["value"].default, inspect.Parameter.empty)
+            self.assertEqual({"value", "return"}, get_type_hints(fn).keys())
+            self.assertFalse(hasattr(xplane_fdau, name))
+        for module in (contracts, contracts.identity, contracts.canonical_json):
+            for name in ("definition_ref", "record_ref", "compute_content_hash"):
+                self.assertFalse(hasattr(module, name))
+
     def test_cold_canonical_imports(self) -> None:
         """Model imports stay independent of the cross-family operations."""
         for module in ("contracts", "measurements", "bindings", "acquisition", "canonical"):
@@ -242,6 +495,7 @@ from pathlib import Path
 doc = loads_measurement_catalog_v1(Path('tests/fixtures/contracts/v1/canonical/measurement_catalog.json').read_bytes())
 assert canonical.definition_ref(doc.definitions[0]).definition_hash == doc.definitions[0].content_hash
 assert canonical.compute_content_hash(doc) == doc.content_hash
+assert canonical.canonical_bytes(doc) == Path('tests/fixtures/contracts/v1/canonical/measurement_catalog.json').read_bytes()
 assert canonical.definition_ref.__module__ == 'xplane_fdau.canonical'
 assert contracts.canonical_bytes({{}}) == b'{{}}\\n'
 """
@@ -259,9 +513,6 @@ assert contracts.canonical_bytes({{}}) == b'{{}}\\n'
             with self.subTest(name=name):
                 self.assertFalse(hasattr(contracts, name))
             self.assertFalse(hasattr(xplane_fdau, name))
-        from xplane_fdau import canonical
-
-        self.assertEqual(["compute_content_hash", "definition_ref", "record_ref"], canonical.__all__)
         root = Path(__file__).parents[1] / "src/xplane_fdau/contracts"
         self.assertFalse((root / "schemas").exists())
         self.assertFalse((root / "fixtures").exists())

@@ -1,11 +1,11 @@
 # C4.4 Built and installed artifact matrix and independent review
 
 - **Governance:** active
-- **Status:** draft
+- **Status:** in_progress
 - **Date:** 2026-12-28
 - **Roadmap child:** `C4.4`
 - **Source specification:** `docs/superpowers/specs/2026-08-09-xplane-fdau-canonical-measurement-contracts-design.md`
-- **Approval:** —
+- **Approval:** 2026-12-28 — Jeff approved the Windows-first matrix in chat. Direct execution with independent code and artifact review.
 - **Completion evidence:** —
 
 **Goal.** Give the release reviewer a reproducible answer to one question.
@@ -28,7 +28,7 @@ uploads and GitHub releases have separate authority.
   `dbf1385f4c81c37976628c48628ff69ef78b3820`. The default Linux installation passed
   outside the checkout. The guarded handoff cleared C4.3, confirmed
   `write_plan child=C4.4`, then selected C4.4 with all five gates open.
-- [ ] Obtain explicit plan approval. Record its date, owner and execution method
+- [x] Obtain explicit plan approval. Record its date, owner and execution method
   in this file. Confirm the dedicated worktree descends from the verified revision.
   Set the plan to approved and link it in the guarded transition to planned.
   Record the plan as in progress before implementation. Commit the reviewed
@@ -51,8 +51,8 @@ Keep generated archives and environments outside the worktree.
 - [ ] Review the five acceptance gates in `BACKLOG.md`
   against the design and the release validator. Inspect the package allowlist,
   schema and corpus mirrors, archive metadata, RECORD hashes, and installed
-  origin checks. Check source, sdist, direct wheel, rebuilt wheel and both
-  installations separately. Identify any check that can pass by reading the checkout.
+  origin checks. Trace each of the three builds and five installations back to
+  its inputs. Identify any check that can pass by reading the checkout.
 - [ ] Run the focused controls below. Require both the shared-file regression and
   repeated-input rejection. Confirm malformed resources, changed schema and corpus
   bytes, unsafe members, extra provider files and runtime requirements are detected.
@@ -70,99 +70,157 @@ uv run --locked --all-groups python -m unittest -v tests.test_conformance_manife
   `test: close gaps in contract artifact verification`. Escalate any wire,
   dependency, package-layout or public API change for scope review.
 
-## Task 2 — Review and freeze the candidate (gate 4)
+## Task 2 — Review the code and freeze the candidate (gate 4, first pass)
 
-- [ ] Request independent whole-candidate review against the approved design,
-  all five backlog gates and the C1.1–C4.3 evidence. Have the reviewer compare
-  actual inventory and dependency boundaries with the contract, inspect the
-  Linux regression, and trace each installed test back to an archive. Record
-  base, reviewed HEAD, reviewer, commands, findings and disposition in `review.md`.
-- [ ] Resolve material findings with failing regression coverage and green
-  focused checks. Obtain independent re-review of affected changes. With zero
-  open load-bearing findings, record clean `git status --porcelain`, `git rev-parse HEAD`,
-  `git rev-parse HEAD^{tree}` and exact input revisions before the full gate.
-  Treat a change to a build, runtime, fixture, test or validation input as stale
-  evidence. Repeat affected review and proof on the new candidate.
+- [ ] Have an independent reviewer check the approved design, the C1.1–C4.3
+  evidence and all five gates against the code and tests. Inspect package ownership,
+  dependency boundaries, the Linux shared-file regression and import isolation.
+  Record the base, reviewed HEAD, reviewer, commands and findings in `review.md`.
+  Gate 4 stays open until the reviewer has examined the built and installed results.
+- [ ] Resolve material findings and obtain independent re-review. Record a clean
+  `git status --porcelain`, `git rev-parse HEAD`, `git rev-parse 'HEAD^{tree}'`,
+  backend pin and lock digest. Repeat affected checks and review if a build,
+  runtime, resource, test or validation input changes.
 
-## Task 3 — Validate source and both build paths (gates 1 and 2)
+## Task 3 — Build the candidate and compare its contents (gates 1 and 2)
 
-- [ ] Record Windows or Linux host, architecture, `uv --version` (0.14.0),
-  `uv run --locked python -VV` (3.12.16), backend pin and lock digest. Use one
-  complete hygiene run at the reviewed SHA. Retain the actual validated pair.
+Windows is the primary build and verification host. Build once per route at
+the reviewed revision. Transfer the same wheel files to Linux so an installation
+difference can be traced to the host or installer. Keep each output directory
+separate because all three wheels have the same filename.
+
+| Build | Input | Purpose |
+| --- | --- | --- |
+| Hygiene pair | Clean checkout, default uv build | Retain this exact wheel and source archive for release review. |
+| Direct wheel | Clean checkout, explicit wheel-only build | Check which files the checkout supplies. |
+| Rebuilt wheel | Retained source archive in an external directory | Prove a downstream builder can recreate the wheel using the archive alone. |
+
+- [ ] Record the Windows version, architecture, `uv --version` (0.14.0) and
+  `uv run --locked python -VV` (3.12.16). Run complete hygiene once on the
+  reviewed commit. Stop on any nonzero exit. Retain the validated pair.
 
 ```powershell
 uv run --offline --frozen --all-groups python .codex/skills/hygiene/scripts/hygiene.py --keep-artifacts
 ```
 
-- [ ] Gate 1 requires exit zero from the lock, audit, strict docs and quality
-  checks including Ruff, ty and the entire unittest suite. Record counts, skips,
-  warnings, duration and commands. Preserve any failure and investigate it.
-- [ ] Set `$pair` to the retained directory. Validate exactly one
-  `xplane_fdau-0.1.0-py3-none-any.whl` and `xplane_fdau-0.1.0.tar.gz`.
-  Check exact paths and bytes for the five canonical schemas, native FDR schema,
-  corpus v1 manifest and fixtures, modules and type marker. Compare mirrored
-  resources, metadata, version, license, CLI entry point and RECORD. Require
-  empty runtime dependencies and exclude provider, cache and checkout content.
-- [ ] In a new external directory with the project and user Python paths cleared,
-  build only from the retained sdist with the pinned backend. Use a fresh
-  `$rebuilt` directory and absolute paths. Keep the original pair intact. For the external commands set
-  `$pair` and `$rebuilt` to distinct absolute directories and pre-create the empty rebuild directory.
+- [ ] For gate 1 retain the lock, audit, strict docs and quality results,
+  including Ruff, ty and all unittest counts, skips, warnings and duration.
+- [ ] For gate 2 set `$pair` to the retained directory. Set `$direct` and
+  `$rebuilt` to distinct empty external directories. Use absolute paths.
+  Record the original wheel and sdist digests before further work. Build the
+  direct wheel from the worktree root.
 
 ```powershell
 $sdist = Join-Path $pair 'xplane_fdau-0.1.0.tar.gz'
 $wheelName = 'xplane_fdau-0.1.0-py3-none-any.whl'
-uv build --offline --no-sources --wheel --out-dir $rebuilt $sdist
-Get-FileHash -Algorithm SHA256 -LiteralPath $sdist,(Join-Path $pair $wheelName),(Join-Path $rebuilt $wheelName)
+Get-FileHash -Algorithm SHA256 -LiteralPath $sdist,(Join-Path $pair $wheelName)
+uv build --offline --no-sources --wheel --out-dir $direct .
+if ($LASTEXITCODE) { throw 'Direct build failed' }
 ```
 
-- [ ] Compare both wheel inventories and uncompressed bytes using Python 3.12
-  `zipfile`. Require identical files, metadata and RECORD. Inspect duplicates
-  before comparing names. Record each archive digest independently. If archive
-  hashes differ, explain the precise container differences and block any
-  unexplained drift. Use `Copy-Item -LiteralPath $sdist -Destination $rebuilt` and verify the
-  copy against the original sdist digest. Run the following from the worktree. Never overwrite the
-  original archives.
+- [ ] In an empty working directory outside every checkout, clear PYTHONPATH
+  and PYTHONHOME. Build the third wheel solely from the original sdist.
+  Keep the original pair intact.
 
 ```powershell
-uv run --offline --frozen --all-groups twine check --strict "$rebuilt/$wheelName"
-uv run --offline --frozen --all-groups python tools/release.py check-dist $rebuilt
+uv build --offline --no-sources --wheel --out-dir $rebuilt $sdist
+if ($LASTEXITCODE) { throw 'Source archive rebuild failed' }
+Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $direct $wheelName),(Join-Path $rebuilt $wheelName)
 ```
 
-## Task 4 — Exercise each installed wheel (gate 3)
+- [ ] From the worktree, validate each comparison wheel with a verified copy
+  of the original sdist. Require zero exit from each native command.
 
-- [ ] Repeat the following sequence for the direct wheel and the sdist-built
-  wheel in separate new environments outside every checkout. Set `$wheel` to
-  the absolute verified archive, `$envDir` to a fresh external path, `$smoke`
-  to the absolute path of `tools/installed_smoke.py`, and run in a fresh shell
-  from the external directory. Clear PYTHONPATH and PYTHONHOME. Require default
-  uv linking on Linux. Record the actual link behavior. Use the same supported
-  patch on the Windows host. Capture the interpreter and CLI origins.
+```powershell
+foreach ($dir in @($direct, $rebuilt)) {
+    $copy = Join-Path $dir (Split-Path -Leaf $sdist)
+    Copy-Item -LiteralPath $sdist -Destination $copy -ErrorAction Stop
+    if ((Get-FileHash $copy).Hash -ne (Get-FileHash $sdist).Hash) { throw 'sdist digest changed' }
+    uv run --offline --frozen --all-groups twine check --strict (Join-Path $dir $wheelName)
+    if ($LASTEXITCODE) { throw "Metadata check failed in $dir" }
+    uv run --offline --frozen --all-groups python tools/release.py check-dist $dir
+    if ($LASTEXITCODE) { throw "Archive check failed in $dir" }
+}
+```
+
+- [ ] Check every archive against the source inventory. Compare canonical and
+  native schemas, corpus v1 resources and mirrors, modules, type marker, version,
+  license, CLI entry point, metadata and wheel RECORD hashes. Require zero runtime
+  dependencies and reject provider files, caches and checkout-only content.
+- [ ] Use Python 3.12 `zipfile` to reject duplicate members before comparing
+  names and uncompressed bytes across all three wheels, including metadata and
+  RECORD. Record every SHA-256 by build route, even for equal hashes. Explain
+  any container-only differences. Block on unexpected payload or digest drift.
+
+## Task 4 — Install the verified files and review the results (gates 3 and 4)
+
+- [ ] Run these five required checks. Verify each archive's SHA-256 against
+  Task 3 immediately before installation. Use a fresh environment and external
+  working directory per cell. A failed or missing result leaves gate 3 open.
+
+| Wheel | Windows, primary host | Linux, default uv linking |
+| --- | --- | --- |
+| Retained hygiene wheel | Full smoke on the proposed release file | — |
+| Direct checkout wheel | Full smoke | Full smoke |
+| Wheel rebuilt from retained sdist | Full smoke | Full smoke |
+
+The Windows run exercises the exact wheel retained for release review.
+The other four runs compare the same files across hosts. Compare the two
+routes on Windows first, then compare each wheel with its Linux result.
+Record which step diverged: build, installation, import, resource read or CLI.
+The earlier Linux CI run establishes the starting point for C4.4. Each row
+above needs evidence from the frozen candidate.
+
+- [ ] Use the same uv and Python pins on both systems. Clear PYTHONPATH,
+  PYTHONHOME and UV_LINK_MODE in each fresh shell. Set the wheel, environment
+  and `tools/installed_smoke.py` paths to absolute paths. Use native Windows
+  paths and the environment's own console script. Record actual link behavior.
 
 ```powershell
 uv venv --offline --python 3.12.16 $envDir
+if ($LASTEXITCODE) { throw 'Could not create isolated environment' }
 $scripts = Join-Path $envDir 'Scripts'
 $python = Join-Path $scripts 'python.exe'
 uv pip install --offline --no-deps --python $python $wheel
+if ($LASTEXITCODE) { throw 'Wheel installation failed' }
 $env:PATH = $scripts + [IO.Path]::PathSeparator + $env:PATH
 & $python -I -B $smoke 0.1.0
+if ($LASTEXITCODE) { throw 'Installed smoke failed' }
 ```
 
-- [ ] On Linux use `bin/python` and `PATH="$envDir/bin:$PATH"`, call the
-  absolute installed interpreter with `-I -B`, and run the same smoke script.
-  Require zero exit, installed module and manifest origins under the environment,
-  64 ordered passing conformance results, installed schema bytes and CLI
-  round trips. Compare the installed package inventory against its own wheel
-  excluding installer-generated caches. Fail if an editable install or checkout
-  satisfies the imports. Record proof for each wheel separately.
-- [ ] Give the reviewer the archive hashes and installed results. Reopen gate 4
-  review for unresolved differences. Preserve the exact tested files for the
-  separate release decision.
+- [ ] On Linux use a native filesystem with the uv cache and environment on
+  the same volume. Record whether the two equal canonical fixtures share an
+  inode. Keep the hard-link regression in Task 1 even when an installer copies
+  files. Investigate failures under the original link mode.
+
+```bash
+set -eu
+unset PYTHONPATH PYTHONHOME UV_LINK_MODE
+uv venv --offline --python 3.12.16 "$envDir"
+uv pip install --offline --no-deps --python "$envDir/bin/python" "$wheel"
+export PATH="$envDir/bin:$PATH"
+"$envDir/bin/python" -I -B "$smoke" 0.1.0
+```
+
+- [ ] Capture OS, interpreter, package, manifest and CLI origins, command and
+  exit code for every cell. Confirm installed package files match the verified
+  wheel apart from installer caches. Require the 64 ordered conformance passes,
+  installed schema checks and native CLI round trips. Reject checkout or
+  editable imports. Preserve the failed command and output if any check fails.
+- [ ] For gate 4, have the independent reviewer reconcile the frozen revision,
+  all archive hashes, the wheel comparisons and all five installed results.
+  Record a separate dated decision in `review.md`. Resolve and re-review
+  material findings. Require independent acceptance with no unresolved
+  load-bearing finding before closing gate 4. Recheck any evidence affected
+  by corrections.
 
 ## Task 5 — Bind evidence and close the child (gate 5)
 
 - [ ] Record the exact candidate commit and tree, tool versions, OS, commands,
-  results, wheel and sdist names, sizes and SHA-256 values in `verification.json`.
-  Identify the rebuilt wheel separately. Include the isolated environment
+  results and the name, size and SHA-256 of each archive in `verification.json`.
+  Label the hygiene wheel and sdist as the release-review pair. Give the direct
+  and rebuilt wheels separate entries. Link each install to its build route,
+  host and exact tested digest. Include the isolated environment
   origins and installed results. Rehash retained files and reconcile against
   validation output before closing. Identify the reviewed release inputs if
   a later commit only records evidence. Exclude later technical changes.
@@ -194,9 +252,9 @@ $env:PATH = $scripts + [IO.Path]::PathSeparator + $env:PATH
 | Backlog gate | Task and evidence | Assessment |
 | --- | --- | --- |
 | 1 | Task 3, full hygiene transcript and test count | Aligned |
-| 2 | Tasks 1 and 3, inventory and sdist rebuild | Aligned |
-| 3 | Task 4, isolated smoke for each wheel | Aligned |
-| 4 | Tasks 2 and 4, independent review and resolution | Aligned |
+| 2 | Tasks 1 and 3, hygiene pair, checkout wheel and external sdist rebuild | Aligned |
+| 3 | Task 4, three Windows and two Linux installations | Aligned |
+| 4 | Tasks 2 and 4, independent code review and artifact sign-off | Aligned |
 | 5 | Task 5, revision and archive digests | Aligned |
 
 All five gates have a verification step. The plan covers the existing 0.1.0

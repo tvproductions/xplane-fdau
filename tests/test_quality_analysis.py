@@ -236,7 +236,8 @@ class AnalysisExecutionTests(unittest.TestCase):
         from tests.test_quality_secrets import finding
 
         paths = [str(i) * 13000 for i in range(3)]
-        for statuses, expected in (((0, 0, 0), 0), ((1, 0, 0), 1), ((1, 3, 0), 2), ((7, 2, 3), 2)):
+        statuses_set = (((0, 0, 0), 0), ((1, 0, 0), 1), ((1, 3, 0), 2), ((7, 2, 3), 2))
+        for statuses, expected in statuses_set:
             with self.subTest(statuses=statuses):
                 executed = []
                 codes = iter(statuses)
@@ -251,6 +252,7 @@ class AnalysisExecutionTests(unittest.TestCase):
                 steps = (quality.COMMANDS["security"][1], quality.Step("report", ("report",)))
                 self.assertEqual(expected, quality.quality_analysis.run_analysis(steps, runner))
                 self.assertEqual([*paths, "report"], executed)
+        self.assertEqual(3 * len(statuses_set), readable.call_count)
 
     @override
     def setUp(self) -> None:

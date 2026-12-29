@@ -42,9 +42,8 @@ class AnalysisStep(Protocol):
         """Return the argument vector without shell interpretation."""
         ...
 
-    @property
-    def tracked_paths(self) -> tuple[str, ...]:
-        """Return optional Git-tracked scopes appended to this command."""
+    def execute(self, runner: quality_secrets.Runner) -> int:
+        """Execute the check with the same protections as the focused gate."""
         ...
 
 
@@ -271,7 +270,7 @@ def run_analysis(steps: Sequence[AnalysisStep], runner: quality_secrets.Runner =
     for step in steps:
         try:
             print(f"==> {step.name}: {' '.join(step.command)}", flush=True)
-            code = quality_secrets.run_scan(step.command, step.tracked_paths, runner) if step.tracked_paths else runner(step.command, check=False).returncode
+            code = step.execute(runner)
             result = max(result, 0 if code == 0 else 1 if code == 1 else 2)
         except (OSError, UnicodeError) as error:
             print(f"{step.name}: {error}", file=sys.stderr)

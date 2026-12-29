@@ -48,6 +48,7 @@ class TrackedCommandTests(unittest.TestCase):
 
         self.assertEqual(0, quality.run_steps([SCAN], runner))
         self.assertEqual(paths, observed)
+        self.assertEqual(len(paths), readable.call_count)
 
     def test_empty_failed_and_malformed_inventories_do_not_scan(self):
         for response in (git_result(b""), git_result(b"x", 7), git_result(b"\xff\0"), git_result(b"unfinished")):
@@ -80,10 +81,11 @@ class TrackedCommandTests(unittest.TestCase):
 
         self.assertEqual(2, quality.run_steps([SCAN], runner))
         self.assertEqual(paths, calls)
+        self.assertEqual(len(paths), readable.call_count)
 
 
 def finding(name):
-    row = {"filename": name, "line_number": 4, "type": "Example Detector", "hashed_secret": "0" * 40, "unexpected": "private-value"}
+    row = {"filename": name, "line_number": 4, "type": "Hex High Entropy String", "hashed_secret": "0" * 40, "unexpected": "private-value"}
     return json.dumps({"results": {name: [row]}}).encode()
 
 
@@ -139,7 +141,7 @@ class HookExecutionTests(unittest.TestCase):
 
         self.assertEqual(2, self.run_hook(hook, ("missing file.py", "tools/quality.py")))
         self.assertEqual(1, len(self.private))
-        self.assertIn("Example Detector", self.errors.getvalue())
+        self.assertIn("Hex High Entropy String", self.errors.getvalue())
         self.assertIn("missing file.py", self.errors.getvalue())
         self.assertIn("tools/quality.py", self.errors.getvalue())
 
@@ -157,7 +159,7 @@ class HookExecutionTests(unittest.TestCase):
         with patch.object(quality_secrets, "_readable", return_value=True):
             self.assertEqual(2, self.run_hook(hook, paths))
         self.assertEqual(3, len(self.private))
-        self.assertIn("Example Detector", self.errors.getvalue())
+        self.assertIn("Hex High Entropy String", self.errors.getvalue())
         self.assertIn("baseline", self.errors.getvalue().lower())
 
     def test_conflicting_file_filter_and_cleanup_error_are_incomplete(self):
@@ -167,6 +169,77 @@ class HookExecutionTests(unittest.TestCase):
             self.assertEqual(2, self.run_hook(lambda *_: self.fail("conflicting filters reached hook")))
         with patch("tempfile.TemporaryDirectory.__exit__", side_effect=OSError("cleanup failed")):
             self.assertEqual(2, self.run_hook(lambda *_: (0, b"", b"")))
+
+    def test_unknown_detector_or_unstructured_diagnostics_cannot_claim_success(self):
+        unexpected = finding("tools/quality.py").replace(b"Hex High Entropy String", b"private-value")
+        for response in (
+            (0, b"", b"failed to scan private-value"),
+            (1, finding("tools/quality.py"), b"private-value"),
+            (1, unexpected, b""),
+        ):
+            with self.subTest(response=response):
+                self.assertEqual(2, self.run_hook(lambda *args, result=response: result))
+
+    def test_invalid_baseline_rule_does_not_abort_independent_steps(self):
+        calls = []
+        settings = json.loads(self.original)
+        settings["filters_used"].append({"path": None})
+
+        def runner(command, **kwargs):
+            calls.append(command[0])
+            if command[0] == "git":
+                return git_result(b"tools/quality.py\0")
+            return subprocess.CompletedProcess(command, 0, b"", b"")
+
+        with patch.object(Path, "read_bytes", return_value=json.dumps(settings).encode()):
+            self.assertEqual(2, quality.quality_analysis.run_analysis([SCAN, quality.Step("next", ("next",))], runner))
+        self.assertEqual(["git", "git", "next"], calls)
+
+
+class AuditOutputTests(unittest.TestCase):
+    @override
+    def setUp(self) -> None:
+        self.report = quality.COMMANDS["security"][2]
+        self.out = self.enterContext(contextlib.redirect_stdout(io.StringIO()))
+        self.err = self.enterContext(contextlib.redirect_stderr(io.StringIO()))
+        self.row = {
+            "filename": next(iter(json.loads(Path(quality.SECRET_BASELINE).read_bytes())["results"])),
+            "lines": {"1": "private-value"},
+            "secrets": "private-value",
+            "category": "VERIFIED_FALSE",
+            "types": ["Hex High Entropy String"],
+        }
+        self.addCleanup(self.check_output)
+
+    def check_output(self):
+        self.assertNotIn("private-value", self.out.getvalue() + self.err.getvalue())
+
+    def check_both(self, code, stdout, stderr, expected):
+        for run in (quality.run_steps, quality.quality_analysis.run_analysis):
+            with self.subTest(run=run):
+                runner = Mock(return_value=subprocess.CompletedProcess(self.report.command, code, stdout, stderr))
+                self.assertEqual(expected, run([self.report], runner))
+                self.assertTrue(runner.call_args.kwargs.get("capture_output"))
+
+    def test_completed_audit_only_prints_validated_safe_metadata(self):
+        self.check_both(0, json.dumps({"results": [self.row]}).encode(), b"", 0)
+        self.assertIn(self.row["filename"], self.out.getvalue() + self.err.getvalue())
+        self.assertIn("VERIFIED_FALSE", self.out.getvalue() + self.err.getvalue())
+
+    def test_confirmed_or_unreviewed_audit_rows_remain_findings(self):
+        for verdict in ("VERIFIED_TRUE", "UNVERIFIED"):
+            self.check_both(0, json.dumps({"results": [{**self.row, "category": verdict}]}).encode(), b"", 1)
+
+    def test_missing_corrupt_and_failed_reports_are_execution_errors(self):
+        for code, data, diagnostic in (
+            (0, b"", b"invalid baseline"),
+            (0, b"private-value", b""),
+            (1, b"", b"private-value"),
+            (0, b'{"results":{}}', b""),
+            (0, b'{"results":[{}]}', b""),
+            (0, json.dumps({"results": [{**self.row, "category": "private-value"}]}).encode(), b""),
+        ):
+            self.check_both(code, data, diagnostic, 2)
 
 
 class InstalledHookTests(unittest.TestCase):
@@ -182,7 +255,7 @@ class InstalledHookTests(unittest.TestCase):
         self.git("init", "-q")
         self.baseline.write_bytes(self.original)
         self.source = Path("sample with spaces.txt")
-        self.source.write_text("normal sample\n", encoding="utf-8")
+        self.source.write_text("normal sample\n", encoding="utf-8", newline="\n")
         self.git("add", "--", str(self.source), str(self.baseline))
         self.stderr = self.enterContext(contextlib.redirect_stderr(io.StringIO()))
 
@@ -214,7 +287,7 @@ class InstalledHookTests(unittest.TestCase):
 
     def test_real_line_update_is_confined_to_the_private_baseline(self):
         value = hashlib.sha256(b"fixture").hexdigest()
-        self.source.write_text(f'\nexample = "{value}"\n', encoding="utf-8")
+        self.source.write_text(f'\nexample = "{value}"\n', encoding="utf-8", newline="\n")
         data = json.loads(self.original)
         data["results"] = {
             self.source.name: [
@@ -232,7 +305,7 @@ class InstalledHookTests(unittest.TestCase):
         self.git("add", "--", str(self.baseline))
         self.assertEqual(3, self.scan())
         self.assertEqual(reviewed, self.baseline.read_bytes())
-        self.source.write_text(f'example = "{value}"\n', encoding="utf-8")
+        self.source.write_text(f'example = "{value}"\n', encoding="utf-8", newline="\n")
         self.assertEqual(0, self.scan())
         self.assertEqual(reviewed, self.baseline.read_bytes())
 

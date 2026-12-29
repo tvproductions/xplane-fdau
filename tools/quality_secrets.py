@@ -69,10 +69,64 @@ def _baseline(path: Path, runner: Runner) -> bytes:
         raise ValueError("check for unstaged baseline changes failed")
     data = path.read_bytes()
     settings = json.loads(data)
+    if not isinstance(settings, dict) or not isinstance(settings.get("filters_used"), list):
+        raise ValueError("invalid baseline settings")
     for rule in settings["filters_used"]:
+        if not isinstance(rule, dict) or not isinstance(rule.get("path"), str):
+            raise ValueError("invalid baseline filter")
         if rule["path"].endswith(".should_exclude_file"):
             raise ValueError("existing file filters conflict with the baseline self-filter")
     return data
+
+
+def _detector(value: object) -> str:
+    """Only use type labels supplied by the locked detector inventory."""
+    from detect_secrets.core.plugins.util import get_mapping_from_secret_type_to_class
+
+    if not isinstance(value, str) or value not in get_mapping_from_secret_type_to_class():
+        raise ValueError("unknown detector")
+    return value
+
+
+def _audit_coordinates(row: object, reviewed: set[str]) -> Iterator[str]:
+    """The CLI includes literal candidates and source lines. Keep coordinates only."""
+    if not isinstance(row, dict) or row.get("filename") not in reviewed:
+        raise ValueError("unexpected audit source")
+    name = row["filename"]
+    category = row.get("category")
+    if category not in ("VERIFIED_FALSE", "VERIFIED_TRUE", "UNVERIFIED"):
+        raise ValueError("invalid assessment")
+    detectors, lines = row.get("types"), row.get("lines")
+    if not isinstance(detectors, list) or not detectors or not isinstance(lines, dict) or not lines:
+        raise ValueError("invalid report row")
+    labels = ", ".join(_detector(item) for item in detectors)
+    for line in lines:
+        if not re.fullmatch("[1-9][0-9]*", line):
+            raise ValueError("invalid report location")
+        yield f"{name}:{line}: {labels} ({category})"
+
+
+def run_audit(command: tuple[str, ...], runner: Runner) -> int:
+    """Run the independent audit without copying raw report contents to CI logs."""
+    try:
+        reviewed = json.loads(Path(command[-1]).read_bytes())["results"]
+        if not isinstance(reviewed, dict):
+            raise ValueError("invalid audit sources")
+        process = runner(command, capture_output=True, check=False, env={**os.environ, "PYTHONUTF8": "1"})
+        if process.returncode or process.stderr.strip():
+            raise ValueError("audit process failed")
+        allowed = set(reviewed)
+        rows = json.loads(process.stdout)["results"]
+        if not isinstance(rows, list):
+            raise ValueError("malformed audit")
+        locations = [location for row in rows for location in _audit_coordinates(row, allowed)]
+    except (OSError, ValueError, KeyError, TypeError, ImportError) as error:
+        print(f"Incomplete secrets audit: {type(error).__name__}", file=sys.stderr)
+        return 2
+    for location in locations:
+        print(location)
+    print(f"Secrets audit: {len(rows)} matched baseline entries")
+    return int(any(row["category"] != "VERIFIED_FALSE" for row in rows))
 
 
 def _locations(name: str, rows: object) -> Iterator[str]:
@@ -83,12 +137,12 @@ def _locations(name: str, rows: object) -> Iterator[str]:
         if not isinstance(row, dict) or row.get("filename") != name:
             raise ValueError("invalid finding path")
         detector, line = row.get("type"), row.get("line_number")
-        if not isinstance(detector, str) or not detector.strip() or type(line) is not int or line <= 0:
+        if type(line) is not int or line <= 0:
             raise ValueError("invalid detector or location")
         digest = row.get("hashed_secret")
         if not isinstance(digest, str) or not re.fullmatch("[0-9a-f]{40}", digest):
             raise ValueError("invalid finding digest")
-        yield f"{name!r}:{line}: {detector!r}"
+        yield f"{name!r}:{line}: {_detector(detector)}"
 
 
 def _report(output: bytes, paths: Sequence[str]) -> None:
@@ -113,8 +167,8 @@ def _hook_result(process: subprocess.CompletedProcess[bytes], paths: Sequence[st
     elif code or process.stdout.strip():
         print(f"Incomplete secrets scan: unexpected hook result ({code})", file=sys.stderr)
         return code or 2
-    if re.search(rb"\t(?:WARNING|ERROR|CRITICAL)\t", process.stderr):
-        print("Incomplete secrets scan: scanner warning or error", file=sys.stderr)
+    if any(not re.fullmatch(rb"\[\w+\]\tINFO\t.*", line) for line in process.stderr.splitlines()):
+        print("Incomplete secrets scan: unexpected scanner diagnostics", file=sys.stderr)
         return 2
     return code
 
@@ -148,7 +202,7 @@ def _scan_batches(command: tuple[str, ...], paths: Sequence[str], runner: Runner
         copy = directory / f"{index:08d}.json"
         try:
             code = _run_batch(_command(command, copy), batch, copy, reviewed, runner)
-        except (OSError, ValueError) as error:
+        except (OSError, ValueError, ImportError) as error:
             print(f"Incomplete secrets scan: batch {index + 1} ({type(error).__name__})", file=sys.stderr)
             code = 2
         if result in (0, 1):

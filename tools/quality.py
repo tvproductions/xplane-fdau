@@ -35,6 +35,15 @@ class Step:
     name: str
     command: tuple[str, ...]
     tracked_paths: tuple[str, ...] = ()
+    secrets_report: bool = False
+
+    def execute(self, runner: quality_secrets.Runner) -> int:
+        """Capture sensitive output at both entry points and stream ordinary checks."""
+        if self.tracked_paths:
+            return quality_secrets.run_scan(self.command, self.tracked_paths, runner)
+        if self.secrets_report:
+            return quality_secrets.run_audit(self.command, runner)
+        return runner(self.command, check=False).returncode
 
 
 def uv(*args: str) -> tuple[str, ...]:
@@ -67,7 +76,7 @@ COMMANDS: dict[str, tuple[Step, ...]] = {
     "security": (
         Step("bandit", uv("bandit", "-q", "-r", SOURCE_PATH)),
         Step("detect-secrets baseline", uv("detect-secrets-hook", "--baseline", SECRET_BASELINE), tracked_paths=SECRET_SCAN_PATHS),
-        Step("detect-secrets report", uv("detect-secrets", "audit", "--report", SECRET_BASELINE)),
+        Step("detect-secrets report", uv("detect-secrets", "audit", "--report", SECRET_BASELINE), secrets_report=True),
     ),
     "docs": (Step("interrogate", uv("interrogate", "-v", "-f", "40", SOURCE_PATH)),),
     "dead-code": (Step("vulture", uv("vulture", *PYTHON_QUALITY_PATHS, "--min-confidence", "80")),),
@@ -120,7 +129,7 @@ def run_steps(steps: Sequence[Step], runner: quality_secrets.Runner = subprocess
     """Run steps in order and stop at the first failed command."""
     for step in steps:
         print(f"==> {step.name}: {' '.join(step.command)}", flush=True)
-        code = quality_secrets.run_scan(step.command, step.tracked_paths, runner) if step.tracked_paths else runner(step.command, check=False).returncode
+        code = step.execute(runner)
         if code:
             return code
     return 0

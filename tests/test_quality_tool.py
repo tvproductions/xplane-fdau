@@ -15,7 +15,8 @@ class QualityToolTests(unittest.TestCase):
         from tests.test_quality_secrets import finding
 
         paths = [str(i) * 13000 for i in range(3)]
-        for statuses, expected in (((0, 0, 0), 0), ((1, 3, 4), 3), ((7, 2, 3), 7)):
+        statuses_set = (((0, 0, 0), 0), ((1, 3, 4), 3), ((7, 2, 3), 7))
+        for statuses, expected in statuses_set:
             with self.subTest(statuses=statuses):
                 executed = []
                 codes = iter(statuses)
@@ -30,6 +31,7 @@ class QualityToolTests(unittest.TestCase):
                 steps = (quality.COMMANDS["security"][1], quality.Step("report", ("report",)))
                 self.assertEqual(expected, quality.run_steps(steps, runner))
                 self.assertEqual(paths + (["report"] if not expected else []), executed)
+        self.assertEqual(3 * len(statuses_set), readable.call_count)
 
     def test_routine_executes_exactly_four_locked_checks(self) -> None:
         executed = []

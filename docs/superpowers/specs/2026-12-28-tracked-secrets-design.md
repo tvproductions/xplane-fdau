@@ -65,3 +65,14 @@ Use focused unittest for quoting, spaces, Unicode, leading dashes, path
 coverage, failure precedence and independent checks. Prove both original
 failures on Windows, then rerun the hook, audit and full analysis with fresh
 external output. Compare all cognitive findings and retain nonzero results.
+
+## Acceptance criteria
+
+### T2.1 — Project repository-hygiene adapter and fresh artifact verification
+
+This correction covers the tracked-file security checks in the existing
+onboarding plan. The Windows scan must account for each Git path across
+bounded launches. The audit must resolve the migrated source and protect
+candidate values. Verify both commands preserve the reviewed baseline and
+report incomplete runs separately from findings. The other acceptance checks
+and the existing lifecycle decision stay with their governing records.

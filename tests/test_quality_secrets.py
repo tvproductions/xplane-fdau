@@ -235,3 +235,15 @@ class InstalledHookTests(unittest.TestCase):
         self.source.write_text(f'example = "{value}"\n', encoding="utf-8")
         self.assertEqual(0, self.scan())
         self.assertEqual(reviewed, self.baseline.read_bytes())
+
+
+class ReviewedBaselineTests(unittest.TestCase):
+    def test_reviewed_files_exist_and_rows_point_to_their_group(self):
+        baseline = json.loads(Path(quality.SECRET_BASELINE).read_bytes())
+        for name, findings in baseline["results"].items():
+            with self.subTest(name=name):
+                # Git and the scanner store paths with the native separator of the review host.
+                target = Path(name.replace("\\", "/"))
+                self.assertTrue(target.is_file(), name)
+                self.assertTrue(target.read_bytes())
+                self.assertEqual({name}, {row["filename"] for row in findings})

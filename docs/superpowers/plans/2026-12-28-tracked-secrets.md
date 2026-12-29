@@ -1,12 +1,12 @@
 # Windows tracked-file secrets checks implementation plan
 
 - **Governance:** active
-- **Status:** in_progress
+- **Status:** completed
 - **Date:** 2026-12-28
 - **Roadmap child:** `T2.1`
 - **Source specification:** `docs/superpowers/specs/2026-12-28-tracked-secrets-design.md`
 - **Approval:** 2026-12-28 — Jeff approved direct execution with independent branch review in chat.
-- **Completion evidence:** —
+- **Completion evidence:** `docs/reviews/2026-12-28-tracked-secrets-verification.md`
 
 **Goal.** Complete the tracked-file scan on Windows, preserve the reviewed
 baseline and distinguish genuine findings from incomplete analysis.
@@ -100,17 +100,17 @@ cannot close the scan.
 
 ### Task 3: Repair the reviewed path and verify the candidate
 
-- [ ] Test the live baseline in `tests/test_quality_secrets.py`. Require a
+- [x] Test the live baseline in `tests/test_quality_secrets.py`. Require a
   readable tracked destination and consistent result key and filenames.
   Reproduce the old missing-file failure with the locked audit.
-- [ ] Compare the migration's parent blob and migrated blob, then verify
+- [x] Compare the migration's parent blob and migrated blob, then verify
   the four original 0.6.0 revision hashes and the surviving line 21 match.
   In `.secrets.baseline` change only the key and four filenames to
   `.gzlite\migrated\.skills-first\bundle.lock.json` using the existing separator style.
   Prove the reverse substitution restores the exact original bytes.
-- [ ] Run the focused tests and the locked audit again. Stage only the
+- [x] Run the focused tests and the locked audit again. Stage only the
   reviewed correction and its test for the separate local baseline commit.
-- [ ] Run a real tracked-file scan in isolation, including when Bandit
+- [x] Run a real tracked-file scan in isolation, including when Bandit
   stops the focused command early. Capture the status separately.
 
 ```powershell
@@ -118,11 +118,11 @@ uv run --locked --all-groups python -c "from tools import quality as q, quality_
 uv run --locked --all-groups detect-secrets audit --report .secrets.baseline
 ```
 
-- [ ] Run both tracked-file entry points on Windows. Confirm Git inventory
+- [x] Run both tracked-file entry points on Windows. Confirm Git inventory
   equals the flattened batch paths and the largest command fits the cap.
   Check baseline bytes and record findings separately from execution errors.
   Distinguish a prior Bandit failure in `security` from an actual hook run.
-- [ ] Run the following checks on the reviewed branch. Save each exit
+- [x] Run the following checks on the reviewed branch. Save each exit
   status and diagnostics. Use a unique external JSON destination.
 
 ```powershell
@@ -133,11 +133,11 @@ uv run --locked --all-groups python .codex/skills/backlog-status/scripts/backlog
 uv run --locked --all-groups python .codex/skills/backlog-status/scripts/backlog_status.py next
 ```
 
-- [ ] Compare cognitive path, function, line and score with the retained
+- [x] Compare cognitive path, function, line and score with the retained
   115-row report and explain every delta. Account for hook findings by
   file, detector and location. Keep unresolved reviews open. Require
   individual evidence before any additional baseline decisions.
-- [ ] Obtain independent review, address findings, then run
+- [x] Obtain independent review, address findings, then run
   `uv run --locked --all-groups python tools/quality.py check` once on the
   settled revision. Record the exact branch HEAD and remaining acceptance
   failures. Leave integration and publication for their own decisions.

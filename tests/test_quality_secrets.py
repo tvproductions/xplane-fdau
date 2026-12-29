@@ -202,10 +202,12 @@ class AuditOutputTests(unittest.TestCase):
         self.report = quality.COMMANDS["security"][2]
         self.out = self.enterContext(contextlib.redirect_stdout(io.StringIO()))
         self.err = self.enterContext(contextlib.redirect_stderr(io.StringIO()))
+        self.synthetic = self.id().encode().hex()[:16]
+        self.source_name: str = next(iter(json.loads(Path(quality.SECRET_BASELINE).read_bytes())["results"]))
         self.row = {
-            "filename": next(iter(json.loads(Path(quality.SECRET_BASELINE).read_bytes())["results"])),
+            "filename": self.source_name,
             "lines": {"1": "private-value"},
-            "secrets": "private-value",
+            "secrets": self.synthetic,
             "category": "VERIFIED_FALSE",
             "types": ["Hex High Entropy String"],
         }
@@ -213,6 +215,7 @@ class AuditOutputTests(unittest.TestCase):
 
     def check_output(self):
         self.assertNotIn("private-value", self.out.getvalue() + self.err.getvalue())
+        self.assertNotIn(self.synthetic, self.out.getvalue() + self.err.getvalue())
 
     def check_both(self, code, stdout, stderr, expected):
         for run in (quality.run_steps, quality.quality_analysis.run_analysis):
@@ -223,12 +226,19 @@ class AuditOutputTests(unittest.TestCase):
 
     def test_completed_audit_only_prints_validated_safe_metadata(self):
         self.check_both(0, json.dumps({"results": [self.row]}).encode(), b"", 0)
-        self.assertIn(self.row["filename"], self.out.getvalue() + self.err.getvalue())
+        self.assertIn(self.source_name, self.out.getvalue() + self.err.getvalue())
         self.assertIn("VERIFIED_FALSE", self.out.getvalue() + self.err.getvalue())
 
     def test_confirmed_or_unreviewed_audit_rows_remain_findings(self):
         for verdict in ("VERIFIED_TRUE", "UNVERIFIED"):
             self.check_both(0, json.dumps({"results": [{**self.row, "category": verdict}]}).encode(), b"", 1)
+
+    def test_audit_uses_host_path_separators_but_rejects_unknown_sources(self):
+        for slash in ("/", "\\"):
+            row = {**self.row, "filename": self.source_name.replace("\\", slash)}
+            self.check_both(0, json.dumps({"results": [row]}).encode(), b"", 0)
+        other = {**self.row, "filename": "unrelated.txt"}
+        self.check_both(0, json.dumps({"results": [other]}).encode(), b"", 2)
 
     def test_missing_corrupt_and_failed_reports_are_execution_errors(self):
         for code, data, diagnostic in (

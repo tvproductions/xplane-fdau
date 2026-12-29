@@ -90,7 +90,9 @@ def _detector(value: object) -> str:
 
 def _audit_coordinates(row: object, reviewed: set[str]) -> Iterator[str]:
     """The CLI includes literal candidates and source lines. Keep coordinates only."""
-    if not isinstance(row, dict) or row.get("filename") not in reviewed:
+    if not isinstance(row, dict) or not isinstance(row.get("filename"), str):
+        raise ValueError("missing audit source")
+    if row["filename"].replace("\\", "/") not in reviewed:
         raise ValueError("unexpected audit source")
     name = row["filename"]
     category = row.get("category")
@@ -115,7 +117,8 @@ def run_audit(command: tuple[str, ...], runner: Runner) -> int:
         process = runner(command, capture_output=True, check=False, env={**os.environ, "PYTHONUTF8": "1"})
         if process.returncode or process.stderr.strip():
             raise ValueError("audit process failed")
-        allowed = set(reviewed)
+        # The locked loader converts both Windows and POSIX separators to the local one.
+        allowed = {name.replace("\\", "/") for name in reviewed}
         rows = json.loads(process.stdout)["results"]
         if not isinstance(rows, list):
             raise ValueError("malformed audit")

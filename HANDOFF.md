@@ -1,5 +1,97 @@
 # Project Handoff
 
+## Windows secrets checks repaired on main — 2026-12-28
+
+**Resume [Task 4](docs/superpowers/plans/2026-10-25-strict-heavy-starter-onboarding.md#L126), Step 7 on `main`.** Both Windows execution errors
+are fixed. The [scanner verification](docs/reviews/2026-12-28-tracked-secrets-verification.md)
+records the path comparison, read-only batches and remaining findings.
+First confirm the two keyword hits against the constructed values in the
+[catalog fixture](tests/test_source_binding_catalog_io.py#L434) and
+[definition fixture](tests/test_source_binding_definition_io.py#L172).
+Expect two synthetic inputs. Check the entropy findings individually against
+their sources. Record a reason per path, detector and line. Stop if the
+evidence for a decision is missing. Preserve prior hashes and settings.
+
+### First checks
+
+Read [AGENTS.md](AGENTS.md) and the linked authorities. Fetch origin and
+compare the tips. Use `git log -1 --format=%H -- HANDOFF.md` to identify this
+checkpoint and `gh run list --workflow ci --commit <SHA>` to verify quality,
+artifacts and installed-wheel on that revision. Investigate drift or failures
+before starting another change.
+
+```powershell
+uv run python .codex/skills/backlog-status/scripts/backlog_status.py audit
+uv run python .codex/skills/backlog-status/scripts/backlog_status.py next
+```
+
+Expect zero findings and `action=wait child=C4.4`. C4.4 stays verified at
+5/5. This is cross-cutting acceptance work for the initial unpublished
+`0.1.0` contract kernel. Leave the separate dependency-refresh worktree
+with its owner.
+
+### What passed and what remains
+
+At 00:48 UTC on December 29, clean local `main` at `eab278a` was eight
+commits ahead of fetched `origin/main` at `f9524c3`, with zero remote-only
+commits. All three CI jobs passed for [that earlier tip](https://github.com/tvproductions/xplane-fdau/actions/runs/52406419950).
+The maintainer approved the [design](docs/superpowers/specs/2026-12-28-tracked-secrets-design.md),
+direct execution with independent review, and local fast-forward integration.
+The exact reviewed tree passed Ruff lint and format, ty and 1,109 unittest
+tests on Windows Python 3.12.16. The backlog audit and next action passed
+on clean main. The temporary branch and worktree were retired. This requested
+handoff and ordinary sync follow that reviewed revision.
+
+At `eab278a` the hook received all 783 tracked paths in Git order in
+two launches of 396 and 387 files. Both exited 1 with validated findings,
+zero scanner errors and byte-identical baseline contents. The audit matched
+14 reviewed false positives and exited 0. The security gate exited 1.
+The hook flagged **1,284 candidates in 35 files**, including 1,245 in
+20 delivery records. Only the reviewed migrated entry at line 21 dropped
+out relative to the pre-correction scan. Review each remaining candidate.
+Do not suppress folders, regenerate the baseline or print raw audit output.
+
+**Local evidence on this host** lives in `.superpowers/worktree-archive/tracked-secrets-eab278a/`.
+Read `local-integration.json` and `verification-eab278a.json`, then
+`review-queue-eab278a.json` for the redacted coordinates and context.
+Resolve the receipt's evidence filenames under the archived `evidence/`
+directory. The queue includes two synthetic test inputs and 722 locations
+whose lines contain a digest matching tracked bytes. Context is a review
+aid. Individual dispositions remain open. Elsewhere reproduce the scan
+on the same tree with disposable baseline copies.
+
+### Continue release analysis
+
+Use the [Python acceptance rules](docs/engineering/python.md#adoption-and-release-acceptance). Capture a fresh report outside
+the checkout, diagnostics and each process exit status. Run the independent
+audit through the quality command so logs omit candidate values and lines.
+
+```powershell
+uv run --locked --all-groups python tools/quality.py analysis --output "$env:TEMP/fdau-analysis-$([guid]::NewGuid()).json"
+```
+
+Analysis exited 2. Vulture returned 3 for three existing findings, which
+[the aggregate](tools/quality_analysis.py#L274) maps to 2. Inspect the
+[unreachable statement](tests/test_measurement_definition.py#L517) and
+[unused arguments](tests/test_measurement_frame_io.py#L46). Lizard still has
+16 scores above 20. Bandit has 23 reports, including a new B404 at
+[the subprocess import](tools/quality_secrets.py#L8). Keep these checks open.
+
+The qualified scorer measured 2,430 functions with zero discovery errors.
+All **115 violations in 57 files** match the earlier run by path, function,
+line and score. Keep the limit at 15. Start runtime work with `_plain` in
+[bindings](src/xplane_fdau/bindings/_definition_io.py#L53) (54) and
+[measurements](src/xplane_fdau/measurements/_definition_io.py#L109) (49).
+Prove canonical bytes, tokens, ordering, cycles, depth and error precedence.
+Follow design and plan approval, isolated worktree, test-first unittest and
+independent review. Compare every reviewed batch across all four scopes.
+The earlier handoff below retains the original failing controls and evidence.
+
+Keep the [release gates](ROADMAP.md#version-010-release-gates) open for
+strict assessment, a publication record policy and separate authorization.
+Refresh affected evidence on the exact candidate. Further integration, child
+selection, tags, uploads and publication require separate decisions.
+
 ## Finish the 0.1.0 acceptance fixes — 2026-12-28
 
 **Resume on `main` with the open remediation in [Task 4](docs/superpowers/plans/2026-10-25-strict-heavy-starter-onboarding.md#L128).**

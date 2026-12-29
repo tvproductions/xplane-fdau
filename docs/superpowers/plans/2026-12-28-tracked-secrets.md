@@ -66,16 +66,16 @@ cannot close the scan.
 
 ### Task 2: Isolate hook writes and classify outcomes
 
-- [ ] Add real hook fixtures in a disposable Git repository to
+- [x] Add real hook fixtures in a disposable Git repository to
   `tests/test_quality_secrets.py`. Exercise a moved reviewed line, a second
   batch with the original line, the baseline itself, a similarly named file,
   an unstaged baseline, a missing file, and a real synthetic finding.
   Record the current mutation, ambiguous 1 and silent 0 before correction.
-- [ ] Add runner tests for invalid or empty JSON, unrelated paths, stale
+- [x] Add runner tests for invalid or empty JSON, unrelated paths, stale
   copies, unreadable files, a launch exception followed by valid findings,
   warning-only input failures and cleanup errors. Reject raw secret output.
-- [ ] Run the focused command from Task 1 and confirm these failures.
-- [ ] In `tools/quality_secrets.py`, read the reviewed bytes once and
+- [x] Run the focused command from Task 1 and confirm these failures.
+- [x] In `tools/quality_secrets.py`, read the reviewed bytes once and
   supply a fresh closed temporary copy per batch. Keep repository cwd,
   relative paths, the unstaged-input check and the original basename filter.
   The locked CLI compares a basename to the entire baseline argument.
@@ -83,18 +83,18 @@ cannot close the scan.
   basename expression. Check for conflicting existing file filters before
   applying it. Prove other names still scan. Discard private edits and
   detect unexpected differences, including after a zero exit.
-- [ ] Require readable tracked inputs, and check verbose hook diagnostics
+- [x] Require readable tracked inputs, and check verbose hook diagnostics
   for read and plugin failures. Capture `--json` as bytes. Accept code 1
   as findings only with a nonempty, valid report for the batch. Print safe
   path, line and detector details. Keep confirmed findings if another
   input fails. Report execution failures ahead of findings. Map incomplete
   analysis to 2, findings to 1, clean to 0. Preserve focused native errors
   such as 3. An ambiguous 1 needs an explicit execution-error diagnostic.
-- [ ] Include a fresh private baseline comparison in every test. Require a
+- [x] Include a fresh private baseline comparison in every test. Require a
   control with conflicting filters to fail explicitly. Verify the unchanged
   reviewed file still produces the same audit after a simulated rewrite.
   Never print captured raw output or include it in a failure message.
-- [ ] Run the real-hook controls and verify original bytes, reviewed hashes,
+- [x] Run the real-hook controls and verify original bytes, reviewed hashes,
   per-batch starting bytes and temporary cleanup across every exit path.
   Run the three focused modules and commit the scanner safeguards separately.
 

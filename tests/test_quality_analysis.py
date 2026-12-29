@@ -231,7 +231,10 @@ class CognitiveMeasurementTests(unittest.TestCase):
 
 
 class AnalysisExecutionTests(unittest.TestCase):
-    def test_tracked_scan_outcomes(self) -> None:
+    @patch.object(quality.quality_secrets, "_readable", return_value=True)
+    def test_tracked_scan_outcomes(self, readable) -> None:
+        from tests.test_quality_secrets import finding
+
         paths = [str(i) * 13000 for i in range(3)]
         for statuses, expected in (((0, 0, 0), 0), ((1, 0, 0), 1), ((1, 3, 0), 2), ((7, 2, 3), 2)):
             with self.subTest(statuses=statuses):
@@ -243,7 +246,7 @@ class AnalysisExecutionTests(unittest.TestCase):
                         return subprocess.CompletedProcess(command, 0, stdout=("\0".join(paths) + "\0").encode())
                     executed.append(command[-1])
                     status = 0 if command == ("report",) else next(codes)
-                    return subprocess.CompletedProcess(command, status, b"", b"")
+                    return subprocess.CompletedProcess(command, status, finding(command[-1]) if status == 1 else b"", b"")
 
                 steps = (quality.COMMANDS["security"][1], quality.Step("report", ("report",)))
                 self.assertEqual(expected, quality.quality_analysis.run_analysis(steps, runner))

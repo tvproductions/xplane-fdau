@@ -330,3 +330,21 @@ class ReviewedBaselineTests(unittest.TestCase):
                 self.assertTrue(target.is_file(), name)
                 self.assertTrue(target.read_bytes())
                 self.assertEqual({name}, {row["filename"] for row in findings})
+
+    def test_reviewed_decisions_still_match_their_source_lines(self) -> None:
+        """Check reviewed rows even when a new finding would stop the hook before cleanup."""
+        from detect_secrets.core.secrets_collection import SecretsCollection
+        from detect_secrets.settings import transient_settings
+
+        baseline = json.loads(Path(quality.SECRET_BASELINE).read_bytes())
+        with transient_settings(baseline):
+            for name, findings in baseline["results"].items():
+                target = Path(name.replace("\\", "/"))
+                # Match the hook's first occurrence when an input repeats a value.
+                scanned = SecretsCollection()
+                scanned.scan_file(str(target))
+                observed = {(hit.type, hit.secret_hash, hit.line_number) for _, hit in scanned}
+                for row in findings:
+                    coordinate = (row["type"], row["hashed_secret"], row["line_number"])
+                    with self.subTest(path=str(target), line=row["line_number"], detector=row["type"]):
+                        self.assertTrue(coordinate in observed, "Reviewed finding moved or retired. Check its source and update that row.")

@@ -88,6 +88,31 @@ results once in existing records. Link to them from handoffs and follow
 `docs/engineering/verification-policy.md#record-decisions-and-evidence-once`
 when deciding whether a separate artifact is needed.
 
+## Documentation
+
+**Documentation is part of the change, in both lanes.** A change to a command,
+option, exit code, setting, output or public name changes its documentation in
+the same commit or pull request. Do not defer it to a follow-up. Before writing
+or changing one, read `docs/engineering/documentation.md` in the reviewed starter.
+
+- Give every command a manpage in `docs/manpages/`, named after its words, such as
+  `report-build.md`, with Usage, Description, Options, Exit codes, Examples and
+  See also. List it in `docs/manpages/index.md`. Move or delete it with its command.
+- Make `--help` stand alone: what the command does, its usage, every option in
+  at most 80 characters and at least one example. Offer `--json` on reports.
+- Document each public Python name, each operator setting and each task that
+  takes several steps. Keep the project's existing home for each fact.
+- Run every example and copy its output from that run, using invented data.
+  State limits and anything not tried on the page itself.
+- Compare the manpages with the program in the routine unittest suite, in both
+  directions. Fail on a missing manpage, option, example or index entry and on
+  a manpage without a command. Prove the check with deliberate failures.
+
+Apply this to each command that is added or changed. At adoption or the next
+reconciliation, inventory and write the missing manpages. Report the remainder
+as an open requirement with an owner and a revisit date. A command without its
+manpage is unfinished: report it before claiming the change complete.
+
 ## Roadmap, release scope and changelog
 
 Use `ROADMAP.md` for future outcomes and deliberate deferrals. Use Now, Next
@@ -146,13 +171,13 @@ existing planning and handoff authority without creating a ledger or gzkit
 lifecycle.
 
 Write an ADR only for an architecture decision that meets the gz-skills rule in
-the [identified ADR policy](https://github.com/tvproductions/gzlite/blob/6c3109f1c37d4c7b87ddb792013d8d6f042a122d/docs/engineering/architectural-decisions.md). Record everything
+the [identified ADR policy](https://github.com/tvproductions/gzlite/blob/a998c92cf9d7939a66c45466be0aaefe2c99e5ff/docs/engineering/architectural-decisions.md). Record everything
 else in its own home. An approved requirement, criterion or plan does not
 wait for an ADR. The project's other approvals still apply. Only work that
 depends on an unapproved architecture decision waits for separate explicit human
 approval of its exact edition. Keep the project's ADR collection, approval
 evidence and edition history. Preserve the policy's
-[immutable canonical source](https://github.com/tvproductions/gzlite/blob/6c3109f1c37d4c7b87ddb792013d8d6f042a122d/docs/engineering/architectural-decisions.md) and the version, full
+[immutable canonical source](https://github.com/tvproductions/gzlite/blob/a998c92cf9d7939a66c45466be0aaefe2c99e5ff/docs/engineering/architectural-decisions.md) and the version, full
 SHA, content hash and link/local choice in `.gzlite/bundle.lock.json`.
 Honor the working copy, preserve local adaptations and report source conflicts.
 Use the selected gz-skills `gzs-architectural-decisions` procedure only after
@@ -198,8 +223,16 @@ the new selection until fresh discovery verifies it.
 
 ## Python baseline and configuration
 
-**Both lanes MUST use Pydantic Settings at the owning Python configuration
-boundary and load a real `settings.json`.** Declare and lock `pydantic-settings`
+If the whole project has no runtime settings, record that finding and declare
+`runtime_settings = "none"` in the root `[tool.gzlite.verify]` table. Omit
+`settings_check`, `settings_file` and `settings_package`. Confirm that
+`gzl runtime-settings verify --project .` reports `settings not applicable`.
+Run the full project test gate. Remove the declaration when adding the first
+setting. A project receiving validated settings from a host still has settings.
+See `docs/project-configuration.md#projects-without-runtime-settings` and ADR-0022.
+
+**Configuring projects in both lanes MUST use Pydantic Settings at the owning
+Python boundary and load a real `settings.json`.** Declare and lock `pydantic-settings`
 in the configuring package. Declare the actual `module:callable` loader as
 `tool.gzlite.verify.settings_check` when implementation begins. Run
 `uv run --locked gzl runtime-settings verify --project .` in the existing test

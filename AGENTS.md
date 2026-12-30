@@ -79,7 +79,7 @@ Keep the worktree and branch until main verification passes.
   The approved baseline is recorded in `.gzlite/bundle.lock.json`.
   The outstanding STRICT adoption evidence remains in
   `docs/reviews/2026-10-25-strict-heavy-starter-adoption.md`.
-- Use the project marketplace `gzlite-0-31-1` at the locked starter revision.
+- Use the project marketplace `gzlite-0-32-0` at the locked starter revision.
   Enable GZ Lite, Superpowers and gz-skills from that source only.
   gz-skills is the sole portable workflow authority.
   Keep duplicate sources disabled in this project. Verify ID, version, enabled state,
@@ -163,7 +163,7 @@ Keep the worktree and branch until main verification passes.
 
 PRDs guide major releases; selected work and requirements drive minor releases;
 fixes drive patch releases. Follow the canonical starter policy at
-https://github.com/tvproductions/gzlite/blob/v0.31.1/docs/versioning.md#plan-releases-from-their-governing-work
+https://github.com/tvproductions/gzlite/blob/v0.32.0/docs/versioning.md#plan-releases-from-their-governing-work
 and this project binding. Every major, including 1.0.0, requires a newly written
 PRD defining that major's outcomes, requirements and acceptance criteria.
 

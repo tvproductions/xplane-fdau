@@ -10,8 +10,8 @@
 This result covers the Windows repairs and regression controls only.
 
 The maintenance candidate `3fe03f5` on `fix/tracked-secrets` implements the
-[approved design](../specs/2026-12-28-tracked-secrets-design.md) under Task 4. The
-[execution plan](../plans/2026-12-28-tracked-secrets.md) covers the scanner
+approved design in `docs/superpowers/specs/2026-12-28-tracked-secrets-design.md`
+under Task 4. The plan in `docs/superpowers/plans/2026-12-28-tracked-secrets.md` covers the scanner
 and audit repair. Required release checks remain open for the unpublished
 0.1.0 contract kernel. C4.4 stays verified at 5/5.
 
@@ -65,3 +65,41 @@ No analyzer exemption or acceptance decision is recorded here.
 The routine quality gate is recorded against the final branch tip in the
 local task ledger. Full analysis, strict acceptance and publication remain
 separate decisions.
+
+## December 30 follow-up on the reviewed baseline
+
+At `596d7a6` the locked scanner reproduced all 1,284 findings by file,
+detector and line. The decision log covers 1,245 delivery-record entries,
+30 test and tool controls, eight starter lock entries and one Codex pin.
+The two keyword findings are constructed error-redaction fixtures. For the
+six C3.3 external records at lines 60–63 and 65–66 of the
+manifest at `.superpowers/sdd/2026-12-13-c3-3-sample-lineage-validation/verification.json`,
+the maintainer accepted the archived copy and integration receipt as evidence
+that the values are log checksums. The original external files were absent.
+The archived manifest matched the committed bytes and the integration digest.
+The independent main build reproduced both distribution digests.
+
+The pinned hook returns immediately on new findings. Its later cleanup step
+can therefore surface stale decisions only after the findings clear.
+`ReviewedBaselineTests` now checks every reviewed row directly against its
+source, detector and line using the configured scanner. Diagnostics identify
+stale coordinates without printing candidate values. Recheck the affected
+rows after a pin change, file move or fixture edit. Preserve a decision only
+after verifying its source.
+
+The prior 18 decisions remain reproducible with
+`git show 596d7a6:.secrets.baseline`. The active baseline retains 14 matching
+decisions, including the canonical JSON control at line 77 and the two
+documentation controls at lines 287–288. Four retired pins matched
+`ea50bf038:.codex/config.toml` line 12 and
+`ea50bf038:.skills-first/bundle.lock.json` lines 6, 13 and 29. Their source
+values no longer occur in those active files. Scanner settings are identical.
+
+The first corrected scan and audit matched 1,298 decisions. Updating the
+starter then moved five reviewed fields to the byte-identical saved lock.
+The old marketplace reference is the same starter revision as the saved
+lock's line 6. The active config and lock reference the official GZ Lite
+0.32.0 commit. The lock also selects gz-skills 0.17.1. Superpowers and the
+disabled Backplane retain their pins. The policy digest matches the linked
+starter document. The new regression check caught the three outdated
+coordinates before reconciliation.

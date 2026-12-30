@@ -7,9 +7,10 @@ marketplace in `.codex/config.toml`. Read `AGENTS-gzlite.MD` at session entry
 and perform its bounded read-only freshness check.
 Project domain authorities and the approved scope amendment remain binding.
 
-The December 24, 2026 migration selected GZ Lite 0.31.1, Superpowers 7.1.0 and
-gz-skills 0.17.0. Backplane 0.4.0 stays disabled pending host acceptance.
-The managed migration saved the previous lock under
+The December 30, 2026 update selected GZ Lite 0.32.0 and gz-skills 0.17.1.
+Superpowers stays at 7.1.0. Backplane 0.4.0 stays disabled pending host acceptance.
+The starter saved the 0.31.1 lock under `.gzlite/migrated/freshen-6c3109f1c37d/`.
+The December 24 migration preserved the earlier lock under
 `.gzlite/migrated/.skills-first/`. The [November review](../reviews/2026-11-01-coordinated-refresh.md)
 records the former 0.8.0 installation. Reconcile project-only activation through the
 released helper, preserving user defaults. Do not use Codex `plugin add` as a
@@ -39,6 +40,18 @@ Backplane and gz-skills at adoption, scoped maintenance, quarterly on demand and
 release acceptance. Compare released policy as well as versions; record dated
 adopt/defer decisions and preserve application additions. No scheduled updater
 is installed. A newer upstream component does not justify a private FDAU catalog.
+
+The current library takes explicit inputs. The offline CLI reads an FDR
+file and per-invocation options. Neither loads persistent operator settings
+or receives validated settings from a host. The root verifier declaration
+records this scope. Replace it with a real loader check when introducing the
+first runtime setting. Tool configuration and FDR input documents have their
+own owners.
+
+The existing `fdr validate`, `fdr inspect` and `fdr to-geojson` commands
+still need indexed manpages and an inventory check. The FDAU documentation
+owner should revisit this at the next reconciliation, by March 30, 2027.
+Apply the documentation rules to each changed command.
 
 Product versions follow SemVer independently of template and plugin versions.
 Every major release, including 1.0.0, requires a newly written and reviewed PRD in

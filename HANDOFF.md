@@ -1,5 +1,135 @@
 # Project Handoff
 
+## Await the independent review of the scanner and GZ Lite update — 2026-12-30
+
+**Resume with the independent review of `596d7a6..984647d`.** The maintainer
+plans to bring back a Gemini or Claude report. Check the return message and
+attachments first. If the report is missing, ask for its text or path and
+wait. If present, identify the revision, reproduce the highest-risk claims
+first, then report confirmed, disputed and unverified findings with evidence.
+Ask for decisions on scope and priority before editing code or changing
+gates. At this checkpoint the independent second opinion is outstanding.
+
+### Recover the exact review diff
+
+The original prompt referred to staged changes. The ten reviewed files
+are now in [984647d](https://github.com/tvproductions/xplane-fdau/commit/984647d648a134b28608129394e47eaef67c2e57).
+This handoff follows in a separate commit. Check the diff from the checkout
+root even if the index is clean.
+
+```powershell
+git fetch origin
+git status --short --branch
+git rev-list --left-right --count HEAD...origin/main
+$checkpoint = git log -1 --first-parent --format=%H --grep="^docs: resume with the independent scanner and toolchain review$" -- HANDOFF.md
+if (!$checkpoint) { throw "Missing review checkpoint" }
+$candidate = git rev-parse "$checkpoint^"
+if ($candidate -ne (git rev-parse 984647d)) { throw "Review revision changed" }
+git log -2 --format="%h %s" $checkpoint
+git rev-parse --short=12 "$candidate^{tree}"
+git diff --stat 596d7a6 $candidate
+git diff 596d7a6 $candidate -- . ':(exclude).secrets.baseline'
+git diff --name-only $candidate $checkpoint
+gh run list --workflow ci --commit $checkpoint
+```
+
+At 17:05 UTC on December 30, local `main` and fetched `origin/main` agreed at
+`596d7a6`. Commit `984647d` passed both Ruff hooks and its tree matches the
+validated candidate `bcd956dd6a65`. Expect only
+`HANDOFF.md` in the second commit. Verify the remote tip and all three jobs
+(quality, artifacts and installed-wheel) on the checkpoint. Inspect the
+baseline separately with a local JSON comparison of the two revisions.
+Include all ten files in the review. If the reviewer used another revision, map
+each finding to the matching bytes before applying it. Investigate drift
+or failures first. Keep the October dependency-refresh worktree separate.
+
+Read [AGENTS.md](AGENTS.md) and the linked session authorities. Run
+[backlog audit and next](.codex/skills/backlog-status/SKILL.md). They passed
+with zero findings and `action=wait child=C4.4` (verified 5/5). Keep
+[Task 4, Step 7](docs/superpowers/plans/2026-10-25-strict-heavy-starter-onboarding.md#L126)
+open for cross-cutting acceptance. The first `0.1.0` remains unpublished.
+
+### If the reviewer needs the brief
+
+Give the reviewer the candidate range above and the following request before
+sharing the earlier analysis. Keep the review read-only. Do not send repository
+contents to a model or service on the maintainer's behalf.
+
+> Decide whether you would accept this change and whether the scanner and
+> starter update belong together. Try to falsify the reviewed secret decisions,
+> especially the delivery records and C3.3 receipts. Trace a stale review and
+> a new finding in a previously clean file through the hook, ordinary CI and
+> release checks. Check the native plugin revisions, project scope, disabled
+> components, rollback and runtime settings declaration. Compare the locked uv,
+> Ruff and ty checks with the older tools using the same inputs. Identify a
+> defect a proposed replacement would miss and a tool we could safely retire.
+> Challenge sharing the two `_plain` traversals with a concrete failing case.
+> Give a verdict, prioritize findings by impact and cite file, line, reproduction,
+> smallest correction and missing evidence. Distinguish observed failures from
+> hypotheses. Keep thresholds intact. Leave the checkout and plugin state alone.
+> Use unittest. Do not print raw scanner reports, candidate values or hashes.
+
+### Evidence for triage after the independent read
+
+- The [scanner follow-up](docs/reviews/2026-12-28-tracked-secrets-verification.md#december-30-follow-up-on-the-reviewed-baseline)
+  covers the old inventory and provenance. The matching archived C3.3
+  manifest and integration receipt were accepted to classify six checksums.
+  Their original external logs are missing. Keep this limit on the evidence.
+  The final [security command](tools/quality.py#L77) and redacted audit
+  passed with 1,303 matches in 39 files, including 1,245 in 20 delivery
+  records. Scanner settings and path coverage were preserved.
+- The [new unittest](tests/test_quality_secrets.py#L334) checks source drift
+  in previously reviewed files. Replaying it at the old tip exposed four
+  retired pins and three relocated fixtures. A new finding in a previously
+  clean file is outside that test. Trace [CI](.github/workflows/ci.yml)
+  through [the routine command](tools/quality.py#L109) before proposing
+  changes to required checks. The existing CI workflow and hooks did not change.
+- [Starter selection](docs/agents/skills-first.md) moved to GZ Lite 0.32.0
+  with gz-skills 0.17.1. The active lock and project marketplace agree.
+  Superpowers stays at 7.1.0 and Backplane at 0.4.0 stays disabled.
+  Fresh Codex discovery at root and under `tools` passed. The external
+  control showed no project activation. User defaults matched the earlier
+  checksum. The settings check passed on a
+  clean export of the reviewed tree. The root run refused the other
+  worktree's junction. Leave that worktree alone. The command-reference
+  inventory and manpages remain open in the starter guidance.
+- Windows Python 3.12.16 offline hygiene passed on the ten-file tree,
+  including strict docs, Ruff, ty, 1,110 unittest tests, wheel and sdist
+  checks. The retained wheel passed isolated installation and CLI smoke.
+  Deep analysis exited **2**. Vulture exited 3 for
+  [the generator fixture](tests/test_measurement_definition.py#L517)
+  and [the stream override](tests/test_measurement_frame_io.py#L46).
+  Bandit reported 23 items in tooling and project scripts. Lizard had
+  16 scores above 20. Cognitive scoring found 115 violations in 57 files
+  across 2,431 functions with zero discovery errors. The violation list
+  matched the preceding candidate exactly. These counts overlap.
+- The local Astral comparison used uv 0.14.0, Ruff 0.17.8 and ty 1.5.0.
+  On the Bandit scope, Ruff `S` matched 9 of 23 reports at the same
+  file, line and rule, or 21 with preview. Ruff C901 found none above
+  20. Ruff ARG and ty missed the three Vulture coordinates. Compare
+  [refresh-time uv audit](tools/dependency_refresh.py#L78) with
+  [the pip-audit gate](tools/quality_analysis.py#L334) before deciding
+  whether their coverage is interchangeable. The [current engineering
+  policy](docs/engineering/python.md#adoption-and-release-acceptance)
+  governs until a replacement is demonstrated and approved.
+- Local-only redacted evidence is in
+  `.superpowers/worktree-archive/secret-review-596d7a6/`. See
+  `reviewed-596d7a6.csv`, `retired-pin-decisions.json`,
+  `starter-0.32.0-coordinates.json` and `validation-0.32.0/closeout.json`.
+  The last file binds the candidate and records the hygiene, installed
+  smoke and analysis reports. A clone lacks these files. Mark any gap
+  explicitly and use the committed receipts and fresh redacted checks.
+
+**Decision still open.** Review the [binding traversal](src/xplane_fdau/bindings/_definition_io.py#L53)
+and [measurement traversal](src/xplane_fdau/measurements/_definition_io.py#L109)
+for shared versus separate handling. Preserve canonical bytes, number tokens,
+binding parameter order, cycle detection, deep inputs and error precedence.
+A review recommendation is input to the design. Obtain design and plan
+approval before implementation. Keep the release gates open, preserve the
+backlog selection and obtain separate authority for publication.
+
+The previous entries below describe their original checkpoints.
+
 ## Windows secrets checks repaired on main — 2026-12-28
 
 **Resume [Task 4](docs/superpowers/plans/2026-10-25-strict-heavy-starter-onboarding.md#L126), Step 7 on `main`.** Both Windows execution errors

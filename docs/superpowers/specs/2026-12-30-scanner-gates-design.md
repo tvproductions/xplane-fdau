@@ -24,7 +24,7 @@ approval.
 
 ## Acceptance criteria
 
-### T2.1 — Repository hygiene and artifact evidence
+### T2.1 — Project repository-hygiene adapter and fresh artifact verification
 
 Reject synthetic findings, stale or deleted decisions, and missing, null or
 positive verdicts. Keep scanner diagnostics redacted. Retain a ledger keyed

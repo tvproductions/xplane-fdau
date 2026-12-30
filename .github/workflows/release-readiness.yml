@@ -18,6 +18,7 @@ jobs:
           enable-cache: true
       - run: uv python install
       - run: uv sync --locked --all-groups
+      - run: uv run --locked --all-groups python tools/quality.py security
       - run: uv run --locked --all-groups python tools/quality.py check
       - run: uv run --locked --all-groups mkdocs build --strict
       - run: uv build --no-sources

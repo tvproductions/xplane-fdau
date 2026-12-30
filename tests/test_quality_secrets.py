@@ -347,4 +347,5 @@ class ReviewedBaselineTests(unittest.TestCase):
                 for row in findings:
                     coordinate = (row["type"], row["hashed_secret"], row["line_number"])
                     with self.subTest(path=str(target), line=row["line_number"], detector=row["type"]):
+                        self.assertTrue(row.get("is_secret") is False, "Each baseline finding needs an explicit false-positive verdict.")
                         self.assertTrue(coordinate in observed, "Reviewed finding moved or retired. Check its source and update that row.")

@@ -57,6 +57,18 @@ class ReleaseWorkflowTests(unittest.TestCase):
                     self.assertNotIn("uv sync --frozen", run)
             self.assertTrue(setups)
 
+    def test_security_blocks_both_workflows_before_the_routine_checks(self) -> None:
+        for workflow, job in zip(self.workflows(), ("quality", "validate-release"), strict=True):
+            with self.subTest(job=job):
+                steps = workflow["jobs"][job]["steps"]
+                commands = [step.get("run") for step in steps]
+                security = "uv run --locked --all-groups python tools/quality.py security"
+                self.assertEqual(1, commands.count(security))
+                index = commands.index(security)
+                self.assertLess(index, commands.index("uv run --locked --all-groups python tools/quality.py check"))
+                self.assertFalse(steps[index].get("continue-on-error"))
+                self.assertNotIn("if", steps[index])
+
     def test_each_workflow_runs_one_four_check_aggregate(self) -> None:
         for workflow in self.workflows():
             quality_steps = [step for job in workflow["jobs"].values() for step in job["steps"] if "tools/quality.py check" in step.get("run", "")]

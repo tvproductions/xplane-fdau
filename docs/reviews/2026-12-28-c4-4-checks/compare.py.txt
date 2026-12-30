@@ -1,0 +1,74 @@
+"""Compare three validated wheels, their uncompressed bytes, and the source distribution."""
+import hashlib, json, os, subprocess, sys, tarfile, zipfile, tomllib, platform
+from pathlib import Path
+from email.parser import BytesParser
+from collections import Counter
+from base64 import urlsafe_b64encode
+import csv,io
+def git(*args):
+    return subprocess.check_output(["git",*args],text=True).strip()
+def sha(data):
+    return hashlib.sha256(data).hexdigest()
+def artifact(f):
+    return dict(path=str(f),sha256=sha(f.read_bytes()),size=f.stat().st_size)
+def digest_map(entries):
+    return sha(json.dumps({k:sha(v) for k,v in sorted(entries.items())},sort_keys=True,separators=(',',':')).encode())
+root=Path(__file__).resolve().parent
+pair=Path(sys.argv[1]).resolve()
+version=tomllib.loads(Path('pyproject.toml').read_text(encoding='utf8'))['project']['version']
+assert version=='0.1.0'
+prefix='xplane_fdau/'
+sdist=pair/f'xplane_fdau-{version}.tar.gz'
+whl=f'xplane_fdau-{version}-py3-none-any.whl'
+data={'candidate':git('rev-parse','HEAD'),'tree':git('rev-parse','HEAD^{tree}'),'baseline':git('rev-parse','main'),'source_tree':git('rev-parse','HEAD:src'),'lock':sha(Path('uv.lock').read_bytes()),'version':version,'host':platform.platform(),'python':platform.python_version(),'uv':subprocess.check_output(['uv','--version'],text=True).strip(),'sdist':artifact(sdist),'smoke_sha256':sha(Path('tools/installed_smoke.py').read_bytes())}
+assert data['smoke_sha256']==sha((root/'installed_smoke.py').read_bytes())
+assert not git('status','--porcelain')
+assert data['python']=='3.12.16'
+tracked={p[4:]:Path(p).read_bytes() for p in git('ls-files','src/xplane_fdau').splitlines() if p.endswith(('.py','.json','py.typed'))}
+assert tracked['xplane_fdau/py.typed']==b''
+with tarfile.open(sdist,'r:gz') as t:
+    files=[m.name for m in t.getmembers() if m.isfile()]
+    assert len(set(files))==len(files)
+    name=f'xplane_fdau-{version}/src/'
+    contents={p[len(name):]:t.extractfile(p).read() for p in files if p.startswith(name+prefix)}
+    assert contents==tracked
+    metadata=BytesParser().parsebytes(t.extractfile(f'xplane_fdau-{version}/PKG-INFO').read())
+    assert not metadata.get_all('Requires-Dist')
+    data['sdist']['members']=len(files)
+mirrors=0
+for p,values in tracked.items():
+    if p.startswith(prefix+'conformance/v1/'):
+        for target in ('tests/fixtures/contracts/v1','docs/contracts/conformance/v1'):
+            assert (Path(target)/p.split('/v1/')[1]).read_bytes()==values
+            mirrors+=1
+data['package']={'files':len(tracked),'sources':sum(k.endswith('.py') for k in tracked),'schemas':sorted(k for k in tracked if k.endswith('.schema.json')),'mirrored_corpus_members':mirrors,'package_members_sha256':digest_map(tracked)}
+reference=None
+for route,folder in [('hygiene',pair),('direct',root/'direct'),('rebuilt',root/'rebuilt')]:
+    f=folder/whl
+    assert artifact(folder/sdist.name)['sha256']==data['sdist']['sha256']
+    with zipfile.ZipFile(f) as z:
+        names=[p for p in z.namelist() if not p.endswith('/')]
+        assert len(z.namelist())==len(set(z.namelist()))
+        inventory={n:z.read(n) for n in names}
+        assert {k:v for k,v in inventory.items() if k.startswith(prefix)}==tracked
+        info=f'xplane_fdau-{version}.dist-info/'
+        metadata=BytesParser().parsebytes(inventory[info+'METADATA'])
+        assert not metadata.get_all('Requires-Dist') and metadata['Version']==version
+        assert 'xplane-fdau' in str(metadata['Name'])
+        record=info+'RECORD'
+        rows=list(csv.reader(io.StringIO(inventory[record].decode())))
+        assert len(rows)==len(inventory) and {r[0] for r in rows}==set(inventory)
+        for p,h,s in rows:
+            if p==record:
+                assert not h and not s
+            else:
+                assert h=='sha256='+urlsafe_b64encode(hashlib.sha256(inventory[p]).digest()).decode().rstrip('=')
+                assert str(len(inventory[p]))==s
+        if reference is None:
+            reference=inventory
+        else:
+            assert reference==inventory, (route,sorted(k for k in set(reference)|set(inventory) if reference.get(k)!=inventory.get(k)))
+        data[route]=dict(**artifact(f),members=len(inventory),inventory_sha256=digest_map(inventory))
+data['archive_bytes_identical']=len({data[r]['sha256'] for r in ('hygiene','direct','rebuilt')})==1
+(root/'archive.json').write_text(json.dumps(data,indent=2)+'\n',encoding='utf8')
+print(json.dumps(data))

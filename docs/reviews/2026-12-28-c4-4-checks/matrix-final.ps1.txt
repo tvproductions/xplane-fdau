@@ -1,0 +1,37 @@
+$ErrorActionPreference = 'Stop'
+$proof = $PSScriptRoot
+$smoke = 'U:\repos\xp\xplane-fdau\.worktrees\c4-4-artifact-review\tools\installed_smoke.py'
+$probe = Join-Path $proof 'probe.py'
+$uv = (Get-Command uv.exe -CommandType Application | Select-Object -First 1).Source
+$originalPath = $env:PATH
+$env:PYTHONPATH = $null
+$env:PYTHONHOME = $null
+$env:VIRTUAL_ENV = $null
+$env:UV_PROJECT_ENVIRONMENT = $null
+$env:UV_LINK_MODE = $null
+$env:UV_OFFLINE = '1'
+$env:PYTHONDONTWRITEBYTECODE = '1'
+$matrix = Get-Content -LiteralPath (Join-Path $proof 'archive.json') -Raw | ConvertFrom-Json
+foreach ($route in 'hygiene','direct','rebuilt') {
+    $cell = Join-Path $proof "win-final-$route"
+    New-Item -ItemType Directory -Path $cell -ErrorAction Stop | Out-Null
+    Set-Location -LiteralPath $cell
+    $envDir = Join-Path $cell 'isolated'
+    $wheel = $matrix.$route.path
+    $expected = $matrix.$route.sha256
+    if ((Get-FileHash -Algorithm SHA256 -LiteralPath $wheel).Hash -ne $expected) {throw "Unexpected wheel on $route"}
+    & $uv venv --offline --python 3.12.16 $envDir
+    if ($LASTEXITCODE) { throw "venv failed: $route" }
+    $scripts = Join-Path $envDir 'Scripts'
+    $python = Join-Path $scripts 'python.exe'
+    & $uv pip install --offline --no-deps --python $python $wheel
+    if ($LASTEXITCODE) { throw "install failed: $route" }
+    $env:PATH = $scripts + [IO.Path]::PathSeparator + $originalPath
+    & $python -I -B $smoke 0.1.0
+    if ($LASTEXITCODE) { throw "smoke failed: $route" }
+    $observations = & $python -I -B $probe $wheel $envDir $smoke $expected
+    if ($LASTEXITCODE) { throw "probe failed: $route" }
+    $observations | Set-Content -LiteralPath (Join-Path $cell 'result.json') -Encoding utf8NoBOM
+    Write-Output $observations
+    $env:PATH = $originalPath
+}

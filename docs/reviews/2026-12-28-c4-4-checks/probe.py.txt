@@ -1,0 +1,60 @@
+"""Check the exact installed package from the fresh interpreter outside any checkout."""
+import hashlib, importlib.metadata, importlib.resources, json, os, platform, shutil, subprocess, sys, sysconfig, tempfile, zipfile, runpy
+from pathlib import Path
+from collections import defaultdict
+from pathlib import PurePosixPath
+
+def digest(data):
+    return hashlib.sha256(data).hexdigest()
+
+wheel = Path(sys.argv[1]).resolve(strict=True)
+home = Path(sys.argv[2]).resolve(strict=True)
+smoke = Path(sys.argv[3]).resolve(strict=True)
+assert sys.flags.isolated and sys.flags.dont_write_bytecode
+assert sys.version_info[:3] == (3, 12, 16) and Path(sys.prefix).resolve() == home
+assert sys.prefix != sys.base_prefix
+assert Path.cwd().resolve().is_relative_to(home.parent)
+assert digest(wheel.read_bytes()) == sys.argv[4].lower()
+with zipfile.ZipFile(wheel) as z:
+    names=[p for p in z.namelist() if p.startswith('xplane_fdau/') and not p.endswith('/')]
+    files = {p:z.read(p) for p in names}
+    assert len(files)==len(names)
+root=Path(sysconfig.get_path("purelib")).resolve()
+assert root.is_relative_to(home)
+pkg = root/'xplane_fdau'
+actual = {f.relative_to(root).as_posix() for f in pkg.rglob('*') if f.is_file() and '__pycache__' not in f.parts}
+assert set(files)==actual, (set(files)-actual,actual-set(files))
+for name, payload in files.items():
+    file=root/name
+    assert file.resolve(strict=True).is_relative_to(pkg) and file.read_bytes()==payload,name
+import xplane_fdau
+assert Path(xplane_fdau.__file__).resolve()==pkg/'__init__.py'
+assert xplane_fdau.__version__==importlib.metadata.version('xplane-fdau')=='0.1.0'
+assert not importlib.metadata.requires('xplane-fdau')
+manifest=importlib.resources.files("xplane_fdau.conformance").joinpath('v1','manifest.json')
+assert manifest.resolve()==pkg/'conformance/v1/manifest.json'
+from xplane_fdau.conformance._runner import run_manifest
+status,doc=run_manifest(manifest)
+cases=json.loads(manifest.read_bytes())['cases']
+groups=defaultdict(list)
+for case in cases:
+    resource=manifest.parent/case['input_resource']
+    stat=resource.stat()
+    groups[(stat.st_dev,stat.st_ino)].append(case["input_resource"])
+same=[names for names in groups.values() if len(names)>1]
+assert status==0 and len(cases)==64 and json.loads(doc)["results"]==[dict(case_id=c["case_id"],result="passed") for c in cases]
+check=runpy.run_path(str(smoke))
+cli=Path(shutil.which('xplane-fdau')).absolute()
+assert cli.parent==Path(sys.executable).parent and cli==check['_command_path']()
+with tempfile.TemporaryDirectory(dir=home.parent) as tmp:
+    from xplane_fdau.formats.xplane_fdr import FDRReader,FDRWriter
+    src=Path(tmp)/'original.fdr'
+    result=Path(tmp)/'written.fdr'
+    src.write_bytes(check['MINIMAL_V4'])
+    FDRWriter().write(FDRReader().read(src),result)
+    subprocess.run([str(cli),'fdr','validate',str(result)],check=True,capture_output=True)
+for key,mod in list(sys.modules.items()):
+    if key=='xplane_fdau' or key.startswith('xplane_fdau.'):
+        assert Path(mod.__file__).resolve().is_relative_to(pkg),key
+print(json.dumps(dict(os=platform.system(),arch=platform.machine(),platform=platform.platform(),python=platform.python_version(),package=str(pkg),interpreter=sys.executable,command=str(cli),manifest=str(manifest),sha256=digest(wheel.read_bytes()),corpus_sha256=digest(manifest.read_bytes()),inputs=len(cases),status=status,shared_inodes=same,files=len(actual),runtime_dependencies=[],rewritten_cli_validation=0)))
+

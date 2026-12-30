@@ -103,3 +103,30 @@ lock's line 6. The active config and lock reference the official GZ Lite
 disabled Backplane retain their pins. The policy digest matches the linked
 starter document. The new regression check caught the three outdated
 coordinates before reconciliation.
+
+### Decision ledger for the December 30 review
+
+The [redacted ledger](2026-12-30-reviewed-decisions.csv) covers all 1,303
+false-positive decisions in 39 files at `984647d`. Compare it with that
+revision of `.secrets.baseline` by path (using forward slashes), line and
+detector. Count repeated coordinates twice. Two lines each have two findings
+with separate reasons. The ledger omits scanner values, digests and source
+revision strings. A label of `[revision]` refers to the revision recorded by
+the corresponding delivery record or the integration directory suffix.
+
+The 1,284 original reasons include the former Codex reference to the 0.31.1
+starter tag at line 30. The saved 0.31.1 lock retains that revision at line 6.
+The ledger carries forward the other 1,283 decisions, including the five moved
+lock fields, then adds six 0.32.0 decisions and fourteen earlier controls.
+The baseline at the reviewed revision supplies the verdict for each row.
+
+The 129 log rows cite local files outside Git. A fresh clone can inspect the
+rationale but needs those logs to repeat the byte comparisons. The six
+archived-manifest rows record maintainer acceptance of the C3.3 receipt.
+The original external logs were missing at review time. The independent
+review reported reproducing the build, Twine and inventory digests from
+surviving inputs. The artifact record, install and metadata entries at
+lines 60, 65 and 66 still depend on the accepted manifest.
+
+The [C4.4 check archive](2026-12-28-c4-4-checks/README.md) preserves the
+external procedures cited in the artifact review.

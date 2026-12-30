@@ -1,0 +1,29 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")"
+export PATH="$PWD/runner:$PATH"
+export UV_CACHE_DIR="$PWD/cache"
+export UV_OFFLINE=true
+export PYTHONDONTWRITEBYTECODE=1
+unset UV_LINK_MODE UV_PROJECT_ENVIRONMENT VIRTUAL_ENV PYTHONPATH PYTHONHOME
+uv --version
+python="$HOME/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/bin/python"
+"$python" -VV
+matrix_root="$PWD"
+for route in direct rebuilt; do
+    base="$matrix_root/$route"
+    cd "$base"
+    sha256sum -c wheel.sha256
+    wheel=$(find . -maxdepth 1 -name '*.whl' -print)
+    sha=$(cut -d ' ' -f1 wheel.sha256)
+    ve="$base/isolated"
+    uv venv --offline --python "$python" "$ve"
+    uv pip install --offline --no-deps --python "$ve/bin/python" "$wheel"
+    (
+      export PATH="$ve/bin:$PATH"
+      "$ve/bin/python" -I -B "$base/../workspace/tools/installed_smoke.py" 0.1.0
+      "$ve/bin/python" -I -B "$base/../probe.py" "$wheel" "$ve" "$base/../workspace/tools/installed_smoke.py" "$sha" > result.json
+      cat result.json
+    )
+    sha256sum -c wheel.sha256
+done

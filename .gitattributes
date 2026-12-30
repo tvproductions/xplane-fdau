@@ -8,3 +8,7 @@ tests/fixtures/fdr/*.fdr -text whitespace=cr-at-eol
 src/xplane_fdau/conformance/v1/** -text
 tests/fixtures/contracts/v1/** -text
 docs/contracts/conformance/v1/** -text
+
+# C4.4 receipt digests cover the exact historical script bytes.
+docs/reviews/2026-12-28-c4-4-checks/*.txt -text whitespace=cr-at-eol
+docs/reviews/2026-12-28-c4-4-checks/probe.py.txt -text whitespace=cr-at-eol,-blank-at-eof

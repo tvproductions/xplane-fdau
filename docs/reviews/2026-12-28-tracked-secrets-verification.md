@@ -130,3 +130,20 @@ lines 60, 65 and 66 still depend on the accepted manifest.
 
 The [C4.4 check archive](2026-12-28-c4-4-checks/README.md) preserves the
 external procedures cited in the artifact review.
+### Workflow regression controls
+
+The [approved follow-up](../superpowers/specs/2026-12-30-scanner-gates-design.md)
+adds the locked security step to both artifact prerequisites. The workflow
+test failed in both jobs before the change. Afterward the two focused modules
+passed all 25 tests. In a disposable baseline, replacing a false verdict with
+true, null or numeric zero or deleting the field each produced one failed
+subtest. Explicit false passed. The locked hook returned 0 on a clean temporary
+Git inventory and 1 after staging a synthetic finding in a Markdown file.
+
+The reviewed security run matched all 1,303 decisions. Comparing the Git
+blobs to the C4.4 receipt reproduced all five digests. The ledger matched all
+1,301 distinct coordinates with the two repeated coordinates counted twice.
+The independent branch review also checked both counts and the stored bytes.
+The strict documentation build passed with the external links pinned to the
+reviewed revision. The [execution plan](../superpowers/plans/2026-12-30-scanner-gates.md)
+records the closeout commands.

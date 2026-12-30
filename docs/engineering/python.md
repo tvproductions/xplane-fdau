@@ -34,23 +34,20 @@ runs Ruff lint and format checks on staged Python files.
 
 Before integration, run the complete routine gate once on the reviewed source
 or tooling candidate. It runs Ruff check, Ruff format --check, ty and unittest
-in that order. CI and manual release readiness run the security command
-first. A failure stops the job before artifact creation. To reproduce it
-locally, run the following command from the checkout root.
-
-```powershell
-uv run --locked --all-groups python tools/quality.py security
-```
-
-Security runs Bandit on the runtime package, scans tracked files for new
-findings and audits the reviewed baseline. Each row needs an explicit false
-verdict and a matching source location. Review the detector and source before
-updating a decision. CI runs after a push reaches GitHub.
+in that order. CI and manual release readiness run security first. A failure
+blocks artifact creation. Reproduce both workflow steps locally with
 
 ```powershell
 uv sync --locked --all-groups
+uv run --locked --all-groups python tools/quality.py security
 uv run --locked --all-groups python tools/quality.py check
 ```
+
+Security runs Bandit on the runtime package, scans tracked files for new
+findings and audits the reviewed baseline. Each row needs an explicit
+`is_secret: false` and a matching source location. Review the detector and
+source before updating a decision. Push-triggered CI runs after GitHub
+receives the commit.
 
 Ruff selects E4/E7/E9/F/I/UP/B/SIM/RUF over runtime, tests, tools and project
 adapters. For packaging inputs or artifact-validation changes, use offline

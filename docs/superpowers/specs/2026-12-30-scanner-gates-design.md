@@ -1,7 +1,7 @@
 # Tracked secrets in CI and release readiness
 
 - **Governance:** active
-- **Status:** approved
+- **Status:** implemented
 - **Date:** 2026-12-30
 - **Decision owner:** Jeff
 - **Roadmap epic:** `T2`
@@ -24,7 +24,7 @@ approval.
 
 ## Acceptance criteria
 
-### T2.1 â€” Repository hygiene and artifact evidence
+### T2.1 — Repository hygiene and artifact evidence
 
 Reject synthetic findings, stale or deleted decisions, and missing, null or
 positive verdicts. Keep scanner diagnostics redacted. Retain a ledger keyed

@@ -1,5 +1,104 @@
 # Project Handoff
 
+## Scanner review complete, resume release acceptance — 2026-12-30
+
+**Resume at [Task 4, Step 7](docs/superpowers/plans/2026-10-25-strict-heavy-starter-onboarding.md#L126).**
+First verify the checkpoint on GitHub. Then produce a fresh analysis report on
+the clean checkout and compare it with the December 30 findings below. The
+maintainer returned the independent review of `596d7a6..984647d`, approved
+both security steps, strict verdicts and evidence retention, then selected
+local integration. The independent review is complete.
+
+### Verify the save point
+
+At 19:06 UTC on December 30, local `main` was clean at `0ae97a0`, four commits
+ahead of fetched `origin/main` at `f2d1995`. This entry precedes the authorized
+ordinary sync. Read [AGENTS.md](AGENTS.md) and its session authorities, then
+identify the exact handoff commit and inspect its push run.
+
+```powershell
+git fetch origin
+git status --short --branch
+git rev-list --left-right --count HEAD...origin/main
+$checkpoint = git log -1 --first-parent --format=%H --grep="^docs: hand off verified scanner gates and open release acceptance$" -- HANDOFF.md
+if (!$checkpoint) { throw "Missing scanner gate handoff" }
+git diff --name-only "$checkpoint^" $checkpoint
+gh run list --workflow ci --commit $checkpoint
+```
+
+Expect only `HANDOFF.md` in the checkpoint diff. At sync closeout expect zero
+divergence and passing quality, artifacts and installed-wheel jobs on that
+commit. Check any later commits or failed jobs before relying on the result.
+The workflow runs after pushes to main and on pull requests. Both CI and
+manual release readiness now run the locked security command before the
+routine gate and artifact creation. Direct pushes reach GitHub before CI.
+Repository settings at review time allowed direct pushes and had secret
+scanning and push protection disabled.
+
+### Verified candidate and evidence
+
+Local main fast-forwarded to the reviewed tip. The temporary scanner branch
+and worktree were removed. The October dependency-refresh worktree is separate.
+On Windows Python 3.12.16 the reviewed revision passed the full routine gate
+with 1,111 unittest tests, strict docs, Bandit, tracked scan and the audit of
+1,303 decisions. All 25 scanner and workflow tests passed again on main.
+The baseline stayed byte-identical. Each finding needs an explicit false
+verdict. [Verification and evidence limits](docs/reviews/2026-12-28-tracked-secrets-verification.md)
+cover the regression controls, the [redacted ledger](docs/reviews/2026-12-30-reviewed-decisions.csv)
+and the [C4.4 checks](docs/reviews/2026-12-28-c4-4-checks/README.md).
+The snapshots and tracked smoke script match all five receipt digests.
+The 129 log rows rely on local files outside Git. Three original C3.3 inputs still
+depend on the accepted manifest. Keep raw findings and candidate values out
+of reports. Follow the [approved plan](docs/superpowers/plans/2026-12-30-scanner-gates.md)
+for the exact workflow commands.
+
+### Resume the open acceptance work
+
+The [backlog audit and next action](.codex/skills/backlog-status/SKILL.md)
+reported zero findings and `wait` at C4.4, verified 5/5. The remaining work
+is cross-cutting acceptance for the unpublished
+[0.1.0 contract kernel](BACKLOG.md#selected-first-release-scope-and-version-decision--2026-11-22).
+The release review still needs applicable STRICT evidence and a separate
+publication decision. The current audit enforces the release prohibition.
+Keep the existing thresholds and scope. Obtain approval for behavior changes,
+tool retirement, additional gates, hosting controls or publication.
+
+Run the [analysis command](docs/engineering/python.md#adoption-and-release-acceptance)
+with a new output path outside Git. Record its exit status and check discovery
+before comparing findings.
+
+~~~powershell
+$report = Join-Path $env:TEMP "fdau-analysis-$([guid]::NewGuid()).json"
+uv run --locked --all-groups python tools/quality.py analysis --output $report
+$LASTEXITCODE
+~~~
+
+The December 30 analysis exited 2. It reported three Vulture findings,
+23 Bandit reports, 16 Lizard scores above 20 and 115 cognitive findings
+in 57 files with zero discovery errors. These counts overlap. For each required
+correction, document the file, function, governing requirement and a failing
+control first. A complete run should account for every analyzer and identify
+the first remaining reproducible finding. Keep Step 7 open until required
+findings pass. Recheck the timed-out vulnerability audit independently.
+The reported cache cause and the proposed Wily removal remain unverified.
+
+Keep the [binding](src/xplane_fdau/bindings/_definition_io.py#L53) and
+[measurement](src/xplane_fdau/measurements/_definition_io.py#L109) traversals
+separate pending a reviewed design.
+Using the measurement traversal for bindings
+changed parameter order. The reverse substitution preserved the first
+authority error. In a measurement with both
+freshness fields null and stale first, it moved the first error from
+`/freshness/fresh_for_ns` to `/freshness/stale_after_ns`. Preserve these
+cases if revisiting shared traversal. The runtime settings rationale also
+needs to explain the caller-supplied `load_record_config` path and storage
+directory. These follow-ups need their own scope decisions.
+
+## Historical checkpoints
+
+Earlier instructions describe their original revisions. The December 30
+checkpoint above supersedes the request for an independent report.
+
 ## Await the independent review of the scanner and GZ Lite update — 2026-12-30
 
 **Resume with the independent review of `596d7a6..984647d`.** The maintainer

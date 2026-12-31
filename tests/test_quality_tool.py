@@ -48,7 +48,7 @@ class QualityToolTests(unittest.TestCase):
                 (*prefix, "ruff", "check", *scopes),
                 (*prefix, "ruff", "format", "--check", *scopes),
                 (*prefix, "ty", "check"),
-                (*prefix, "python", "-m", "unittest", "discover", "-q"),
+                (*prefix, "unittest-parallel", "-s", "tests", "-t", ".", "--buffer", "-j", "4"),
             ],
             executed,
         )
@@ -73,7 +73,14 @@ class QualityToolTests(unittest.TestCase):
             return subprocess.CompletedProcess(command, 0, stdout="")
 
         self.assertEqual(0, quality.run_steps(quality.COMMANDS["test"], runner))
-        self.assertEqual([("uv", "run", "--locked", "--all-groups", "python", "-m", "unittest", "discover", "-q")], executed)
+        self.assertEqual([("uv", "run", "--locked", "--all-groups", "unittest-parallel", "-s", "tests", "-t", ".", "--buffer", "-j", "4")], executed)
+
+    def test_coverage_uses_the_full_suite_with_branch_measurement_and_existing_floor(self) -> None:
+        (step,) = quality.COMMANDS["coverage"]
+        self.assertEqual(
+            (*quality.COMMANDS["test"][0].command, "--coverage-branch", "--coverage-source", "src/xplane_fdau", "--coverage-fail-under", "40"),
+            step.command,
+        )
 
     def test_deep_analysis_is_absent_from_routine_invocations(self) -> None:
         commands = [word for step in quality.CHECK_STEPS for word in step.command]

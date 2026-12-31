@@ -51,12 +51,14 @@ def uv(*args: str) -> tuple[str, ...]:
     return ("uv", "run", "--locked", "--all-groups", *args)
 
 
+UNITTEST = uv("unittest-parallel", "-s", "tests", "-t", ".", "--buffer", "-j", "4")
+
 COMMANDS: dict[str, tuple[Step, ...]] = {
     "lint": (Step("ruff check", uv("ruff", "check", *SOURCE_PATHS)),),
     "format-check": (Step("ruff format --check", uv("ruff", "format", "--check", *SOURCE_PATHS)),),
     "format": (Step("ruff format", uv("ruff", "format", *SOURCE_PATHS)),),
     "typecheck": (Step("ty check", uv("ty", "check")),),
-    "test": (Step("unittest", uv("python", "-m", "unittest", "discover", "-q")),),
+    "test": (Step("unittest", UNITTEST),),
     "preflight": (
         Step(
             "live-state preflight",
@@ -69,10 +71,7 @@ COMMANDS: dict[str, tuple[Step, ...]] = {
             ),
         ),
     ),
-    "coverage": (
-        Step("coverage run", uv("coverage", "run", "-m", "unittest", "discover", "-s", "tests", "-t", ".")),
-        Step("coverage report", uv("coverage", "report", f"--fail-under={COVERAGE_MINIMUM}")),
-    ),
+    "coverage": (Step("coverage", (*UNITTEST, "--coverage-branch", "--coverage-source", SOURCE_PATH, "--coverage-fail-under", COVERAGE_MINIMUM)),),
     "security": (
         Step("bandit", uv("bandit", "-q", "-r", SOURCE_PATH)),
         Step("detect-secrets baseline", uv("detect-secrets-hook", "--baseline", SECRET_BASELINE), tracked_paths=SECRET_SCAN_PATHS),

@@ -1,6 +1,6 @@
-# Mandatory starter alignment
+# GZ Lite requirements
 
-FDAU uses GZ Lite's heavy lane. The selected starter
+FDAU uses GZ Lite's heavy lane. The selected GZ Lite
 version, full revision and independent component pins live in
 `.gzlite/bundle.lock.json`. The project binds Codex to the matching versioned
 marketplace in `.codex/config.toml`. Read `AGENTS-gzlite.MD` at session entry
@@ -9,7 +9,7 @@ Project domain authorities and the approved scope amendment remain binding.
 
 The December 30, 2026 update selected GZ Lite 0.32.0 and gz-skills 0.17.1.
 Superpowers stays at 7.1.0. Backplane 0.4.0 stays disabled pending host acceptance.
-The starter saved the 0.31.1 lock under `.gzlite/migrated/freshen-6c3109f1c37d/`.
+GZ Lite saved the 0.31.1 lock under `.gzlite/migrated/freshen-6c3109f1c37d/`.
 The December 24 migration preserved the earlier lock under
 `.gzlite/migrated/.skills-first/`. The [November review](../reviews/2026-11-01-coordinated-refresh.md)
 records the former 0.8.0 installation. Reconcile project-only activation through the
@@ -32,10 +32,10 @@ sources disabled only in FDAU; preserve unrelated installations and user default
 The main checkout's old junction is rollback state until integration reconciles
 it. Never recursively remove a junction target or edit a managed plugin cache.
 
-Invoke `gzlite:gzl-update` for template review or an authorized migration. Its
+Invoke `gzlite:gzl-update` for GZ Lite review or an authorized migration. Its
 mode follows the request: checking for updates does not authorize applying them.
 Use canonical `gzs-update-dependencies` for tool maintenance and its project
-adapter for the Python/uv surface. Independently inventory starter, Superpowers,
+adapter for the Python/uv surface. Independently inventory GZ Lite, Superpowers,
 Backplane and gz-skills at adoption, scoped maintenance, quarterly on demand and
 release acceptance. Compare released policy as well as versions; record dated
 adopt/defer decisions and preserve application additions. No scheduled updater
@@ -53,7 +53,7 @@ still need indexed manpages and an inventory check. The FDAU documentation
 owner should revisit this at the next reconciliation, by March 30, 2027.
 Apply the documentation rules to each changed command.
 
-Product versions follow SemVer independently of template and plugin versions.
+Product versions follow SemVer independently of GZ Lite and plugin versions.
 Every major release, including 1.0.0, requires a newly written and reviewed PRD in
 FDAU planning authority, linked from the existing release/backlog record. Minor
 releases collect coherent selected work and compatibility notes; patches preserve

@@ -37,22 +37,23 @@ dev = [
     "ruff==0.17.8",
     "twine>=7.0.0",
     "ty==1.5.0",
+    "unittest-parallel==1.9.2",
     "wily>=1.12.2",
     "xenon>=0.9.3",
 ]
 hygiene = [
     "bandit==1.9.4",
     "cohesion==1.2.0",
-    "cosmic-ray==8.9.0",
-    "coverage==7.18.0",
+    "cosmic-ray==8.10.0",
+    "coverage==7.18.1",
     "deptry==0.25.1",
     "detect-secrets==1.5.0",
     "gz-mindload==0.2.0",
     "import-linter==2.18",
     "interrogate==1.7.0",
-    "lizard==1.26.2",
+    "lizard==1.26.3",
     "pip-audit==2.10.1",
-    "vulture==2.16",
+    "vulture==2.17",
 ]
 
 [build-system]

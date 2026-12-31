@@ -32,6 +32,11 @@ Batch related edits and run focused `unittest` for affected behavior. Use Ruff
 and ty during editing where they help diagnose a change. Installed pre-commit
 runs Ruff lint and format checks on staged Python files.
 
+The full suite uses unittest-parallel 1.9.2 with four worker processes.
+It groups tests by module to preserve shared fixtures and imports them from
+the repository root. The coverage command uses the same suite and measures
+branches and statements in `xplane_fdau` with a 40% floor.
+
 Before integration, run the complete routine gate once on the reviewed source
 or tooling candidate. It runs Ruff check, Ruff format --check, ty and unittest
 in that order. CI and manual release readiness run security first. A failure

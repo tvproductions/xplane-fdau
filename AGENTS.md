@@ -73,13 +73,14 @@ Keep the worktree and branch until main verification passes.
 ## Canonical gz-skills Workflows
 
 - Read [AGENTS-gzlite.MD](AGENTS-gzlite.MD), `docs/agents/skills-first.md`, and
-  `docs/engineering/python.md`. Their applicable starter engineering obligations
-  are mandatory. Start every session with the bounded read-only freshness check
+  `docs/engineering/python.md`. Follow the applicable GZ Lite engineering requirements.
+  Use **GZ Lite** in prose. Preserve literal flags, paths and provenance identifiers.
+  Start every session with the bounded read-only freshness check
   in [GZ Lite's first check](AGENTS-gzlite.MD#first-check-every-session).
   The approved baseline is recorded in `.gzlite/bundle.lock.json`.
   The outstanding STRICT adoption evidence remains in
   `docs/reviews/2026-10-25-strict-heavy-starter-adoption.md`.
-- Use the project marketplace `gzlite-0-32-0` at the locked starter revision.
+- Use the project marketplace `gzlite-0-32-0` at the locked GZ Lite revision.
   Enable GZ Lite, Superpowers and gz-skills from that source only.
   gz-skills is the sole portable workflow authority.
   Keep duplicate sources disabled in this project. Verify ID, version, enabled state,
@@ -93,9 +94,9 @@ Keep the worktree and branch until main verification passes.
 - The explicit profile is **heavy**. Backplane remains disabled pending readiness
   and separate adoption authority. FDAU requirements, backlog and release ownership
   remain local. Heavy selection does not establish complete stack readiness.
-- A full `gzs-update-dependencies` run inventories the starter, Superpowers,
+- A full `gzs-update-dependencies` run inventories GZ Lite, Superpowers,
   Backplane and gz-skills independently alongside Python and managed tools.
-  Use `gzlite:gzl-update` for released template changes;
+  Use `gzlite:gzl-update` for GZ Lite release updates;
   reconcile shared provenance and managed files together, without a private catalog.
   Review at adoption, scoped maintenance, quarterly on demand, and release acceptance.
   Do not create an automatic schedule. Codex owns native plugin updates.
@@ -162,7 +163,7 @@ Keep the worktree and branch until main verification passes.
 ## Release planning and version advancement
 
 PRDs guide major releases; selected work and requirements drive minor releases;
-fixes drive patch releases. Follow the canonical starter policy at
+fixes drive patch releases. Follow the GZ Lite versioning policy at
 https://github.com/tvproductions/gzlite/blob/v0.32.0/docs/versioning.md#plan-releases-from-their-governing-work
 and this project binding. Every major, including 1.0.0, requires a newly written
 PRD defining that major's outcomes, requirements and acceptance criteria.
@@ -185,7 +186,7 @@ An initial unpublished 0.1.0 may cover an explicitly selected first-release scop
 review scope growth instead of using unpublished status to avoid release accounting.
 Keep metadata/runtime mirrors, affected lock metadata and changelog aligned when
 the pending version is selected. Preserve published versions/tags, independent
-product/template/plugin versions and existing release gates. These instructions
+product, GZ Lite and plugin versions and existing release gates. These instructions
 do not authorize publication or enable deferred Backplane.
 
 ### Required version decision checks
@@ -231,12 +232,12 @@ first release on the full canonical vertical slice and G1. The November 22
 decision above supersedes that first-release boundary. Child closeout remains
 an implementation increment and updates the selected bundle's progress.
 
-Historical source for the November decision: starter base commit
+Historical source for the November decision: GZ Lite base commit
 `8d090f88bf45b9a755808a62c1445beeb005daff` plus the authorized, uncommitted
-0.8.1 clarification. This is development guidance, not a published template
+0.8.1 clarification. This is development guidance, not a published GZ Lite
 upgrade. Reviewed `docs/versioning.md` SHA-256:
 `960cc4052cb87696980be23a393553079f254ac8105240dbcbac5244a52c4460`;
 `templates/AGENTS.skills-first.md` SHA-256:
 `0383bc3330756600b2d9e0ae2393af0143836b7e6bc3b5b8d407e39f361b51b4`.
-The November decision covered release planning. The current starter revision
+The November decision covered release planning. The current GZ Lite revision
 and plugin pins are in `.gzlite/bundle.lock.json`.

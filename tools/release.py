@@ -221,6 +221,12 @@ def _expected_directories(files: set[str]) -> set[str]:
     return directories
 
 
+def sdist_mirror_paths() -> tuple[set[str], set[str]]:
+    """Return the approved conformance mirror files and their parent directories."""
+    files = set(_corpus_mirrors())
+    return files, _expected_directories(files)
+
+
 def _check_metadata(payload: bytes, version: str, *, label: str) -> None:
     message = BytesParser().parsebytes(payload)
     if message.defects:

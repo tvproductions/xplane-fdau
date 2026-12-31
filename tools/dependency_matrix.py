@@ -16,6 +16,11 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
+if __package__ in (None, ""):
+    from release import sdist_mirror_paths
+else:
+    from .release import sdist_mirror_paths
+
 PYTHONS = ("3.12",)
 PACKAGE = "xplane_fdau"
 Runner = Callable[[tuple[str, ...], Path], int]
@@ -126,6 +131,7 @@ def _inspect_payload(wheel: Path, sdist: Path, version: str) -> None:
                 raise ValueError(f"wheel contains repository tooling or unexpected member: {name}")
     sdist_root = f"{PACKAGE}-{version}"
     allowed_sdist = {"PKG-INFO", "pyproject.toml", "pyproject.toml.orig", "README.md", "LICENSE"}
+    mirror_files, mirror_dirs = sdist_mirror_paths()
     with tarfile.open(sdist, "r:gz") as archive:
         for member in archive.getmembers():
             parts = _member_parts(member.name.rstrip("/"), label="sdist")
@@ -134,6 +140,9 @@ def _inspect_payload(wheel: Path, sdist: Path, version: str) -> None:
             if parts[0] != sdist_root or len(parts) < 2:
                 raise ValueError(f"sdist contains repository tooling or unexpected member: {member.name}")
             if parts[1] == "src" and ((len(parts) == 2 and member.isdir()) or (len(parts) >= 3 and parts[2] == PACKAGE)):
+                continue
+            relative = "/".join(parts[1:])
+            if (member.isdir() and relative in mirror_dirs) or (member.isfile() and relative in mirror_files):
                 continue
             if len(parts) != 2 or parts[1] not in allowed_sdist:
                 raise ValueError(f"sdist contains repository tooling or unexpected member: {member.name}")

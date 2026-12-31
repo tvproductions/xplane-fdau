@@ -64,7 +64,7 @@ class MatrixRunTests(unittest.TestCase):
         self.artifact_dir = owned.path
         return owned
 
-    def fake_artifacts(self, directory: Path, *, wheel_leak: bool = False, sdist_leak: bool = False) -> None:
+    def fake_artifacts(self, directory: Path, *, wheel_leak: bool = False, sdist_leak: bool = False, extra_file: str | None = None) -> None:
         wheel = directory / WHEEL_NAME
         with zipfile.ZipFile(wheel, "w") as archive:
             archive.writestr("xplane_fdau/__init__.py", '__version__ = "0.1.0"\n')
@@ -78,6 +78,14 @@ class MatrixRunTests(unittest.TestCase):
             src_member = tarfile.TarInfo("xplane_fdau-0.1.0/src")
             src_member.type = tarfile.DIRTYPE
             archive.addfile(src_member)
+            if extra_file is not None:
+                for parent in reversed(Path(extra_file).parents):
+                    if parent == Path("."):
+                        continue
+                    folder = tarfile.TarInfo(f"xplane_fdau-0.1.0/{parent.as_posix()}")
+                    folder.type = tarfile.DIRTYPE
+                    archive.addfile(folder)
+                archive.addfile(tarfile.TarInfo(f"xplane_fdau-0.1.0/{extra_file}"))
             for name in ("xplane_fdau-0.1.0/src/xplane_fdau/__init__.py", *(["xplane_fdau-0.1.0/src/tools/dependency_refresh.py"] if sdist_leak else [])):
                 payload = b"test payload"
                 member = tarfile.TarInfo(name)
@@ -203,6 +211,26 @@ class MatrixRunTests(unittest.TestCase):
         self.assertEqual(len(self.calls), 1)
         self.assertIn("tools/dependency_refresh.py", result.error or "")
         self.assertEqual(result.preserved_failure_paths, (self.artifact_dir,))
+
+    def test_sdist_preflight_limits_docs_and_tests_to_published_mirror_paths(self) -> None:
+        for tree in ("docs/contracts/conformance/v1", "tests/fixtures/contracts/v1"):
+            for name in ("manifest.json", "extra.py"):
+                with self.subTest(tree=tree, name=name):
+                    path = f"{tree}/{name}"
+
+                    def runner(command: tuple[str, ...], cwd: Path, path: str = path) -> int:
+                        if command[:2] == ("uv", "build"):
+                            self.fake_artifacts(Path(command[-1]), extra_file=path)
+                            return 0
+                        return self.runner(command, cwd)
+
+                    result = run_matrix(self.root, runner, self.make_temp)
+                    if name == "manifest.json":
+                        self.assertTrue(result.success, result.error)
+                    else:
+                        self.assertFalse(result.success)
+                        self.assertIn(path, result.error or "")
+                        self.assertEqual(len(result.commands), 1)
 
     def test_rejects_repository_tooling_in_sdist(self) -> None:
         def runner(command: tuple[str, ...], cwd: Path) -> int:

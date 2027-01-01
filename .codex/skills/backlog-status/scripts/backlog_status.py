@@ -21,7 +21,7 @@ from backlog.edit import (
     plan_transition,
     publish_mutation,
 )
-from backlog.model import CHILD_STATUSES, AuditLoad, Finding, GitState
+from backlog.model import CHILD_STATUSES, AuditLoad, Finding, GitState, StatusReport
 from backlog.report import build_report, observe_git, render_human, render_json, with_dependency_readiness
 
 
@@ -150,6 +150,58 @@ def _write_published_diagnostic(output: TextIO, errors: TextIO, message: str) ->
         errors.flush()
 
 
+def _command_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(prog="backlog-status")
+    commands = parser.add_subparsers(dest="command", required=True)
+    status = commands.add_parser("status", help="report repository delivery status")
+    status.add_argument("--json", action="store_true", dest="as_json")
+    commands.add_parser("audit", help="audit repository structure, adherence, and evidence")
+    commands.add_parser("next", help="recommend the next Superpowers lifecycle action")
+    _mutation_commands(commands)
+    return parser
+
+
+def _status_report(selected_root: Path, loaded: AuditLoad, *, published: bool) -> StatusReport:
+    """Retain the audit and warn against retrying a published edit when Git fails."""
+    snapshot = with_dependency_readiness(loaded.snapshot)
+    findings = loaded.findings
+    try:
+        git = observe_git(selected_root)
+    except (OSError, subprocess.SubprocessError) as error:
+        git = GitState("", False, ())
+        findings = (*findings, Finding("git.unavailable", "error", ".", None, None, None, f"cannot observe Git: {error}"))
+        if published:
+            findings = (*findings, Finding("mutation.published", "error", "BACKLOG.md", None, None, None, "BACKLOG.md was published; do not retry."))
+    return build_report(snapshot, git, findings)
+
+
+def _write_result(selected_root: Path, loaded: AuditLoad, plan: MutationPlan | None, output: TextIO, errors: TextIO, *, published: bool, as_json: bool) -> int:
+    """Preserve the completed audit and retry warning if output fails after publication."""
+    try:
+        heading = _mutation_heading(plan, applied=published) if plan is not None else ""
+        report = _status_report(selected_root, loaded, published=published)
+        output.write(heading + (render_json(report) if as_json else render_human(report)))
+        if published:
+            output.flush()
+        return 0 if report.valid else 1
+    except Exception as error:
+        if not published:
+            raise
+        message = _published_reporting_failure(loaded, error)
+        _write_published_diagnostic(output, errors, message)
+        return 1
+
+
+def _write_mutation_refusal(output: TextIO, errors: TextIO, error: MutationRefusal) -> None:
+    """Send published failures to the retry-safe diagnostic path."""
+    code = error.code if error.code.startswith("mutation.") else f"mutation.audit ({error.code})"
+    message = f"{code}: {error}\n"
+    if error.code == "mutation.published":
+        _write_published_diagnostic(output, errors, message)
+    else:
+        output.write(message)
+
+
 def main(
     argv: list[str] | None = None,
     *,
@@ -159,13 +211,7 @@ def main(
 ) -> int:
     output = sys.stdout if stdout is None else stdout
     errors = sys.stderr if stderr is None else stderr
-    parser = argparse.ArgumentParser(prog="backlog-status")
-    commands = parser.add_subparsers(dest="command", required=True)
-    status = commands.add_parser("status", help="report repository delivery status")
-    status.add_argument("--json", action="store_true", dest="as_json")
-    commands.add_parser("audit", help="audit repository structure, adherence, and evidence")
-    commands.add_parser("next", help="recommend the next Superpowers lifecycle action")
-    _mutation_commands(commands)
+    parser = _command_parser()
     with redirect_stderr(errors):
         try:
             arguments = parser.parse_args(argv)
@@ -182,35 +228,10 @@ def main(
             loaded = publish_mutation(plan) if arguments.apply else plan.audit
             published = arguments.apply
         except MutationRefusal as error:
-            code = error.code if error.code.startswith("mutation.") else f"mutation.audit ({error.code})"
-            message = f"{code}: {error}\n"
-            if error.code == "mutation.published":
-                _write_published_diagnostic(output, errors, message)
-            else:
-                output.write(message)
+            _write_mutation_refusal(output, errors, error)
             return 1
-    try:
-        heading = _mutation_heading(plan, applied=published) if plan is not None else ""
-        snapshot = with_dependency_readiness(loaded.snapshot)
-        findings = loaded.findings
-        try:
-            git = observe_git(selected_root)
-        except (OSError, subprocess.SubprocessError) as error:
-            git = GitState("", False, ())
-            findings = (*findings, Finding("git.unavailable", "error", ".", None, None, None, f"cannot observe Git: {error}"))
-            if published:
-                findings = (*findings, Finding("mutation.published", "error", "BACKLOG.md", None, None, None, "BACKLOG.md was published; do not retry."))
-        report = build_report(snapshot, git, findings)
-        output.write(heading + (render_json(report) if arguments.command == "status" and arguments.as_json else render_human(report)))
-        if published:
-            output.flush()
-        return 0 if report.valid else 1
-    except Exception as error:
-        if not published:
-            raise
-        message = _published_reporting_failure(loaded, error)
-        _write_published_diagnostic(output, errors, message)
-        return 1
+    as_json = arguments.command == "status" and arguments.as_json
+    return _write_result(selected_root, loaded, plan, output, errors, published=published, as_json=as_json)
 
 
 if __name__ == "__main__":

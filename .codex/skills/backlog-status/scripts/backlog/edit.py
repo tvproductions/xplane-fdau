@@ -6,7 +6,6 @@ import os
 import re
 import stat
 import tempfile
-from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal, NoReturn
@@ -280,27 +279,43 @@ def _gate_item(child: BacklogChild, ordinal: int) -> GateItem:
     return child.gates.items[ordinal - 1]
 
 
-def _remove_gate_evidence(
-    lines: list[str], start: int, end: int, first: str, marker: re.Match[str], split_terminator: Callable[[str], tuple[str, str]]
-) -> None:
-    """Remove only the mapped evidence suffix while retaining original line endings."""
-    fragments: list[tuple[str, tuple[int, int] | None]] = []
+def _split_terminator(line: str) -> tuple[str, str]:
+    if line.endswith("\r\n"):
+        return line[:-2], "\r\n"
+    if line.endswith("\n"):
+        return line[:-1], "\n"
+    return line, ""
 
-    def append_fragment(value: str, line: int, offset: int, *, normalize: bool) -> None:
+
+def _gate_block_end(lines: list[str], start: int) -> int:
+    """Stop before the next gate, heading, or unindented paragraph."""
+    end = start + 1
+    while end < len(lines):
+        content, _ = _split_terminator(lines[end])
+        if _GATE_MARKER.match(content) is not None or content.startswith("#") or (content and not content[:1].isspace()):
+            break
+        end += 1
+    return end
+
+
+def _gate_text_map(lines: list[str], start: int, end: int, first: str, marker: re.Match[str]) -> list[tuple[str, tuple[int, int] | None]]:
+    """Map logical gate text to offsets before normalizing continuation whitespace."""
+    fragments: list[tuple[str, tuple[int, int] | None]] = [(first[offset], (start, offset)) for offset in range(marker.end(), len(first))]
+    for index in range(start + 1, end):
+        continuation, _ = _split_terminator(lines[index])
         if fragments:
             fragments.append((" ", None))
-        if not normalize:
-            fragments.extend((character, (line, offset + position)) for position, character in enumerate(value))
-            return
-        for match in re.finditer(r"\S+", value):
+        for match in re.finditer(r"\S+", continuation):
             if match.start() > 0 and fragments[-1][0] != " ":
-                fragments.append((" ", (line, match.start() - 1)))
-            fragments.extend((character, (line, match.start() + position)) for position, character in enumerate(match.group(0)))
+                fragments.append((" ", (index, match.start() - 1)))
+            fragments.extend((character, (index, match.start() + position)) for position, character in enumerate(match.group(0)))
 
-    append_fragment(first[marker.end() :], start, marker.end(), normalize=False)
-    for index in range(start + 1, end):
-        continuation, _ = split_terminator(lines[index])
-        append_fragment(continuation, index, 0, normalize=True)
+    return fragments
+
+
+def _remove_gate_evidence(lines: list[str], start: int, end: int, first: str, marker: re.Match[str]) -> None:
+    """Remove just the evidence suffix, preserving all line terminators."""
+    fragments = _gate_text_map(lines, start, end, first, marker)
     logical = "".join(character for character, _ in fragments)
     marker_offset = logical.find(" — Evidence: ")
     if marker_offset < 0:
@@ -309,10 +324,10 @@ def _remove_gate_evidence(
     if source is None:
         _refuse("mutation.audit", "parsed gate evidence suffix no longer matches BACKLOG.md")
     source_line, source_offset = source
-    content, terminator = split_terminator(lines[source_line])
+    content, terminator = _split_terminator(lines[source_line])
     lines[source_line] = f"{content[:source_offset]}{terminator}"
     for index in range(source_line + 1, end):
-        content, terminator = split_terminator(lines[index])
+        content, terminator = _split_terminator(lines[index])
         if content.strip():
             lines[index] = terminator
 
@@ -324,35 +339,23 @@ def _gate_edit(text: str, item: GateItem, *, close: bool, suffix: str = "") -> s
     if not 0 <= start < len(lines):
         _refuse("mutation.audit", "gate source line is outside BACKLOG.md")
 
-    def split_terminator(line: str) -> tuple[str, str]:
-        if line.endswith("\r\n"):
-            return line[:-2], "\r\n"
-        if line.endswith("\n"):
-            return line[:-1], "\n"
-        return line, ""
-
-    first, first_terminator = split_terminator(lines[start])
+    first, first_terminator = _split_terminator(lines[start])
     marker = _GATE_MARKER.match(first)
     expected = " " if close else "x"
     if marker is None or marker.group(1) != expected:
         _refuse("mutation.audit", "parsed gate marker no longer matches BACKLOG.md")
     lines[start] = f"{first[:3]}{'x' if close else ' '}{first[4:]}{first_terminator}"
 
-    end = start + 1
-    while end < len(lines):
-        content, _ = split_terminator(lines[end])
-        if _GATE_MARKER.match(content) is not None or content.startswith("#") or (content and not content[:1].isspace()):
-            break
-        end += 1
-    content_indexes = [index for index in range(start, end) if split_terminator(lines[index])[0].strip()]
+    end = _gate_block_end(lines, start)
+    content_indexes = [index for index in range(start, end) if _split_terminator(lines[index])[0].strip()]
     if not content_indexes:
         _refuse("mutation.audit", "gate block has no content line")
     last = content_indexes[-1]
     if close:
-        content, terminator = split_terminator(lines[last])
+        content, terminator = _split_terminator(lines[last])
         lines[last] = f"{content}{suffix}{terminator}"
     else:
-        _remove_gate_evidence(lines, start, end, first, marker, split_terminator)
+        _remove_gate_evidence(lines, start, end, first, marker)
     return "".join(lines)
 
 

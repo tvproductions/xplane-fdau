@@ -79,6 +79,31 @@ def _valid_approval(value: str | None) -> bool:
     return match is not None and _valid_calendar_date(match.group(1))
 
 
+def _artifact_metadata_findings(artifact: SpecificationArtifact | PlanArtifact, sources: ArtifactMetadataSource) -> list[Finding]:
+    """Check a single artifact in date, approval and completion order."""
+    findings: list[Finding] = []
+    date_source = sources.date
+    if date_source is None or not _valid_calendar_date(date_source.value):
+        source = date_source.source if date_source is not None else artifact.source
+        family = "spec" if isinstance(artifact, SpecificationArtifact) else "plan"
+        findings.append(_finding(f"artifact.{family}.date", source, "active artifact Date must be an exact calendar date"))
+    requires_approval = artifact.status != "draft"
+    if requires_approval and not _valid_approval(artifact.approval):
+        approval_source = sources.approval
+        source = approval_source.source if approval_source is not None else artifact.source
+        findings.append(_finding("artifact.approval", source, "approved-or-later artifact requires YYYY-MM-DD — owner approval"))
+    if isinstance(artifact, PlanArtifact) and artifact.status == "completed" and artifact.completion_evidence is None:
+        findings.append(
+            _finding(
+                "artifact.plan.completion",
+                _fixed_metadata_source(artifact, 8),
+                "completed active plan requires completion evidence",
+                node=artifact.child,
+            )
+        )
+    return findings
+
+
 def _metadata_findings(loaded: AuditLoad) -> list[Finding]:
     findings: list[Finding] = []
     metadata = _metadata_by_path(loaded)
@@ -87,26 +112,7 @@ def _metadata_findings(loaded: AuditLoad) -> list[Finding]:
         *loaded.snapshot.artifacts.plans,
     )
     for artifact in active:
-        sources = metadata[artifact.path]
-        date_source = sources.date
-        if date_source is None or not _valid_calendar_date(date_source.value):
-            source = date_source.source if date_source is not None else artifact.source
-            family = "spec" if isinstance(artifact, SpecificationArtifact) else "plan"
-            findings.append(_finding(f"artifact.{family}.date", source, "active artifact Date must be an exact calendar date"))
-        requires_approval = artifact.status != "draft"
-        if requires_approval and not _valid_approval(artifact.approval):
-            approval_source = sources.approval
-            source = approval_source.source if approval_source is not None else artifact.source
-            findings.append(_finding("artifact.approval", source, "approved-or-later artifact requires YYYY-MM-DD — owner approval"))
-        if isinstance(artifact, PlanArtifact) and artifact.status == "completed" and artifact.completion_evidence is None:
-            findings.append(
-                _finding(
-                    "artifact.plan.completion",
-                    _fixed_metadata_source(artifact, 8),
-                    "completed active plan requires completion evidence",
-                    node=artifact.child,
-                )
-            )
+        findings.extend(_artifact_metadata_findings(artifact, metadata[artifact.path]))
     return findings
 
 
@@ -170,6 +176,24 @@ def _declared_cross_epic(loaded: AuditLoad, design_epic: str, covered_epics: set
     return allowed
 
 
+def _design_child_findings(design: SpecificationArtifact, order: dict[str, int]) -> list[Finding]:
+    """Check order only after all child identifiers are known and unique."""
+    findings: list[Finding] = []
+    children_source = _fixed_metadata_source(design, 7)
+    seen: set[str] = set()
+    for child in design.children:
+        if child in seen:
+            findings.append(_finding("artifact.spec.duplicate-child", children_source, f"design repeats child {child}", node=child))
+        elif child not in order:
+            findings.append(_finding("artifact.spec.unknown-child", children_source, f"design names unknown child {child}", node=child))
+        seen.add(child)
+    if not findings:
+        expected = tuple(sorted(design.children, key=order.__getitem__))
+        if design.children != expected:
+            findings.append(_finding("artifact.spec.child-order", children_source, "design children are not in roadmap order"))
+    return findings
+
+
 def _design_findings(loaded: AuditLoad) -> list[Finding]:
     if "ROADMAP.md" in loaded.invalid_paths:
         return []
@@ -182,18 +206,8 @@ def _design_findings(loaded: AuditLoad) -> list[Finding]:
         children_source = _fixed_metadata_source(design, 7)
         if design.epic not in roadmap_epics:
             findings.append(_finding("artifact.spec.unknown-epic", epic_source, f"design names unknown roadmap epic {design.epic}"))
-        seen: set[str] = set()
-        for child in design.children:
-            if child in seen:
-                findings.append(_finding("artifact.spec.duplicate-child", children_source, f"design repeats child {child}", node=child))
-            elif child not in roadmap_children:
-                findings.append(_finding("artifact.spec.unknown-child", children_source, f"design names unknown child {child}", node=child))
-            seen.add(child)
+        findings.extend(_design_child_findings(design, order))
         known = tuple(child for child in design.children if child in order)
-        if len(known) == len(design.children) and len(set(known)) == len(known):
-            expected = tuple(sorted(known, key=order.__getitem__))
-            if known != expected:
-                findings.append(_finding("artifact.spec.child-order", children_source, "design children are not in roadmap order"))
         covered_epics = {roadmap_children[child].epic for child in known}
         if len(covered_epics) > 1:
             allowed = _declared_cross_epic(loaded, design.epic, covered_epics, known)
@@ -373,28 +387,31 @@ def _plan_link_findings(
     loaded: AuditLoad, child: BacklogChild, source: SourceLocation, state: ChildStatus, plans: dict[str, PlanArtifact], historical_paths: set[str]
 ) -> list[Finding]:
     """Validate linked plan identity and stage eligibility after resolving its path."""
+    allowed_statuses, requirement = _plan_requirement(state)
+    if child.plan is None:
+        if allowed_statuses is None:
+            return []
+        return [_finding("artifact.plan.required", source, f"{state} child requires an implementation plan", node=child.id)]
+
+    _, problem = _resolved_regular_markdown(loaded.snapshot.root, child.plan)
+    if problem is not None:
+        code = "artifact.plan.missing" if problem == "missing" else "artifact.plan.path"
+        return [_finding(code, source, f"plan link is {problem}", node=child.id)]
+    if child.plan in loaded.invalid_paths:
+        return []
+    linked_plan = plans.get(child.plan)
+    if linked_plan is None:
+        if child.plan in historical_paths:
+            return []
+        return [_finding("artifact.plan.governing", source, "plan link must select an active implementation plan", node=child.id)]
+    if linked_plan.child != child.id:
+        return [_finding("artifact.plan.child", source, "linked plan covers a different child", node=child.id)]
+
     findings: list[Finding] = []
-    root = loaded.snapshot.root
-    linked_plan: PlanArtifact | None = None
-    if child.plan is not None:
-        _resolved, problem = _resolved_regular_markdown(root, child.plan)
-        if problem is not None:
-            code = "artifact.plan.missing" if problem == "missing" else "artifact.plan.path"
-            findings.append(_finding(code, source, f"plan link is {problem}", node=child.id))
-        elif child.plan not in loaded.invalid_paths:
-            linked_plan = plans.get(child.plan)
-            if linked_plan is None and child.plan not in historical_paths:
-                findings.append(_finding("artifact.plan.governing", source, "plan link must select an active implementation plan", node=child.id))
-            elif linked_plan is not None and linked_plan.child != child.id:
-                findings.append(_finding("artifact.plan.child", source, "linked plan covers a different child", node=child.id))
-            elif linked_plan is not None and child.specification is not None and linked_plan.source_specification != child.specification:
-                findings.append(_finding("artifact.plan.source", source, "linked plan cites a different governing design", node=child.id))
-    if state in {"planned", "in_progress", "implemented", "reviewed", "verified", "released"} and child.plan is None:
-        findings.append(_finding("artifact.plan.required", source, f"{state} child requires an implementation plan", node=child.id))
-    if linked_plan is not None and linked_plan.child == child.id:
-        allowed_statuses, requirement = _plan_requirement(state)
-        if allowed_statuses is not None and linked_plan.status not in allowed_statuses:
-            findings.append(_finding("artifact.plan.status", source, f"{state} child requires {requirement}", node=child.id))
+    if child.specification is not None and linked_plan.source_specification != child.specification:
+        findings.append(_finding("artifact.plan.source", source, "linked plan cites a different governing design", node=child.id))
+    if allowed_statuses is not None and linked_plan.status not in allowed_statuses:
+        findings.append(_finding("artifact.plan.status", source, f"{state} child requires {requirement}", node=child.id))
     return findings
 
 

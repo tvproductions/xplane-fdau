@@ -170,14 +170,7 @@ def _section_end(lines: tuple[_Line, ...], start: int, level: int) -> int:
     return len(lines)
 
 
-def _table(
-    path: Path,
-    lines: tuple[_Line, ...],
-    start: int,
-    end: int,
-    header: tuple[str, ...],
-    label: str,
-) -> tuple[tuple[_Line, tuple[str, ...]], ...]:
+def _table_header_index(path: Path, lines: tuple[_Line, ...], start: int, end: int, header: tuple[str, ...], label: str) -> int:
     header_line = "| " + " | ".join(header) + " |"
     indexes = [index for index in range(start, end) if lines[index].text == header_line]
     if len(indexes) != 1:
@@ -190,7 +183,18 @@ def _table(
         else:
             line = 1
         raise MarkdownParseError(path, line, f"requires exactly one {label} table header", code="markdown.table-header")
-    index = indexes[0]
+    return indexes[0]
+
+
+def _table(
+    path: Path,
+    lines: tuple[_Line, ...],
+    start: int,
+    end: int,
+    header: tuple[str, ...],
+    label: str,
+) -> tuple[tuple[_Line, tuple[str, ...]], ...]:
+    index = _table_header_index(path, lines, start, end, header, label)
     separator = lines[index + 1] if index + 1 < end else None
     separator_cells = () if separator is None else tuple(separator.text.strip("|").split("|"))
     if separator is None or _SEPARATOR.fullmatch(separator.text) is None or len(separator_cells) != len(header):
@@ -493,6 +497,62 @@ def parse_evidence(root: Path, path: Path) -> EvidenceArtifact:
     )
 
 
+def _gate_item(path: Path, child_id: str, ordinal: int, line: _Line, checked: bool, fragments: list[str]) -> GateItem:
+    """Validate a complete wrapped statement at its original task position."""
+    content = " ".join(fragments)
+    marker = " — Evidence: "
+    statement, separator, evidence_text = content.partition(marker)
+    statement = statement.strip()
+    if not statement:
+        raise MarkdownParseError(
+            path,
+            line.number,
+            "gate task item requires a statement",
+            code="backlog.gate-item",
+            node=child_id,
+            gate=ordinal,
+        )
+    if checked:
+        if not separator:
+            raise MarkdownParseError(
+                path,
+                line.number,
+                "checked gate requires evidence",
+                code="backlog.gate-item",
+                node=child_id,
+                gate=ordinal,
+            )
+        try:
+            evidence = _links(path, line.number, evidence_text)
+        except MarkdownParseError as error:
+            raise MarkdownParseError(
+                path,
+                line.number,
+                error.message,
+                code=error.code,
+                node=child_id,
+                gate=ordinal,
+            ) from error
+    else:
+        if separator:
+            raise MarkdownParseError(
+                path,
+                line.number,
+                "unchecked gate cannot contain evidence",
+                code="backlog.gate-item",
+                node=child_id,
+                gate=ordinal,
+            )
+        evidence = ()
+    return GateItem(
+        ordinal=ordinal,
+        statement=statement,
+        satisfied=checked,
+        evidence=evidence,
+        source=_source(path, line.number),
+    )
+
+
 def _gate_items(
     path: Path,
     lines: tuple[_Line, ...],
@@ -508,60 +568,7 @@ def _gate_items(
     def finish_item() -> None:
         if item_line is None:
             return
-        content = " ".join(fragments)
-        marker = " — Evidence: "
-        statement, separator, evidence_text = content.partition(marker)
-        statement = statement.strip()
-        if not statement:
-            raise MarkdownParseError(
-                path,
-                item_line.number,
-                "gate task item requires a statement",
-                code="backlog.gate-item",
-                node=child_id,
-                gate=len(items) + 1,
-            )
-        if checked:
-            if not separator:
-                raise MarkdownParseError(
-                    path,
-                    item_line.number,
-                    "checked gate requires evidence",
-                    code="backlog.gate-item",
-                    node=child_id,
-                    gate=len(items) + 1,
-                )
-            try:
-                evidence = _links(path, item_line.number, evidence_text)
-            except MarkdownParseError as error:
-                raise MarkdownParseError(
-                    path,
-                    item_line.number,
-                    error.message,
-                    code=error.code,
-                    node=child_id,
-                    gate=len(items) + 1,
-                ) from error
-        else:
-            if separator:
-                raise MarkdownParseError(
-                    path,
-                    item_line.number,
-                    "unchecked gate cannot contain evidence",
-                    code="backlog.gate-item",
-                    node=child_id,
-                    gate=len(items) + 1,
-                )
-            evidence = ()
-        items.append(
-            GateItem(
-                ordinal=len(items) + 1,
-                statement=statement,
-                satisfied=checked,
-                evidence=evidence,
-                source=_source(path, item_line.number),
-            )
-        )
+        items.append(_gate_item(path, child_id, len(items) + 1, item_line, checked, fragments))
 
     for index in range(start, end):
         line = lines[index]
@@ -598,6 +605,24 @@ def _gate_items(
     return tuple(items)
 
 
+def _roadmap_child(path: Path, line: _Line, values: tuple[str, ...], epic_id: str) -> RoadmapChild:
+    child_id = _local_child_identity(path, line.number, values[0])
+    external_prerequisite = None
+    if len(values) == 4:
+        if not values[3]:
+            raise MarkdownParseError(path, line.number, "standards row requires 4 cells", code="roadmap.standards-row")
+        external_prerequisite = None if values[3] == "—" else values[3]
+    return RoadmapChild(
+        child_id,
+        "local_child",
+        epic_id,
+        values[1],
+        _dependencies(path, line.number, values[2]),
+        external_prerequisite,
+        _source(path, line.number),
+    )
+
+
 def parse_roadmap(path: Path) -> Roadmap:
     lines = _read(path)
     milestone_heading = _find_heading(path, lines, "## Milestones")
@@ -628,24 +653,9 @@ def parse_roadmap(path: Path) -> Roadmap:
         rows = _table(path, lines, index + 1, end, header, "standards" if epic_id == "S" else "child")
         epic_children: list[str] = []
         for line, values in rows:
-            child_id = _local_child_identity(path, line.number, values[0])
-            external_prerequisite = None
-            if len(values) == 4:
-                if not values[3]:
-                    raise MarkdownParseError(path, line.number, "standards row requires 4 cells", code="roadmap.standards-row")
-                external_prerequisite = None if values[3] == "—" else values[3]
-            children.append(
-                RoadmapChild(
-                    child_id,
-                    "local_child",
-                    epic_id,
-                    values[1],
-                    _dependencies(path, line.number, values[2]),
-                    external_prerequisite,
-                    _source(path, line.number),
-                )
-            )
-            epic_children.append(child_id)
+            child = _roadmap_child(path, line, values, epic_id)
+            children.append(child)
+            epic_children.append(child.id)
         epics.append(Epic(epic_id, "epic", title, tuple(epic_children), _source(path, heading.number)))
 
     release_heading = _find_heading(path, lines, "## Release gates")
@@ -753,6 +763,58 @@ def _dashboard(path: Path, lines: tuple[_Line, ...]) -> tuple[BacklogReleaseGate
     return tuple(gates)
 
 
+def _inventory_child(path: Path, lines: tuple[_Line, ...], line: _Line, values: tuple[str, ...], acceptance_heading: int, acceptance_end: int) -> BacklogChild:
+    """Preserve child and gate context when reporting a malformed inventory row."""
+    child_id = _local_child_identity(path, line.number, values[0])
+    try:
+        displayed_satisfied, displayed_total = _gate_count(path, line.number, values[6])
+        gate_items: tuple[GateItem, ...] = ()
+        if values[6] != "—":
+            gate_heading = _gate_heading(path, lines, child_id, acceptance_heading + 1, acceptance_end)
+            if gate_heading is None:
+                raise MarkdownParseError(
+                    path,
+                    line.number,
+                    f"missing acceptance-gate heading for {child_id}",
+                    code="backlog.gate-heading",
+                    node=child_id,
+                )
+            gate_items = _gate_items(path, lines, gate_heading[0] + 1, gate_heading[1], child_id)
+        reason = None if values[9] == "—" else values[9]
+        if reason == "":
+            raise MarkdownParseError(
+                path,
+                line.number,
+                "reason cell must not be empty",
+                code="backlog.reason",
+                node=child_id,
+            )
+        return BacklogChild(
+            child_id,
+            _status(path, line.number, values[2]),
+            _dependencies(path, line.number, values[3]),
+            _optional_link(path, line.number, values[4]),
+            _optional_link(path, line.number, values[5]),
+            GateSummary(displayed_satisfied, displayed_total, gate_items),
+            _optional_link(path, line.number, values[7]),
+            None if values[8] == "—" else _status(path, line.number, values[8]),
+            reason,
+            False,
+            _source(path, line.number),
+        )
+    except MarkdownParseError as error:
+        if error.node is not None:
+            raise
+        raise MarkdownParseError(
+            error.path,
+            error.line,
+            error.message,
+            code=error.code,
+            node=child_id,
+            gate=error.gate,
+        ) from error
+
+
 def parse_backlog(path: Path, *, text: str | None = None) -> Backlog:
     lines = _read(path, text=text)
     active_child = _active_child(path, lines)
@@ -769,56 +831,7 @@ def parse_backlog(path: Path, *, text: str | None = None) -> Backlog:
     acceptance_end = _section_end(lines, acceptance_heading, 2)
     children: list[BacklogChild] = []
     for line, values in inventory_rows:
-        child_id = _local_child_identity(path, line.number, values[0])
-        try:
-            displayed_satisfied, displayed_total = _gate_count(path, line.number, values[6])
-            gate_items: tuple[GateItem, ...] = ()
-            if values[6] != "—":
-                gate_heading = _gate_heading(path, lines, child_id, acceptance_heading + 1, acceptance_end)
-                if gate_heading is None:
-                    raise MarkdownParseError(
-                        path,
-                        line.number,
-                        f"missing acceptance-gate heading for {child_id}",
-                        code="backlog.gate-heading",
-                        node=child_id,
-                    )
-                gate_items = _gate_items(path, lines, gate_heading[0] + 1, gate_heading[1], child_id)
-            reason = None if values[9] == "—" else values[9]
-            if reason == "":
-                raise MarkdownParseError(
-                    path,
-                    line.number,
-                    "reason cell must not be empty",
-                    code="backlog.reason",
-                    node=child_id,
-                )
-            children.append(
-                BacklogChild(
-                    child_id,
-                    _status(path, line.number, values[2]),
-                    _dependencies(path, line.number, values[3]),
-                    _optional_link(path, line.number, values[4]),
-                    _optional_link(path, line.number, values[5]),
-                    GateSummary(displayed_satisfied, displayed_total, gate_items),
-                    _optional_link(path, line.number, values[7]),
-                    None if values[8] == "—" else _status(path, line.number, values[8]),
-                    reason,
-                    False,
-                    _source(path, line.number),
-                )
-            )
-        except MarkdownParseError as error:
-            if error.node is not None:
-                raise
-            raise MarkdownParseError(
-                error.path,
-                error.line,
-                error.message,
-                code=error.code,
-                node=child_id,
-                gate=error.gate,
-            ) from error
+        children.append(_inventory_child(path, lines, line, values, acceptance_heading, acceptance_end))
     return Backlog(active_child, tuple(children), _dashboard(path, lines), path.name if path.is_absolute() else path.as_posix())
 
 

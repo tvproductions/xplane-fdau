@@ -129,23 +129,48 @@ def _inspect_payload(wheel: Path, sdist: Path, version: str) -> None:
             parts = _member_parts(name.rstrip("/"), label="wheel")
             if parts[0] not in wheel_roots:
                 raise ValueError(f"wheel contains repository tooling or unexpected member: {name}")
+    _inspect_sdist(sdist, version)
+
+
+def _inspect_sdist(sdist: Path, version: str) -> None:
+    """Check source members relative to the single versioned root."""
     sdist_root = f"{PACKAGE}-{version}"
-    allowed_sdist = {"PKG-INFO", "pyproject.toml", "pyproject.toml.orig", "README.md", "LICENSE"}
     mirror_files, mirror_dirs = sdist_mirror_paths()
     with tarfile.open(sdist, "r:gz") as archive:
         for member in archive.getmembers():
             parts = _member_parts(member.name.rstrip("/"), label="sdist")
             if parts == (sdist_root,) and member.isdir():
                 continue
-            if parts[0] != sdist_root or len(parts) < 2:
+            if parts[0] != sdist_root or len(parts) < 2 or not _allowed_sdist_member(member, parts[1:], mirror_files, mirror_dirs):
                 raise ValueError(f"sdist contains repository tooling or unexpected member: {member.name}")
-            if parts[1] == "src" and ((len(parts) == 2 and member.isdir()) or (len(parts) >= 3 and parts[2] == PACKAGE)):
-                continue
-            relative = "/".join(parts[1:])
-            if (member.isdir() and relative in mirror_dirs) or (member.isfile() and relative in mirror_files):
-                continue
-            if len(parts) != 2 or parts[1] not in allowed_sdist:
-                raise ValueError(f"sdist contains repository tooling or unexpected member: {member.name}")
+
+
+def _allowed_sdist_member(member: tarfile.TarInfo, parts: tuple[str, ...], mirror_files: set[str], mirror_dirs: set[str]) -> bool:
+    """Recognize source, published conformance mirrors and top-level packaging files."""
+    if parts[0] == "src":
+        return member.isdir() if len(parts) == 1 else parts[1] == PACKAGE
+    if len(parts) == 1 and parts[0] in {"PKG-INFO", "pyproject.toml", "pyproject.toml.orig", "README.md", "LICENSE"}:
+        return True
+    relative = "/".join(parts)
+    return (member.isdir() and relative in mirror_dirs) or (member.isfile() and relative in mirror_files)
+
+
+def _verified_artifacts(artifact_dir: Path, version: str) -> tuple[Path, Path]:
+    """Check the exact output pair and its contents before running external tools."""
+    entries = list(artifact_dir.iterdir())
+    marker = artifact_dir / ".gitignore"
+    if marker in entries:
+        if marker.is_symlink() or not marker.is_file() or marker.read_bytes() != b"*":
+            raise ValueError("matrix output has unexpected .gitignore marker")
+        entries.remove(marker)
+    actual = {path.name for path in entries}
+    expected = expected_artifact_names(version)
+    if actual != expected or any(not path.is_file() or path.is_symlink() for path in entries):
+        raise ValueError(f"matrix artifacts differ from exact pair: expected {sorted(expected)}, found {sorted(actual)}")
+    wheel = artifact_dir / f"{PACKAGE}-{version}-py3-none-any.whl"
+    sdist = artifact_dir / f"{PACKAGE}-{version}.tar.gz"
+    _inspect_payload(wheel, sdist, version)
+    return wheel, sdist
 
 
 def _sha256(path: Path) -> str:
@@ -195,19 +220,7 @@ def run_matrix(root: Path, runner: Runner = _default_runner, make_temp: TempFact
         if artifact_dir == root or root in artifact_dir.parents:
             raise ValueError(f"matrix temporary directory is inside checkout: {artifact_dir}")
         run(("uv", "build", "--offline", "--no-sources", "--out-dir", str(artifact_dir)), root)
-        entries = list(artifact_dir.iterdir())
-        marker = artifact_dir / ".gitignore"
-        if marker in entries:
-            if marker.is_symlink() or not marker.is_file() or marker.read_bytes() != b"*":
-                raise ValueError("matrix output has unexpected .gitignore marker")
-            entries.remove(marker)
-        actual = {path.name for path in entries}
-        expected = expected_artifact_names(version)
-        if actual != expected or any(not path.is_file() or path.is_symlink() for path in entries):
-            raise ValueError(f"matrix artifacts differ from exact pair: expected {sorted(expected)}, found {sorted(actual)}")
-        wheel = artifact_dir / f"{PACKAGE}-{version}-py3-none-any.whl"
-        sdist = artifact_dir / f"{PACKAGE}-{version}.tar.gz"
-        _inspect_payload(wheel, sdist, version)
+        wheel, sdist = _verified_artifacts(artifact_dir, version)
         hashes = {wheel.name: _sha256(wheel), sdist.name: _sha256(sdist)}
         run(("uv", "run", "--offline", "--locked", "--all-groups", "twine", "check", "--strict", str(wheel), str(sdist)), root)
         run(("uv", "run", "--offline", "--locked", "--all-groups", "python", "tools/release.py", "check-dist", str(artifact_dir)), root)

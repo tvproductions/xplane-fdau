@@ -44,10 +44,18 @@ class NonseekableReader(io.BytesIO):
 
     @override
     def seek(self, pos: int, whence: int = 0, /) -> int:
-        raise io.UnsupportedOperation("no seeking")
+        raise io.UnsupportedOperation(f"no seeking: {pos=}, {whence=}")
 
 
 class MeasurementFrameIOTests(unittest.TestCase):
+    def test_nonseekable_reader_reports_the_attempted_seek(self) -> None:
+        with NonseekableReader(b"abc") as reader:
+            with self.assertRaisesRegex(io.UnsupportedOperation, "pos=2, whence=0"):
+                reader.seek(2)
+            with self.assertRaisesRegex(io.UnsupportedOperation, "pos=-1, whence=2"):
+                reader.seek(-1, io.SEEK_END)
+            self.assertEqual(reader.tell(), 0)
+
     def test_round_trip_keeps_both_orders_and_embedded_hashes(self) -> None:
         fields = frame_wire()
         canonical = independent_bytes(fields)

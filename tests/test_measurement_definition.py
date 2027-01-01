@@ -8,7 +8,7 @@ import unittest
 from enum import StrEnum
 from typing import Any, cast, override
 
-from xplane_fdau.contracts import CanonicalJSONError, ContractShapeError, ContractValidationError, FDAUContractError
+from xplane_fdau.contracts import CanonicalJSONError, ContractShapeError, ContractValidationError, FDAUContractError, RepresentationSpec
 from xplane_fdau.contracts.values import _OMITTED
 from xplane_fdau.measurements import models
 
@@ -321,56 +321,69 @@ class MeasurementDefinitionTests(unittest.TestCase):
         self.assertIsNone(caught.exception.line)
         self.assertIsNone(caught.exception.column)
 
+    def _matrix_representation(self, kind: str, element: str | None) -> RepresentationSpec:
+        from xplane_fdau.contracts import PayloadSpec
+
+        shape: dict[str, Any] = dict(kind=kind)
+        if element is not None:
+            shape["element_representation"] = element
+        if kind in ("vector", "fixed_array"):
+            shape["length"] = 2
+        if kind == "variable_array":
+            shape.update(minimum_length=0, maximum_length=2)
+        if kind == "referenced_bytes":
+            shape["payload"] = PayloadSpec(allowed_media_types=["application/octet-stream"], allowed_storage_roles=["test.role"])
+        return RepresentationSpec(**shape)
+
+    def _assert_representation_change(self, fields: dict[str, Any], name: str, value: object, *, allowed: bool) -> None:
+        changed = fields.copy()
+        changed[name] = value
+        if allowed:
+            models.MeasurementDefinition(**changed)
+            return
+        with self.assertRaises(ContractValidationError) as caught:
+            models.MeasurementDefinition(**changed)
+        self.assertEqual("/" + name, caught.exception.path)
+
+    def _assert_metadata_toggle_rejected(self, fields: dict[str, Any], name: str, value: object, *, required: bool) -> None:
+        changed = fields.copy()
+        if required:
+            changed.pop(name)
+        else:
+            changed[name] = value
+        with self.assertRaises(ContractValidationError) as caught:
+            models.MeasurementDefinition(**changed)
+        self.assertEqual("/" + name, caught.exception.path)
+
+    def _assert_representation_case(self, kind: str, element: str | None, enumeration: models.EnumerationSpec) -> None:
+        from xplane_fdau.contracts import UnitSpec
+
+        selected = element or kind
+        numeric = selected in ("integer", "real", "vector")
+        fields: dict[str, Any] = self.fields | dict(representation=self._matrix_representation(kind, element))
+        fields.pop("numeric")
+        if numeric:
+            fields["numeric"] = models.NumericSpec(storage_precision_bits=64, resolution=1 if selected == "integer" else 1.0)
+        if selected == "enumeration":
+            fields["enumeration"] = enumeration
+        model = models.MeasurementDefinition(**fields)
+        self.assertEqual(kind, model.representation.kind)
+        self._assert_metadata_toggle_rejected(fields, "numeric", self.fields["numeric"], required=numeric)
+        self._assert_metadata_toggle_rejected(fields, "enumeration", enumeration, required=selected == "enumeration")
+        linear = kind in ("real", "vector") or element in ("integer", "real")
+        self._assert_representation_change(fields, "interpolation_policy", "linear", allowed=linear)
+        unit = UnitSpec(kind="unit", quantity_id="test.quantity", unit_id="test.unit")
+        self._assert_representation_change(fields, "unit", unit, allowed=numeric)
+
     def test_representation_matrix(self) -> None:
-        from xplane_fdau.contracts import PayloadSpec, RepresentationSpec, ScalarRepresentation, UnitSpec, ValueRepresentation
+        from xplane_fdau.contracts import ScalarRepresentation, ValueRepresentation
 
         enumeration = models.EnumerationSpec(members=[models.EnumerationMember(code="test.code", label="Code", kind="known")])
         for kind in ValueRepresentation:
             elements = list(ScalarRepresentation) if kind in ("fixed_array", "variable_array") else [None]
             for element in elements:
                 with self.subTest(kind=kind, element=element):
-                    shape: dict[str, Any] = dict(kind=kind)
-                    if element is not None:
-                        shape["element_representation"] = element
-                    if kind in ("vector", "fixed_array"):
-                        shape["length"] = 2
-                    if kind == "variable_array":
-                        shape.update(minimum_length=0, maximum_length=2)
-                    if kind == "referenced_bytes":
-                        shape["payload"] = PayloadSpec(allowed_media_types=["application/octet-stream"], allowed_storage_roles=["test.role"])
-                    selected = element or kind
-                    numeric = selected in ("integer", "real", "vector")
-                    fields: dict[str, Any] = self.fields | dict(representation=RepresentationSpec(**shape))
-                    fields.pop("numeric")
-                    if numeric:
-                        fields["numeric"] = models.NumericSpec(storage_precision_bits=64, resolution=1 if selected == "integer" else 1.0)
-                    if selected == "enumeration":
-                        fields["enumeration"] = enumeration
-                    model = models.MeasurementDefinition(**fields)
-                    self.assertEqual(kind, model.representation.kind)
-                    for name, value, needed in (("numeric", self.fields["numeric"], numeric), ("enumeration", enumeration, selected == "enumeration")):
-                        bad = fields.copy()
-                        if needed:
-                            bad.pop(name)
-                        else:
-                            bad[name] = value
-                        with self.assertRaises(ContractValidationError) as caught:
-                            models.MeasurementDefinition(**bad)
-                        self.assertEqual("/" + name, caught.exception.path)
-                    linear_fields: dict[str, Any] = fields | {"interpolation_policy": "linear"}
-                    if kind in ("real", "vector") or (element in ("integer", "real")):
-                        models.MeasurementDefinition(**linear_fields)
-                    else:
-                        with self.assertRaises(ContractValidationError) as caught:
-                            models.MeasurementDefinition(**linear_fields)
-                        self.assertEqual("/interpolation_policy", caught.exception.path)
-                    fields["unit"] = UnitSpec(kind="unit", quantity_id="test.quantity", unit_id="test.unit")
-                    if numeric:
-                        models.MeasurementDefinition(**fields)
-                    else:
-                        with self.assertRaises(ContractValidationError) as caught:
-                            models.MeasurementDefinition(**fields)
-                        self.assertEqual("/unit", caught.exception.path)
+                    self._assert_representation_case(kind, element, enumeration)
 
     def test_numeric_domains_and_cross_fields(self) -> None:
         from xplane_fdau.contracts import RepresentationSpec, UnitSpec
@@ -512,11 +525,8 @@ class MeasurementDefinitionTests(unittest.TestCase):
         self.assertInvalid(ContractShapeError, "/provenance/0", provenance=[{}])
         self.assertInvalid(ContractShapeError, "/applicability/0", applicability=[{}])
 
-        def forbidden() -> Any:
-            raise AssertionError("consumed iterator")
-            yield
-
-        self.assertInvalid(ContractShapeError, "/limitations", limitations=forbidden())
+        forbidden = (self.fail("consumed iterator") for _ in range(1))
+        self.assertInvalid(ContractShapeError, "/limitations", limitations=forbidden)
         self.assertInvalid(ContractShapeError, "/limitations", limitations={"x"})
         limitations = ["z", "a"]
         model = self.make(limitations=limitations)

@@ -131,6 +131,21 @@ def _task_statements(path: Path, lines: tuple[_Line, ...], start: int, end: int)
     return tuple(statements)
 
 
+def _cross_epic_design(path: Path, number: int, paragraph: str, current_epic: str | None) -> CrossEpicDesignSource | None:
+    """Resolve an explicit anchor, containing epic or first member in priority order."""
+    spanning = paragraph.partition("spanning ")[2]
+    if not spanning:
+        return None
+    members = tuple(_CROSS_EPIC_MEMBERS.findall(spanning.partition(";")[0]))
+    if len(members) < 2:
+        return None
+    anchor_match = re.search(r"`Roadmap epic: ([A-Z][0-9]*)`", paragraph)
+    anchor = anchor_match.group(1) if anchor_match is not None else current_epic
+    if anchor is None:
+        anchor = members[0].split(".", 1)[0]
+    return CrossEpicDesignSource(anchor, members, _source(path, number))
+
+
 def parse_roadmap_sources(path: Path) -> RoadmapSources:
     lines = _read(path)
     heading = _find_heading(path, lines, "## Version 0.1.0 release gates", required=True)
@@ -152,19 +167,9 @@ def parse_roadmap_sources(path: Path) -> RoadmapSources:
             fragments.append(lines[cursor].text)
             cursor += 1
         paragraph = " ".join(" ".join(fragment.split()) for fragment in fragments)
-        spanning = paragraph.partition("spanning ")[2]
-        if not spanning:
-            index = cursor
-            continue
-        members = tuple(_CROSS_EPIC_MEMBERS.findall(spanning.partition(";")[0]))
-        if len(members) < 2:
-            index = cursor
-            continue
-        anchor_match = re.search(r"`Roadmap epic: ([A-Z][0-9]*)`", paragraph)
-        anchor = anchor_match.group(1) if anchor_match is not None else current_epic
-        if anchor is None:
-            anchor = members[0].split(".", 1)[0]
-        declarations.append(CrossEpicDesignSource(anchor, members, _source(path, start.number)))
+        declaration = _cross_epic_design(path, start.number, paragraph, current_epic)
+        if declaration is not None:
+            declarations.append(declaration)
         index = cursor
     return RoadmapSources(release_items, tuple(declarations), _source(path, lines[heading].number) if heading is not None else None)
 
@@ -331,16 +336,7 @@ def _numbered_gate_statements(root: Path, path: Path, lines: tuple[_Line, ...], 
             expected_ordinal += 1
         elif line.text[:1].isspace() and item_line is not None:
             fragments.append(" ".join(line.text.split()))
-        elif not line.text:
-            if item_line is not None:
-                finish()
-                item_line = None
-                fragments = []
-                break
         elif item_line is not None:
-            finish()
-            item_line = None
-            fragments = []
             break
     finish()
     return tuple(statements)

@@ -142,26 +142,9 @@ def _dependency_names(node: RoadmapChild | ReleaseGate, identities: dict[str, li
     return edges
 
 
-def _roadmap_findings(loaded: AuditLoad) -> list[Finding]:
-    if "ROADMAP.md" in loaded.invalid_paths:
-        return []
-    roadmap = loaded.snapshot.roadmap
+def _dependency_cycle_findings(valid_local: dict[str, RoadmapChild], valid_edges: dict[str, tuple[str, ...]]) -> list[Finding]:
+    """Traverse only uniquely identified local children in roadmap order."""
     findings: list[Finding] = []
-    identities = _roadmap_identities(loaded)
-    findings.extend(_identity_findings(identities))
-
-    findings.extend(_epic_owner_findings(loaded))
-
-    m0_entries = identities.get("M0", [])
-    valid_m0 = len(m0_entries) == 1 and m0_entries[0].kind == "milestone"
-    valid_local = {child.id: child for child in roadmap.local_children if len(identities.get(child.id, ())) == 1}
-    dependency_nodes: tuple[RoadmapChild | ReleaseGate, ...] = (*roadmap.local_children, *roadmap.release_gates)
-    valid_edges: dict[str, tuple[str, ...]] = {}
-    for node in dependency_nodes:
-        edges = _dependency_names(node, identities, valid_m0, findings)
-        if node.id in valid_local and isinstance(node, RoadmapChild):
-            valid_edges[node.id] = tuple(edge for edge in edges if edge in valid_local)
-
     colors = {child_id: "white" for child_id in valid_local}
 
     def walk(child_id: str) -> None:
@@ -183,9 +166,33 @@ def _roadmap_findings(loaded: AuditLoad) -> list[Finding]:
                 )
         colors[child_id] = "black"
 
-    for child in roadmap.local_children:
-        if child.id in colors and colors[child.id] == "white":
-            walk(child.id)
+    for child_id in valid_local:
+        if colors[child_id] == "white":
+            walk(child_id)
+    return findings
+
+
+def _roadmap_findings(loaded: AuditLoad) -> list[Finding]:
+    if "ROADMAP.md" in loaded.invalid_paths:
+        return []
+    roadmap = loaded.snapshot.roadmap
+    findings: list[Finding] = []
+    identities = _roadmap_identities(loaded)
+    findings.extend(_identity_findings(identities))
+
+    findings.extend(_epic_owner_findings(loaded))
+
+    m0_entries = identities.get("M0", [])
+    valid_m0 = len(m0_entries) == 1 and m0_entries[0].kind == "milestone"
+    valid_local = {child.id: child for child in roadmap.local_children if len(identities.get(child.id, ())) == 1}
+    dependency_nodes: tuple[RoadmapChild | ReleaseGate, ...] = (*roadmap.local_children, *roadmap.release_gates)
+    valid_edges: dict[str, tuple[str, ...]] = {}
+    for node in dependency_nodes:
+        edges = _dependency_names(node, identities, valid_m0, findings)
+        if node.id in valid_local and isinstance(node, RoadmapChild):
+            valid_edges[node.id] = tuple(edge for edge in edges if edge in valid_local)
+
+    findings.extend(_dependency_cycle_findings(valid_local, valid_edges))
     return findings
 
 
@@ -232,11 +239,11 @@ def _inventory_identity_findings(
             )
         if child_id in roadmap_children:
             continue
+        if child_id in all_nodes and len(all_nodes[child_id]) != 1:
+            continue
+        code = "backlog.child-kind" if child_id in all_nodes else "backlog.unknown-child"
         for index, child in rows:
             source = _source_for_child(loaded, index, child)
-            if child_id in all_nodes and len(all_nodes[child_id]) != 1:
-                continue
-            code = "backlog.child-kind" if child_id in all_nodes else "backlog.unknown-child"
             findings.append(_finding(code, source.path, source.line, child_id, f"backlog child {child_id} is not a roadmap local child"))
     for child_id in expected:
         if child_id not in rows_by_child:
@@ -315,14 +322,7 @@ def _inventory_drift_findings(
     return findings
 
 
-def _selection_heading_findings(
-    loaded: AuditLoad,
-    rows_by_child: dict[str, list[tuple[int, BacklogChild]]],
-    roadmap_children: dict[str, list[RoadmapChild]],
-    expected: dict[str, RoadmapChild],
-    all_nodes: dict[str, list[RoadmapNode]],
-) -> list[Finding]:
-    """Validate active selection and gate-heading correspondence to the inventory."""
+def _active_selection_findings(loaded: AuditLoad, all_nodes: dict[str, list[RoadmapNode]]) -> list[Finding]:
     findings: list[Finding] = []
     backlog = loaded.snapshot.backlog
     selection_entries = all_nodes.get(backlog.active_child, []) if backlog.active_child is not None else []
@@ -337,7 +337,18 @@ def _selection_heading_findings(
                 f"active child {backlog.active_child} is not a roadmap local child",
             )
         )
+    return findings
 
+
+def _selection_heading_findings(
+    loaded: AuditLoad,
+    rows_by_child: dict[str, list[tuple[int, BacklogChild]]],
+    roadmap_children: dict[str, list[RoadmapChild]],
+    expected: dict[str, RoadmapChild],
+    all_nodes: dict[str, list[RoadmapNode]],
+) -> list[Finding]:
+    """Validate active selection and gate-heading correspondence to the inventory."""
+    findings = _active_selection_findings(loaded, all_nodes)
     for heading in loaded.sources.gate_headings:
         if heading.child in roadmap_children and heading.child not in expected:
             continue
@@ -427,6 +438,45 @@ def _missing_release_findings(rows_by_gate: dict[str, list[int]], expected: dict
     return findings
 
 
+def _release_row_finding(loaded: AuditLoad, gate_id: str, index: int, roadmap_gate: ReleaseGate | None) -> Finding | None:
+    """Check one resolved identity, preserving the row even if source facts are absent."""
+    rows = loaded.sources.release_dashboard
+    dashboard = rows[index] if index < len(rows) else None
+    if roadmap_gate is None:
+        return _finding(
+            "release.inventory",
+            "BACKLOG.md",
+            dashboard.source.line if dashboard is not None else None,
+            gate_id,
+            f"release dashboard entry {gate_id} is not a roadmap release gate",
+        )
+    if dashboard is None:
+        return None
+    if _fold(dashboard.outcome) != _fold(roadmap_gate.title) or dashboard.dependencies != roadmap_gate.dependencies:
+        return _finding(
+            "release.definition-drift",
+            dashboard.source.path,
+            dashboard.source.line,
+            gate_id,
+            f"release dashboard definition for {gate_id} differs from ROADMAP.md",
+        )
+    return None
+
+
+def _dashboard_definition_findings(
+    loaded: AuditLoad, rows_by_gate: dict[str, list[int]], expected: dict[str, ReleaseGate], identities: dict[str, list[RoadmapNode]]
+) -> list[Finding]:
+    """Compare each unambiguous dashboard row with its roadmap definition."""
+    findings: list[Finding] = []
+    for gate_id, indexes in rows_by_gate.items():
+        if len(indexes) != 1 or len(identities.get(gate_id, ())) > 1:
+            continue
+        finding = _release_row_finding(loaded, gate_id, indexes[0], expected.get(gate_id))
+        if finding is not None:
+            findings.append(finding)
+    return findings
+
+
 def _release_findings(loaded: AuditLoad) -> list[Finding]:
     if "BACKLOG.md" in loaded.invalid_paths:
         return []
@@ -444,46 +494,7 @@ def _release_findings(loaded: AuditLoad) -> list[Finding]:
         roadmap_gates.setdefault(gate.id, []).append(gate)
     expected = {gate_id: gates[0] for gate_id, gates in roadmap_gates.items() if len(gates) == 1 and len(identities[gate_id]) == 1}
     findings.extend(_missing_release_findings(rows_by_gate, expected))
-    for gate_id, indexes in rows_by_gate.items():
-        if len(indexes) != 1:
-            continue
-        entries = identities.get(gate_id, [])
-        index = indexes[0]
-        source = loaded.sources.release_dashboard[index].source if index < len(loaded.sources.release_dashboard) else None
-        if not entries:
-            findings.append(
-                _finding(
-                    "release.inventory",
-                    "BACKLOG.md",
-                    source.line if source is not None else None,
-                    gate_id,
-                    f"release dashboard entry {gate_id} is not a roadmap release gate",
-                )
-            )
-        elif gate_id not in expected:
-            if len(entries) == 1:
-                findings.append(
-                    _finding(
-                        "release.inventory",
-                        "BACKLOG.md",
-                        source.line if source is not None else None,
-                        gate_id,
-                        f"release dashboard entry {gate_id} is not a roadmap release gate",
-                    )
-                )
-        elif index < len(loaded.sources.release_dashboard):
-            dashboard = loaded.sources.release_dashboard[index]
-            roadmap_gate = expected[gate_id]
-            if _fold(dashboard.outcome) != _fold(roadmap_gate.title) or dashboard.dependencies != roadmap_gate.dependencies:
-                findings.append(
-                    _finding(
-                        "release.definition-drift",
-                        dashboard.source.path,
-                        dashboard.source.line,
-                        gate_id,
-                        f"release dashboard definition for {gate_id} differs from ROADMAP.md",
-                    )
-                )
+    findings.extend(_dashboard_definition_findings(loaded, rows_by_gate, expected, identities))
     return findings
 
 
@@ -493,8 +504,7 @@ def structural_findings(loaded: AuditLoad) -> tuple[Finding, ...]:
     return tuple(sorted(findings, key=finding_key))
 
 
-def release_authorization_findings(loaded: AuditLoad) -> tuple[Finding, ...]:
-    """Enforce the two exact managed release-prohibition forms independently."""
+def _backlog_publication_findings(loaded: AuditLoad) -> list[Finding]:
     findings = []
     if "BACKLOG.md" not in loaded.invalid_paths:
         statements = loaded.sources.backlog_release_statements
@@ -521,6 +531,11 @@ def release_authorization_findings(loaded: AuditLoad) -> tuple[Finding, ...]:
                         "released child state is prohibited by the current release policy",
                     )
                 )
+    return findings
+
+
+def _roadmap_publication_findings(loaded: AuditLoad) -> list[Finding]:
+    findings: list[Finding] = []
     if "ROADMAP.md" not in loaded.invalid_paths:
         expected = "A separate release review authorizes publication."
         statements = [item for item in loaded.sources.roadmap_release_items if _fold(item.value) == expected]
@@ -535,4 +550,10 @@ def release_authorization_findings(loaded: AuditLoad) -> tuple[Finding, ...]:
                     "release gates require exactly one open separate publication authorization checkbox",
                 )
             )
+    return findings
+
+
+def release_authorization_findings(loaded: AuditLoad) -> tuple[Finding, ...]:
+    """Enforce the two exact managed release-prohibition forms independently."""
+    findings = [*_backlog_publication_findings(loaded), *_roadmap_publication_findings(loaded)]
     return tuple(sorted(findings, key=finding_key))

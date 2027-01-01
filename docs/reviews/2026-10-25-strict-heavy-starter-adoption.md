@@ -629,3 +629,133 @@ direction. Cognitive integration, four native Lizard discovery omissions,
 network audit proof and exact-commit CI remain outstanding.
 
 **Overall: onboarding in progress; STRICT acceptance incomplete.**
+
+## Task 4, Step 7 — December 31, 2026
+
+The clean checkout at `d6920b8` matched fetched main. The
+[handoff](https://github.com/tvproductions/xplane-fdau/actions/runs/52820307868),
+[tooling refresh](https://github.com/tvproductions/xplane-fdau/actions/runs/53038894849)
+and [lock refresh](https://github.com/tvproductions/xplane-fdau/actions/runs/53045121526)
+each passed quality, artifacts and installed-wheel jobs. The backlog audit had
+zero findings and recommended waiting at verified C4.4 (5/5).
+
+### A18 discovery and findings
+
+On Windows CPython 3.12.16, `uv run --locked --all-groups python tools/quality.py
+analysis --output <fresh-external-path>` measured all four scopes. Both analyzers
+read the same 193 files with zero discovery errors. Their counts differ because
+GZ Mindload counts nested definitions inside the enclosing function. All 42
+qualification controls passed locally. GZ Lite review of the Python 3.12
+template-string adaptation remains pending.
+
+| Observation | December 30 | Clean d6920b8 | Step 7 candidate |
+| --- | ---: | ---: | ---: |
+| Analysis exit | 2 | 2 | 1 |
+| Lizard functions | 2,616 | 2,621 | 2,630 |
+| Lizard functions above 20 | 16 | 16 | 16 |
+| Lizard modules above 10 | 2 | 2 | 2 |
+| Cognitive functions | 2,431 | 2,435 | 2,445 |
+| Cognitive scores above 15 | 115 | 115 | 109 |
+| Files with cognitive violations | 57 | 57 | 54 |
+| Vulture findings at 80% confidence or higher | 3 | 3 | 0 |
+| Bandit reports | 23 | 23 | 23 |
+
+The December 30 comparison used the retained 0.32.0 analysis report. Seven
+source files changed before the clean run. Comparing by path and function,
+all 16 over-limit Lizard results matched across Lizard 1.26.2 and 1.26.3.
+The cognitive violation set also matched. Only `_inspect_payload` changed
+score, from 19 to 24. The table counts overlap.
+
+### Failing controls and corrections
+
+The controls used the unmodified inputs and existing engineering policy.
+The 15-point cognitive ceiling failed for each function below. The same
+scorer measured the corrected functions and all new helpers.
+
+| File and function | Before → after | Behavior checked |
+| --- | --- | --- |
+| `.codex/skills/backlog-status/scripts/backlog/adherence.py` · `_metadata_findings` | 19 → 1 | Retain artifact order, source positions and separate date, approval and completion diagnostics. |
+| Same file · `_design_findings` | 24 → 12 | Report duplicate and unknown identifiers before checking order. Keep cross-epic decisions independent. |
+| Same file · `_plan_link_findings` | 22 → 15 | Preserve historical links, avoid cascading errors for invalid paths and check source and stage for matching children. |
+| `tools/dependency_matrix.py` · `_inspect_payload` | 24 → 3 | Reject tooling in either archive before external checks. Accept only approved mirror paths with matching member types. |
+| Same file · `run_matrix` | 20 → 13 | Check exact artifacts, marker and hashes before validation. Retain failure paths and installed-smoke order. |
+| `tests/test_measurement_definition.py` · `MeasurementDefinitionTests.test_representation_matrix` | 45 → 5 | Preserve each kind and element pair, metadata presence checks, interpolation and unit rejection paths. The intermediate score of 17 still failed. |
+
+Vulture 2.17 returned 3 for three 100%-confidence findings. In
+`tests/test_measurement_definition.py:517` the iterator fixture's yield after
+raise was unreachable. The lazy generator now fails on first consumption.
+In `tests/test_measurement_frame_io.py:46` the nonseekable reader discarded
+both seek arguments. The new diagnostic check failed on the original message
+and now verifies the default and end-relative origins and unchanged position.
+All 84 focused tests across the four affected modules passed. Full-scope
+Vulture exited 0. The measurement and binding traversals remain separate.
+
+### Open acceptance
+
+The second analysis completed discovery and still failed. All six selected
+functions passed with no new violations. The first remaining cognitive
+finding is `load_audit` in `.codex/skills/backlog-status/scripts/backlog/audit.py`
+(16). The two module means of 19.5 are in the binding and measurement
+`_catalog_validation.py` files. Lizard's overall mean is 3.579, displayed
+rounded here only. Fifteen of the 16 over-limit Lizard functions are also
+cognitive violations. The remaining one is `tools/dependency_refresh.py`
+`_preview_resolution`. Keep the 20/10/5 and 15 limits.
+
+Ruff C901 passed. Bandit exited 1 with 22 low and one medium finding.
+The two trees matched by file, rule, severity, confidence, diagnostic and
+multiplicity. Each still requires disposition. Both tracked scanning steps
+completed with 1,303 reviewed matches. Interrogate passed at 41.3% against
+40%. Cohesion emitted its class report and exited 0. Responsibility review
+remains open. Deptry passed and Import Linter kept four contracts.
+
+The separate hashed all-groups audit used the existing
+`tools.quality_analysis.audit_dependencies` export and bounded runner with
+only an isolated empty `--cache-dir` added to pip-audit 2.10.1. It exited 0 in
+5.8 seconds for 134 applicable packages with zero skips and zero known
+advisories. The previous timeout's cause is unproven. Retain Wily pending
+the separate decision. Step 7 and STRICT acceptance remain open.
+
+### Step 7 continuation: backlog adapter
+
+The focused command `uv run --locked --all-groups python -m unittest discover
+-s tests -t . -p 'test_backlog_status_*.py' -q` passed all 211 tests in 430.337
+seconds on Windows CPython 3.12.16. Ruff lint and formatting and ty passed
+on the adapter. These results cover this batch. The earlier full gate and
+installed artifacts are evidence for the preceding candidate.
+
+The first outstanding finding was `load_audit` at 16. Measuring the adapter
+before this batch found 17 functions above 15. The same function-level
+control passed after the changes across all 16 adapter files. The project
+thresholds, source paths, exception policy and publication prohibitions
+remain in force.
+
+| Module | Function and observed score before → after | Contract checked |
+| --- | --- | --- |
+| audit | `load_audit` 16 → 10 | A failed input retains the other authorities and their source locations. |
+| edit | `_remove_gate_evidence` 17 → 6, `_gate_edit` 18 → 9 | Map wrapped evidence back to its original characters. Preserve line endings and adjoining gates. |
+| lifecycle | `_ordinary_plan` 22 → 12 | Keep status handoffs, plan identity and completion evidence independent. |
+| parse | `_table` 21 → 14, `_gate_items` 26 → 12, `parse_roadmap` 22 → 11, `parse_backlog` 18 → 2 | Preserve first malformed row, child, gate ordinal and source line. |
+| parse_sources | `parse_roadmap_sources` 18 → 12, `_numbered_gate_statements` 18 → 14 | Preserve cross-epic anchors, ordinal gaps and wrapped criteria. |
+| report | `render_human` 17 → 11 | Keep source locations, diagnostics, ordering and final newline. |
+| rules | `_roadmap_findings` 18 → 8, `_inventory_identity_findings` 17 → 15, `_selection_heading_findings` 17 → 8 | Preserve cycle locations and suppress cascading reports on ambiguous identities. |
+| rules | `_release_findings` 29 → 6, `release_authorization_findings` 26 → 0 | Distinguish missing and ambiguous gates. Check the two publication prohibitions independently. |
+| backlog_status | `main` 30 → 13 | Preserve dry runs, refused mutations, output failure after publication and the warning against retry. |
+
+The old and new implementations produced identical results for 13 paired
+command and diagnostic inputs under a fixed Git observation. The comparison
+included human and JSON reports, malformed authorities, usage errors and
+publication wording drift. A second comparison matched all 900 gate edits
+across wrap points, whitespace, LF, CRLF and missing final newlines. These
+were in-memory edits. An independent read-only review found no differences
+in the nine adapter scripts.
+
+The complete offline analysis still exited 1. Source hashes matched all 193
+files in both engines with zero discovery errors and 42 passing qualification
+controls. The 109 previous cognitive violations fell to 92 in 46 files.
+All 17 removals were in the adapter and every surviving violation retained
+its original score. The remaining split is 48 in the runtime package, 23 in
+tools and 21 in tests. Lizard still reports 16 functions and two modules
+over their limits, with a project mean of 3.558. Bandit still reports 23
+issues. Vulture was clear. The next cognitive finding in report order is
+`src/xplane_fdau/acquisition/_frame_validation.py`, `_members` (32). Preserve
+the first error, its path and document order when designing a correction.

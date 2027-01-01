@@ -122,6 +122,17 @@ def _artifacts(lines: list[str], artifacts: Artifacts) -> None:
         lines.append(f"    {artifact.path}  status={artifact.status} disposition={artifact.disposition}")
 
 
+def _human_findings(lines: list[str], report: StatusReport) -> None:
+    lines.append("Findings: none" if not report.findings else "Findings:")
+    for finding in report.findings:
+        lines.append(
+            "  "
+            f"{finding.severity} {finding.code} {finding.path}:{_value(str(finding.line) if finding.line is not None else None)} "
+            f"node={_value(finding.node)} gate={_value(str(finding.gate) if finding.gate is not None else None)} "
+            f"{finding.message}"
+        )
+
+
 def render_human(report: StatusReport) -> str:
     lines = [
         f"Repository: {report.repository}",
@@ -164,14 +175,7 @@ def render_human(report: StatusReport) -> str:
     for gate in report.backlog.release_gates:
         lines.append(f"  {gate.id}  state={gate.state} evidence={_values(gate.evidence)}")
     _artifacts(lines, report.artifacts)
-    lines.append("Findings: none" if not report.findings else "Findings:")
-    for finding in report.findings:
-        lines.append(
-            "  "
-            f"{finding.severity} {finding.code} {finding.path}:{_value(str(finding.line) if finding.line is not None else None)} "
-            f"node={_value(finding.node)} gate={_value(str(finding.gate) if finding.gate is not None else None)} "
-            f"{finding.message}"
-        )
+    _human_findings(lines, report)
     lines.append("Recommendation:")
     if report.recommendation is not None:
         recommendation = report.recommendation

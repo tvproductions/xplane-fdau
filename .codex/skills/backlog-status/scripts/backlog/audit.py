@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections.abc import Iterator
 from dataclasses import replace
 from pathlib import Path
 from typing import Literal
@@ -58,6 +59,24 @@ def _parse_finding(root: Path, error: MarkdownParseError) -> Finding:
     )
 
 
+def _artifact_paths(resolved: Path, invalid_paths: set[str], findings: list[Finding]) -> Iterator[tuple[Path, Literal["specification", "plan"]]]:
+    """Report an unreadable family without losing the other family's artifacts."""
+    artifact_roots: tuple[tuple[Path, Literal["specification", "plan"]], ...] = (
+        (resolved / "docs/superpowers/specs", "specification"),
+        (resolved / "docs/superpowers/plans", "plan"),
+    )
+    for directory, family in artifact_roots:
+        try:
+            paths = sorted(directory.glob("*.md"))
+        except OSError as error:
+            relative = _relative_path(resolved, directory)
+            invalid_paths.add(relative)
+            findings.append(Finding("input.unreadable", "error", relative, 1, None, None, f"cannot list artifacts: {error}"))
+            continue
+        for path in paths:
+            yield path, family
+
+
 def load_audit(root: Path, *, backlog_text: str | None = None) -> AuditLoad:
     resolved = root.resolve()
     findings: list[Finding] = []
@@ -106,35 +125,23 @@ def load_audit(root: Path, *, backlog_text: str | None = None) -> AuditLoad:
     specifications: list[SpecificationArtifact] = []
     plans: list[PlanArtifact] = []
     historical: list[HistoricalArtifact] = []
-    artifact_roots: tuple[tuple[Path, Literal["specification", "plan"]], ...] = (
-        (resolved / "docs/superpowers/specs", "specification"),
-        (resolved / "docs/superpowers/plans", "plan"),
-    )
-    for directory, family in artifact_roots:
+    for path, family in _artifact_paths(resolved, invalid_paths, findings):
         try:
-            paths = sorted(directory.glob("*.md"))
-        except OSError as error:
-            relative = _relative_path(resolved, directory)
+            artifact = parse_artifact(resolved, path, family)
+            source_facts = parse_artifact_sources(resolved, path, artifact)
+        except MarkdownParseError as error:
+            relative = _relative_path(resolved, error.path)
             invalid_paths.add(relative)
-            findings.append(Finding("input.unreadable", "error", relative, 1, None, None, f"cannot list artifacts: {error}"))
+            findings.append(_parse_finding(resolved, error))
             continue
-        for path in paths:
-            try:
-                artifact = parse_artifact(resolved, path, family)
-                source_facts = parse_artifact_sources(resolved, path, artifact)
-            except MarkdownParseError as error:
-                relative = _relative_path(resolved, error.path)
-                invalid_paths.add(relative)
-                findings.append(_parse_finding(resolved, error))
-                continue
-            artifact_metadata_sources.append(source_facts.metadata)
-            design_acceptance_sources.extend(source_facts.acceptance)
-            if isinstance(artifact, HistoricalArtifact):
-                historical.append(artifact)
-            elif isinstance(artifact, SpecificationArtifact):
-                specifications.append(artifact)
-            else:
-                plans.append(artifact)
+        artifact_metadata_sources.append(source_facts.metadata)
+        design_acceptance_sources.extend(source_facts.acceptance)
+        if isinstance(artifact, HistoricalArtifact):
+            historical.append(artifact)
+        elif isinstance(artifact, SpecificationArtifact):
+            specifications.append(artifact)
+        else:
+            plans.append(artifact)
 
     try:
         policy = load_policy(resolved)

@@ -144,6 +144,18 @@ def historical_plan_findings(loaded: AuditLoad, child: BacklogChild) -> tuple[Fi
     return ()
 
 
+def _ordinary_plan_requirement(state: str | None) -> tuple[set[str], str]:
+    """Pair the permitted status handoffs with their diagnostic text."""
+    if state == "planned":
+        requirement = "an approved single-child plan marked approved or in_progress, citing its governing design"
+        return {"approved", "in_progress"}, requirement
+    if state == "in_progress":
+        requirement = "an approved single-child plan marked in_progress, or marked completed with eligible completion evidence, citing its governing design"
+        return {"in_progress", "completed"}, requirement
+    expected = "completed" if state in _COMPLETED else "approved"
+    return {expected}, f"a {expected} approved single-child plan citing its governing design"
+
+
 def _ordinary_plan(loaded: AuditLoad, child: BacklogChild, state: str | None) -> list[Finding]:
     required = state in {"planned", *_EXECUTING}
     plans = [plan for plan in loaded.snapshot.artifacts.plans if plan.path == child.plan]
@@ -151,21 +163,9 @@ def _ordinary_plan(loaded: AuditLoad, child: BacklogChild, state: str | None) ->
         return [_finding("lifecycle.plan", child.source, child.id, "lifecycle state requires an approved active plan")] if required else []
     plan = plans[0]
     findings = []
-    expected = "completed" if state in _COMPLETED else "in_progress" if state == "in_progress" else "approved"
-    if state == "planned":
-        allowed_statuses = {"approved", "in_progress"}
-    elif state == "in_progress":
-        allowed_statuses = {"in_progress", "completed"}
-    else:
-        allowed_statuses = {expected}
+    allowed_statuses, requirement = _ordinary_plan_requirement(state)
     valid_identity = bool(plan.approval) and plan.child == child.id and plan.source_specification == child.specification
     if required and (plan.status not in allowed_statuses or not valid_identity):
-        if state == "planned":
-            requirement = "an approved single-child plan marked approved or in_progress, citing its governing design"
-        elif state == "in_progress":
-            requirement = "an approved single-child plan marked in_progress, or marked completed with eligible completion evidence, citing its governing design"
-        else:
-            requirement = f"a {expected} approved single-child plan citing its governing design"
         findings.append(_finding("lifecycle.plan", child.source, child.id, f"{state} child requires {requirement}"))
     if plan.completion_evidence is None and (state in _COMPLETED or (state == "in_progress" and plan.status == "completed")):
         findings.append(_finding("lifecycle.completion", plan.source, child.id, "completed plan requires eligible child-level completion evidence"))

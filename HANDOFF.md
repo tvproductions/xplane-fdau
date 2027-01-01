@@ -1,5 +1,64 @@
 # Project Handoff
 
+## Step 7 integrated, analysis work continues — 2026-12-31
+
+Resume [Task 4, Step 7](docs/superpowers/plans/2026-10-25-strict-heavy-starter-onboarding.md#L126).
+This entry supersedes the December 30 resume instructions. The previous
+checkpoint and both subsequent refreshes passed CI. After reading the session
+authorities, verify this handoff's push and its quality, artifacts and
+installed-wheel jobs.
+
+```powershell
+git fetch origin
+git status --short --branch
+git rev-list --left-right --count HEAD...origin/main
+$checkpoint = git log -1 --first-parent --format=%H --grep="^docs: hand off Step 7 remediation and verified worktree cleanup$" -- HANDOFF.md
+if (!$checkpoint) { throw "Missing Step 7 handoff" }
+git diff --name-only "$checkpoint^" $checkpoint
+gh run list --workflow ci --commit $checkpoint
+```
+
+Expect only this file in the handoff commit. Check any newer commits before
+relying on the evidence. The pre-integration receipt at 00:23 UTC on January 1,
+2027 records a passing offline hygiene run for `026a449` on Windows Python
+3.12.16 with 1,114 unittest tests, strict docs, lint, formatting, type checks
+and validation of both the wheel and source distribution.
+Archive preflight and an external installed-wheel smoke check passed on the
+same artifacts. Clean main fast-forwarded from `d6920b8` to the exact tested
+commit. The backlog audit found zero issues and returned `wait` at C4.4
+(verified 5/5). The [contract kernel](BACKLOG.md#selected-first-release-scope-and-version-decision--2026-11-22)
+remains the initial unpublished 0.1.0. STRICT acceptance and publication
+approval are open. Acquisition, recording, replay and projection belong to later bundles.
+
+Only the main checkout remains. Both remote feature tips were already ancestors.
+The merged Step 7 branch was deleted. The local October dependency branch
+at `f81c4c2` retains six unique commits for the
+[superseded tooling design](docs/superpowers/specs/2026-10-11-skills-first-native-adoption-design.md#L19).
+Local recovery files under `.superpowers/worktree-archive/` include
+`dependency-refresh-f81c4c2/october.bundle`, October review records and
+`analysis-step7-026a449/` with reports and the pre-integration receipt.
+Keep raw scanner findings and candidate values private.
+
+### Next correction
+
+The [December 31 analysis](docs/reviews/2026-10-25-strict-heavy-starter-adoption.md#L718)
+covered 193 files with zero discovery errors and 42 passing local controls.
+The analysis exited 1. Cognitive findings fell from 115 to 92 across 46 files,
+including 17 cleared in the backlog adapter. The next finding is
+[`_members`](src/xplane_fdau/acquisition/_frame_validation.py#L94) at 32
+against 15. Confirm the failing score on matching inputs, then preserve
+document order, first error and path with focused controls before simplifying
+the function. Keep the current thresholds. Reuse matching evidence.
+
+Lizard still flags 16 functions and two modules. Bandit has 22 low and one
+medium finding to assess. Vulture is clear. The isolated hashed dependency
+audit passed for 134 packages with zero skips or known advisories. The earlier
+timeout cause remains unknown. Cohesion review and GZ Lite review of the
+Python 3.12 template adaptation remain open. Retain Wily pending a decision.
+Keep the two definition traversals separate pending design review. The
+December 30 entry records the ordering and error-path cases and the outstanding
+`load_record_config` path and storage rationale.
+
 ## Scanner review complete, resume release acceptance — 2026-12-30
 
 **Resume at [Task 4, Step 7](docs/superpowers/plans/2026-10-25-strict-heavy-starter-onboarding.md#L126).**
